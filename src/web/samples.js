@@ -494,11 +494,6 @@ sample["extensions"]["checked-expressions-ii"] =
 #pragma safety enable\n\nvoid* _Owner malloc(unsigned long size);\nvoid free(void* _Owner _Nullable ptr);\n\nint main() {\n    try\n    {\n        int * _Owner p = malloc(1)!;\n        *p = 1;\n        free(p);\n    }\n    catch {\n\n    }\n}\n
 `;
 
-sample["extensions"]["consteval"] =
-`
-\n//syntax : const(constant-expression)\n// This would be more useful when cake evaluate functions\n// at compile time\n\nint main(void)\n{\n    int i = 1;\n    int j;\n    j = const(5 + 3);\n\n    // error\n    // j = const(i + 3);\n}\n
-`;
-
 sample["extensions"]["countof-enum"] =
 `
 #include <string.h>\nenum E { A, B, C, D, E, F };\n\nvoid f(enum E e)\n{\n    switch (e)\n    {\n    case A:\n        break;\n    case B:\n        break;\n    default:\n        static_assert(_Countof(e) == 6);\n    }\n}\n\nenum E parse_enum_e(const char* s)\n{\n    if (strcmp(s, \"A\") == 0) return A;\n    if (strcmp(s, \"B\") == 0) return B;\n    if (strcmp(s, \"C\") == 0) return C;\n    if (strcmp(s, \"D\") == 0) return D;\n    if (strcmp(s, \"E\") == 0) return E;\n    if (strcmp(s, \"F\") == 0) return F;\n    static_assert(_Countof(enum E) == 6);\n\n    return A;\n}\n\nint main() { }\n
