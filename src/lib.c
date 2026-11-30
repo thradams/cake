@@ -26261,7 +26261,7 @@ struct attribute_specifier
         [ [ attribute-list ] ]
     */
     struct token* _Nonnull first_token;
-    struct token* last_token;
+    struct token* _Nonnull last_token;
     struct attribute_list* _Owner attribute_list;
     struct attribute_specifier* _Owner  next;
 };
@@ -43678,7 +43678,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "0.17.11"
+#define CAKE_VERSION "1.0.0"
 
 
  
@@ -55651,6 +55651,7 @@ struct attribute_specifier* _Owner attribute_specifier(struct parser_ctx* ctx)
         attribute_specifier_delete(p_attribute_specifier);
         p_attribute_specifier = NULL;
     }
+    
     return p_attribute_specifier;
 }
 
@@ -55708,7 +55709,6 @@ struct attribute_list* _Owner attribute_list(struct parser_ctx* ctx)
         if (p_attribute_list == NULL)
             throw;
 
-        // 
         // attribute_list ',' attribute_opt
         while (ctx->current != NULL && (first_of_attribute(ctx) ||
             ctx->current->type == ','))
@@ -55756,6 +55756,7 @@ bool first_of_attribute(const struct parser_ctx* ctx)
 
     return false;
 }
+
 enum attribute_flags attribute_token(struct parser_ctx* ctx, struct attribute* p_attribute)
 {
     enum attribute_flags attribute_flags = STD_ATTRIBUTE_NONE;
@@ -55918,10 +55919,12 @@ struct attribute* _Owner attribute(struct parser_ctx* ctx)
         }
 
         p_attribute->attributes_flags |= attribute_flags;
+        
         if (ctx->current->type == '(') // first
         {
             struct attribute_argument_clause* _Owner p_attribute_argument_clause =
                 attribute_argument_clause(ctx);
+                
             if (p_attribute_argument_clause == NULL)
                 throw;
 
@@ -55934,6 +55937,7 @@ struct attribute* _Owner attribute(struct parser_ctx* ctx)
         attribute_delete(p_attribute);
         p_attribute = NULL;
     }
+    
     return p_attribute;
 }
 
@@ -55966,6 +55970,7 @@ struct attribute_argument_clause* _Owner attribute_argument_clause(struct parser
         attribute_argument_clause_delete(p_attribute_argument_clause);
         p_attribute_argument_clause = NULL;
     }
+    
     return p_attribute_argument_clause;
 }
 
@@ -56039,10 +56044,12 @@ struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser
 
             parser_match(ctx);
         }
+        
         if (count2 != 0)
         {
             diagnostic(C_ERROR_ATTR_UNBALANCED, ctx, ctx->current, NULL, "expected ']' before ')'");
         }
+        
         if (count3 != 0)
         {
             diagnostic(C_ERROR_ATTR_UNBALANCED, ctx, ctx->current, NULL, "expected '}' before ')'");
@@ -56053,6 +56060,7 @@ struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser
         balanced_token_sequence_delete(p_balanced_token_sequence);
         p_balanced_token_sequence = NULL;
     }
+    
     return p_balanced_token_sequence;
 }
 
@@ -56094,6 +56102,7 @@ struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_spec
         statement_delete(p_statement);
         p_statement = NULL;
     }
+    
     attribute_specifier_sequence_delete(p_attribute_specifier_sequence);
     return p_statement;
 }
@@ -56102,6 +56111,7 @@ struct primary_block* _Owner primary_block(struct parser_ctx* ctx)
 {
     assert(ctx->current != NULL);
     struct primary_block* _Owner p_primary_block = calloc(1, sizeof(struct primary_block));
+    
     try
     {
         if (p_primary_block == NULL)
@@ -56148,6 +56158,7 @@ struct primary_block* _Owner primary_block(struct parser_ctx* ctx)
         primary_block_delete(p_primary_block);
         p_primary_block = NULL;
     }
+    
     return p_primary_block;
 }
 
@@ -56212,6 +56223,7 @@ struct secondary_block* _Owner secondary_block(struct parser_ctx* ctx)
         secondary_block_delete(p_secondary_block);
         p_secondary_block = NULL;
     }
+    
     return p_secondary_block;
 }
 
@@ -56333,11 +56345,11 @@ void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Nullable p)
 struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
 {
     /*
-    * unlabeled-statement:
-    * expression-statement
-    * attribute-specifier-sequence opt primary-block
-    * attribute-specifier-sequence opt jump-statement
-    * attribute-specifier-sequence opt defer-statement
+      unlabeled-statement:
+        expression-statement
+        attribute-specifier-sequence opt primary-block
+        attribute-specifier-sequence opt jump-statement
+        attribute-specifier-sequence opt defer-statement
     */
     struct unlabeled_statement* _Owner p_unlabeled_statement = calloc(1, sizeof(struct unlabeled_statement));
     try
@@ -56420,8 +56432,8 @@ struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, s
             else
             {
                 /*
-                *  The objective here is to detect expression with not effect
-                *  a == b; etc
+                   The objective here is to detect expression with not effect
+                   a == b; etc
                 */
                 if (p_unlabeled_statement != NULL &&
                     p_unlabeled_statement->jump_statement == NULL &&
@@ -56461,6 +56473,7 @@ struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, s
         unlabeled_statement_delete(p_unlabeled_statement);
         p_unlabeled_statement = NULL;
     }
+    
     attribute_specifier_sequence_delete(p_attribute_specifier_sequence);
     return p_unlabeled_statement;
 }
@@ -57139,10 +57152,10 @@ struct compound_statement* _Owner compound_statement(struct parser_ctx* ctx, boo
                         if (p_declarator->name_opt && p_declarator->name_opt->token_origin && p_declarator->name_opt->token_origin->level == 0)
                         {
                             diagnostic(W_UNUSED_VARIABLE,
-                                ctx,
-                                p_declarator->name_opt, NULL,
-                                "variable '%s' is not used",
-                                p_declarator->name_opt->lexeme);
+                                       ctx,
+                                       p_declarator->name_opt, NULL,
+                                       "variable '%s' is not used",
+                                       p_declarator->name_opt->lexeme);
                         }
                     }
                     else if (declarator_is_set_but_not_used(p_declarator))
@@ -57150,10 +57163,10 @@ struct compound_statement* _Owner compound_statement(struct parser_ctx* ctx, boo
                         if (p_declarator->name_opt && p_declarator->name_opt->token_origin && p_declarator->name_opt->token_origin->level == 0)
                         {
                             diagnostic(W_SET_BUT_NOT_USED,
-                                ctx,
-                                p_declarator->name_opt, NULL,
-                                "variable '%s' is set but not used",
-                                p_declarator->name_opt->lexeme);
+                                       ctx,
+                                       p_declarator->name_opt, NULL,
+                                       "variable '%s' is set but not used",
+                                       p_declarator->name_opt->lexeme);
                         }
                     }
                 }
@@ -76096,55 +76109,6 @@ static void flow_convert_alternative_to_type(const struct flow_ctx* ctx,
     object_destroy(&source);
 }
 
-void print_object_ptr(struct osstream* ss, const struct object* _Nullable p, bool is_parent)
-{
-    if (p == NULL)
-    {
-        ss_fprintf(ss, "null");
-        return;
-    }
-
-    static const char digits[] =
-        "0123456789"
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        "abcdefghijklmnopqrstuvwxyz";
-
-    uint64_t value = (uint64_t)(uintptr_t)p;
-
-    char temp[16] = { 0 };
-    int i = 0;
-
-    while (value > 0 && i < (int)sizeof(temp))
-    {
-        temp[i++] = digits[value % 62];
-        value /= 62;
-    }
-
-    if (!is_parent)
-    {
-        ss_fprintf(ss, "'");
-    }
-    if (p->parent)
-    {
-        print_object_ptr(ss, p->parent, true);
-    }
-
-    while (i > 0)
-    {
-        ss_fprintf(ss, "%c", temp[--i]);
-    }
-
-    ss_fprintf(ss, ":");
-    if (p->member_designator)
-    {
-        ss_fprintf(ss, "%s", p->member_designator);
-    }
-
-    if (!is_parent)
-    {
-        ss_fprintf(ss, "'");
-    }
-}
 
 /* Is x OP rhs true for a single scalar x? */
 static bool flow_scalar_relation_holds(long long x, enum expression_type op, long long rhs)
@@ -78119,6 +78083,7 @@ const char* _Nonnull flow_get_only_member_name(const char* member_designator)
     }
     return dot;
 }
+
 static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Nullable ancestor, const struct flow_branch* _Nullable m)
 {
     if (ancestor == NULL)
@@ -78131,6 +78096,7 @@ static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Nullable 
     }
     return false;
 }
+
 static bool flow_object_has_initialized_state(struct flow_ctx* ctx, const struct object* obj)
 {
     const struct flow_key_alternatives* e = flow_branch_search_up(ctx->p_current_flow_branch, obj);
@@ -78147,6 +78113,7 @@ static bool flow_object_has_initialized_state(struct flow_ctx* ctx, const struct
     }
     return false;
 }
+
 static bool flow_union_is_initialized(struct flow_ctx* ctx, const struct object* p_union)
 {
     if (!type_is_union(&p_union->type))
@@ -78431,10 +78398,10 @@ static const struct flow_branch* flow_origin_more_specific_keep_sides(struct flo
     table is full.
 */
 static struct flow_reported_finding* flow_finding_find_add(struct flow_ctx* ctx,
-                                                                const struct object* _Nullable p_object,
-                                                                int line,
-                                                                int diagnostic_id,
-                                                                bool* is_new)
+                                                           const struct object* _Nullable p_object,
+                                                           int line,
+                                                           int diagnostic_id,
+                                                           bool* is_new)
 {
     const int max = FLOW_MAX_REPORTED_FINDINGS;
 
@@ -89949,8 +89916,10 @@ static int flow_alias_parameters(const struct function_declarator* _Nullable p_f
     if (p_function == NULL ||
             p_function->parameter_type_list_opt == NULL ||
             p_function->parameter_type_list_opt->parameter_list == NULL)
+    {
         return 0;
-
+    }
+    
     int count = 0;
     for (const struct parameter_declaration* p = p_function->parameter_type_list_opt->parameter_list->head; p && count < max; p = p->next)
     {

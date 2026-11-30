@@ -11863,6 +11863,7 @@ struct attribute_specifier* _Owner attribute_specifier(struct parser_ctx* ctx)
         attribute_specifier_delete(p_attribute_specifier);
         p_attribute_specifier = NULL;
     }
+    
     return p_attribute_specifier;
 }
 
@@ -11920,7 +11921,6 @@ struct attribute_list* _Owner attribute_list(struct parser_ctx* ctx)
         if (p_attribute_list == NULL)
             throw;
 
-        // 
         // attribute_list ',' attribute_opt
         while (ctx->current != NULL && (first_of_attribute(ctx) ||
             ctx->current->type == ','))
@@ -11968,6 +11968,7 @@ bool first_of_attribute(const struct parser_ctx* ctx)
 
     return false;
 }
+
 enum attribute_flags attribute_token(struct parser_ctx* ctx, struct attribute* p_attribute)
 {
     enum attribute_flags attribute_flags = STD_ATTRIBUTE_NONE;
@@ -12130,10 +12131,12 @@ struct attribute* _Owner attribute(struct parser_ctx* ctx)
         }
 
         p_attribute->attributes_flags |= attribute_flags;
+        
         if (ctx->current->type == '(') // first
         {
             struct attribute_argument_clause* _Owner p_attribute_argument_clause =
                 attribute_argument_clause(ctx);
+                
             if (p_attribute_argument_clause == NULL)
                 throw;
 
@@ -12146,6 +12149,7 @@ struct attribute* _Owner attribute(struct parser_ctx* ctx)
         attribute_delete(p_attribute);
         p_attribute = NULL;
     }
+    
     return p_attribute;
 }
 
@@ -12178,6 +12182,7 @@ struct attribute_argument_clause* _Owner attribute_argument_clause(struct parser
         attribute_argument_clause_delete(p_attribute_argument_clause);
         p_attribute_argument_clause = NULL;
     }
+    
     return p_attribute_argument_clause;
 }
 
@@ -12251,10 +12256,12 @@ struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser
 
             parser_match(ctx);
         }
+        
         if (count2 != 0)
         {
             diagnostic(C_ERROR_ATTR_UNBALANCED, ctx, ctx->current, NULL, "expected ']' before ')'");
         }
+        
         if (count3 != 0)
         {
             diagnostic(C_ERROR_ATTR_UNBALANCED, ctx, ctx->current, NULL, "expected '}' before ')'");
@@ -12265,6 +12272,7 @@ struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser
         balanced_token_sequence_delete(p_balanced_token_sequence);
         p_balanced_token_sequence = NULL;
     }
+    
     return p_balanced_token_sequence;
 }
 
@@ -12306,6 +12314,7 @@ struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_spec
         statement_delete(p_statement);
         p_statement = NULL;
     }
+    
     attribute_specifier_sequence_delete(p_attribute_specifier_sequence);
     return p_statement;
 }
@@ -12314,6 +12323,7 @@ struct primary_block* _Owner primary_block(struct parser_ctx* ctx)
 {
     assert(ctx->current != NULL);
     struct primary_block* _Owner p_primary_block = calloc(1, sizeof(struct primary_block));
+    
     try
     {
         if (p_primary_block == NULL)
@@ -12360,6 +12370,7 @@ struct primary_block* _Owner primary_block(struct parser_ctx* ctx)
         primary_block_delete(p_primary_block);
         p_primary_block = NULL;
     }
+    
     return p_primary_block;
 }
 
@@ -12424,6 +12435,7 @@ struct secondary_block* _Owner secondary_block(struct parser_ctx* ctx)
         secondary_block_delete(p_secondary_block);
         p_secondary_block = NULL;
     }
+    
     return p_secondary_block;
 }
 
@@ -12545,11 +12557,11 @@ void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Nullable p)
 struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
 {
     /*
-    * unlabeled-statement:
-    * expression-statement
-    * attribute-specifier-sequence opt primary-block
-    * attribute-specifier-sequence opt jump-statement
-    * attribute-specifier-sequence opt defer-statement
+      unlabeled-statement:
+        expression-statement
+        attribute-specifier-sequence opt primary-block
+        attribute-specifier-sequence opt jump-statement
+        attribute-specifier-sequence opt defer-statement
     */
     struct unlabeled_statement* _Owner p_unlabeled_statement = calloc(1, sizeof(struct unlabeled_statement));
     try
@@ -12632,8 +12644,8 @@ struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, s
             else
             {
                 /*
-                *  The objective here is to detect expression with not effect
-                *  a == b; etc
+                   The objective here is to detect expression with not effect
+                   a == b; etc
                 */
                 if (p_unlabeled_statement != NULL &&
                     p_unlabeled_statement->jump_statement == NULL &&
@@ -12673,6 +12685,7 @@ struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, s
         unlabeled_statement_delete(p_unlabeled_statement);
         p_unlabeled_statement = NULL;
     }
+    
     attribute_specifier_sequence_delete(p_attribute_specifier_sequence);
     return p_unlabeled_statement;
 }
@@ -13351,10 +13364,10 @@ struct compound_statement* _Owner compound_statement(struct parser_ctx* ctx, boo
                         if (p_declarator->name_opt && p_declarator->name_opt->token_origin && p_declarator->name_opt->token_origin->level == 0)
                         {
                             diagnostic(W_UNUSED_VARIABLE,
-                                ctx,
-                                p_declarator->name_opt, NULL,
-                                "variable '%s' is not used",
-                                p_declarator->name_opt->lexeme);
+                                       ctx,
+                                       p_declarator->name_opt, NULL,
+                                       "variable '%s' is not used",
+                                       p_declarator->name_opt->lexeme);
                         }
                     }
                     else if (declarator_is_set_but_not_used(p_declarator))
@@ -13362,10 +13375,10 @@ struct compound_statement* _Owner compound_statement(struct parser_ctx* ctx, boo
                         if (p_declarator->name_opt && p_declarator->name_opt->token_origin && p_declarator->name_opt->token_origin->level == 0)
                         {
                             diagnostic(W_SET_BUT_NOT_USED,
-                                ctx,
-                                p_declarator->name_opt, NULL,
-                                "variable '%s' is set but not used",
-                                p_declarator->name_opt->lexeme);
+                                       ctx,
+                                       p_declarator->name_opt, NULL,
+                                       "variable '%s' is set but not used",
+                                       p_declarator->name_opt->lexeme);
                         }
                     }
                 }

@@ -253,55 +253,6 @@ static void flow_convert_alternative_to_type(const struct flow_ctx* ctx,
     object_destroy(&source);
 }
 
-void print_object_ptr(struct osstream* ss, const struct object* _Nullable p, bool is_parent)
-{
-    if (p == NULL)
-    {
-        ss_fprintf(ss, "null");
-        return;
-    }
-
-    static const char digits[] =
-        "0123456789"
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        "abcdefghijklmnopqrstuvwxyz";
-
-    uint64_t value = (uint64_t)(uintptr_t)p;
-
-    char temp[16] = { 0 };
-    int i = 0;
-
-    while (value > 0 && i < (int)sizeof(temp))
-    {
-        temp[i++] = digits[value % 62];
-        value /= 62;
-    }
-
-    if (!is_parent)
-    {
-        ss_fprintf(ss, "'");
-    }
-    if (p->parent)
-    {
-        print_object_ptr(ss, p->parent, true);
-    }
-
-    while (i > 0)
-    {
-        ss_fprintf(ss, "%c", temp[--i]);
-    }
-
-    ss_fprintf(ss, ":");
-    if (p->member_designator)
-    {
-        ss_fprintf(ss, "%s", p->member_designator);
-    }
-
-    if (!is_parent)
-    {
-        ss_fprintf(ss, "'");
-    }
-}
 
 /* Is x OP rhs true for a single scalar x? */
 static bool flow_scalar_relation_holds(long long x, enum expression_type op, long long rhs)
@@ -14109,8 +14060,10 @@ static int flow_alias_parameters(const struct function_declarator* _Nullable p_f
     if (p_function == NULL ||
             p_function->parameter_type_list_opt == NULL ||
             p_function->parameter_type_list_opt->parameter_list == NULL)
+    {
         return 0;
-
+    }
+    
     int count = 0;
     for (const struct parameter_declaration* p = p_function->parameter_type_list_opt->parameter_list->head; p && count < max; p = p->next)
     {

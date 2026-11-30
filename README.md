@@ -9,37 +9,31 @@ Kernighan & Ritchie, *The C Programming Language*, Second Edition, 1988:
 > _"As we said in the preface to the first edition, C "wears well as one's experience with it grows." With a decade more experience, we still feel that way."_
 
 
-
-
 _C is everywhere. From operating systems to embedded devices, from
 high-performance apps to essential technology, C powers the technology we rely
 on every day. Timeless, efficient, and universal._
 
-_The code that AI now writes runs best where it can be read, verified
-and trusted. A small language with no hidden machinery. C gives the machine
-speed, and the human control and platform independence._
-
+_A small language with no hidden machinery. C gives the machine speed 
+while giving humans control and platform independence._
 
 # About
 
 
-Cake is a compiler front end written from scratch in C by a human, implementing
+Cake is a compiler front end written from scratch in C, implementing
 the C23 language specification and beyond.
 
 It serves as a platform for experimenting with new features, including C2Y
 language proposals, safety enhancements, and extensions such as literal
 functions and defer statements.
 
-The current backend generates C89-compatible code, which can be pipelined with
+The current backend generates C89 code, which can be pipelined with
 existing or old compilers to produce executables.
 
 ![Cake pipeline: C23 source to C89 output to an existing compiler](pipeline.svg)
 
 
-Cake aims to enhance C's safety by providing high-quality [warning
-messages](diagnostics.md) and advanced flow analysis, including [object
-lifetime](flow.md) checks.
-
+Cake aims to enhance C's safety by providing high-quality [dignostics](diagnostics.md) 
+and advanced flow analysis, including [object lifetime](flow.md) checks.
 
 
 # Web Playground
@@ -50,11 +44,7 @@ https://cakecc.org/playground.html
 
 # Use cases
 
-Note: Cake is still in development and has not yet reached a stable version.
-
-Cake can be used as a static analyzer alongside other compilers. It generates
-SARIF files, which are recognized by popular IDEs such as Visual Studio and
-Visual Studio Code, providing a seamless integration.
+Cake can be used as a static analyzer alongside other compilers.
 
 It can also function as a preprocessor, converting C23 code to C89. This allows
 developers to use modern or experimental features while targeting compilers that
@@ -67,20 +57,6 @@ useful when developing multiplatform code.
 Another use of Cake is as a library to parse source code and build an AST, which
 can then be used for other purposes; for instance, automatic serialization,
 automatic documentation and more.
-
-# Features
-
-* C23 preprocessor
-* C23 syntax analysis
-* C23 semantic analysis
-* Static [object lifetime](flow.md) checks (Extension)
-* SARIF output
-* Cross compiling
-* C89 backend
-* Style checker
-* AST 
-* Lots of [diagnostics](diagnostics.md)
-
 
 # Build
 
@@ -112,7 +88,7 @@ clang build.c -o build && ./build
 ```
 
 If you encounter an error such as:
-fatal error: X11/Xft/Xft.h: No such file or directory
+`fatal error: X11/Xft/Xft.h: No such file or directory`
 
 Ubuntu / Debian / Raspberry Pi OS:  `sudo apt install libx11-dev libxft-dev`
 
@@ -125,7 +101,7 @@ openSUSE:`sudo zypper install libX11-devel libXft-devel`
 These headers are used by the IDE.
 
 If you encounter an error such as:
-fatal error: wayland-client.h: No such file or directory
+`fatal error: wayland-client.h: No such file or directory`
 
 Ubuntu / Debian / Raspberry Pi OS: `sudo apt install libwayland-dev libxkbcommon-dev libfreetype-dev libfontconfig-dev`
 
@@ -144,10 +120,6 @@ With [tcc](https://bellard.org/tcc/) on the PATH, go to the *src* directory and 
 ```
 tcc build.c -o build && ./build
 ```
-
-On Windows, `build_tcc.bat` does the same. A Cake built by tcc uses the matching
-tcc target (`x86_64-w64-mingw32-tcc`, `x86_64-linux-gnu-tcc` or `aarch64-apple-darwin-tcc`) and the tcc headers by default. Tested with tcc 0.9.28 on Windows
-and 0.9.27 on Linux.
 
 ## Build options
 
@@ -170,7 +142,8 @@ gcc build.c -o build && ./build test
 
 [Emscripten](https://emscripten.org/) is required.
 
-First do the normal build: besides `cake`, it generates `lib.c`, the amalgamated version of the core library, which is what the web build compiles.
+First do the normal build: besides `cake`, it generates `lib.c`, the 
+amalgamated version of the core library, which is what the web build compiles.
 
 Then, in the `src` directory, type:
 
@@ -182,10 +155,9 @@ This generates `src/web/cakejs.js`, used by `src/web/playground.html`.
 
 # Installation (optional)
 
-Installation is optional. Cake can be built and run directly from the `src` 
-directory as shown above, without installing anything. Installing simply 
-copies the compiler and supporting files into a system directory and updates 
-the system `PATH` so the `cake` command can be executed from any terminal.
+Installing simply copies the compiler and supporting files into a system 
+directory and updates the system `PATH` so the `cake` command can be executed 
+from any terminal.
 
 Download the installer for your system from the
 [GitHub releases](https://github.com/thradams/cake/releases); no source code
@@ -256,8 +228,11 @@ Notes:
 cake source.c
 ```
 
-This writes the C89 output to `./<target>/source.c`, where `<target>` is the platform Cake was built for — for example `./aarch64-apple-darwin-clang/source.c` or `./x86_64-pc-windows-msvc/source.c`. `-target=<name>` selects another platform; see the [Manual](manual.md) for the full option list.
+This writes the C89 output to `./<target>/source.c`, where `<target>` is the 
+platform Cake was built for ; 
+for example `./aarch64-apple-darwin-clang/source.c` or `./x86_64-pc-windows-msvc/source.c`.
 
+`-target=<name>` selects another platform; see the [Manual](manual.md) for the full option list.
 
 # IDE
 
@@ -267,14 +242,12 @@ codebase.
 
 The IDE works in macOS, Windows and Linux / Raspberry Pi.
 
-
 ![Cake IDE](cakeide.png)
 
 # Road map
 
-* Making it usable as a C89 backend, and fixes
-* Reaching a stable release
-
+* Bug fixing
+* Flow analysis design
 
 # Participating
 
@@ -300,7 +273,6 @@ The compiler introduces extensions that preserve the fundamental design of C
 while supporting experimentation and open contributions to the language's
 evolution.
 
-
 # License
 
-Cake uses the same license as GCC: [GPLv3](LICENSE).
+Cake is distributed under the [GPLv3](LICENSE).

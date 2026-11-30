@@ -489,7 +489,7 @@ struct attribute_specifier
         [ [ attribute-list ] ]
     */
     struct token* _Nonnull first_token;
-    struct token* last_token;
+    struct token* _Nonnull last_token;
     struct attribute_list* _Owner attribute_list;
     struct attribute_specifier* _Owner  next;
 };
