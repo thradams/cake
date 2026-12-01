@@ -152,6 +152,49 @@
       }
     }
     
+    // Inline pipeline.svg so it follows the page theme (any theme.js)
+    function pageIsDark() {
+      const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
+      if (!c || (c.length > 3 && parseFloat(c[3]) === 0))
+        return matchMedia('(prefers-color-scheme: dark)').matches;
+      return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) < 128;
+    }
+    
+    function applySvgTheme() {
+      const dark = pageIsDark();
+      document.querySelectorAll('svg.pl').forEach(s => {
+        s.classList.toggle('pl-dark', dark);
+        s.classList.toggle('pl-light', !dark);
+      });
+    }
+    
+    async function inlineThemedSvgs() {
+      for (const img of document.querySelectorAll('img[src$="pipeline.svg"]')) {
+        try {
+          const r = await fetch(img.src);
+          if (!r.ok) continue;
+          const box = document.createElement('div');
+          box.innerHTML = await r.text();
+          const svg = box.querySelector('svg');
+          if (!svg) continue;
+          svg.removeAttribute('height');
+          svg.setAttribute('role', 'img');
+          svg.setAttribute('aria-label', img.alt);
+          img.replaceWith(svg);
+        } catch (e) { /* file:// or offline: keep the <img> */ }
+      }
+      applySvgTheme();
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      inlineThemedSvgs();
+      const mo = new MutationObserver(applySvgTheme);
+      mo.observe(document.documentElement, { attributes: true });
+      mo.observe(document.body, { attributes: true });
+      mo.observe(document.head, { attributes: true, subtree: true });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySvgTheme);
+    });
+    
     document.addEventListener('DOMContentLoaded', () => {
       enhanceCodeSnippets();
       if (typeof hljs !== 'undefined' && hljs.highlightAll) {

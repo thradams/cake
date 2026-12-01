@@ -1,64 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="100%" height="100%">
-  <defs>
-    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08" />
-    </filter>
-    <marker id="arrow-main" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#3b82f6" />
-    </marker>
-    <marker id="arrow-cake" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#f59e0b" />
-    </marker>
-    <linearGradient id="grad-main" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#f8fafc" />
-    </linearGradient>
-    <linearGradient id="grad-cake" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#fffbeb" />
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" class="pl" viewBox="0 0 800 300" width="100%" height="100%" xmlns:c2pa="http://c2pa.org/manifest">
+	<style>
+		.pl {
+		--pl-blue: #3b82f6;  --pl-amber: #f59e0b;
+		--pl-text: #1e293b;  --pl-amber-text: #d97706;
+		--pl-box-a: #ffffff; --pl-box-b: #f8fafc;
+		--pl-cake-a: #ffffff; --pl-cake-b: #fffbeb;
+		--pl-tag-bg: #f1f5f9; --pl-tag-line: #cbd5e1; --pl-tag-text: #475569;
+		}
+		/* plain img: follows the OS. Inlined: the page script sets pl-light or pl-dark */
+		@media (prefers-color-scheme: dark) {
+		.pl:not(.pl-light) {
+		--pl-blue: #60a5fa;  --pl-amber: #fbbf24;
+		--pl-text: #e2e8f0;  --pl-amber-text: #fbbf24;
+		--pl-box-a: #1e293b; --pl-box-b: #0f172a;
+		--pl-cake-a: #292524; --pl-cake-b: #1c1917;
+		--pl-tag-bg: #1e293b; --pl-tag-line: #475569; --pl-tag-text: #cbd5e1;
+		}
+		}
+		.pl.pl-dark {
+		--pl-blue: #60a5fa;  --pl-amber: #fbbf24;
+		--pl-text: #e2e8f0;  --pl-amber-text: #fbbf24;
+		--pl-box-a: #1e293b; --pl-box-b: #0f172a;
+		--pl-cake-a: #292524; --pl-cake-b: #1c1917;
+		--pl-tag-bg: #1e293b; --pl-tag-line: #475569; --pl-tag-text: #cbd5e1;
+		}
+		.f-blue  { fill: var(--pl-blue); }
+		.f-amber { fill: var(--pl-amber); }
+		.s-blue  { stroke: var(--pl-blue); }
+		.s-amber { stroke: var(--pl-amber); }
+		.box     { fill: url(#grad-main); stroke: var(--pl-blue); stroke-width: 2; }
+		.cake    { fill: url(#grad-cake); stroke: var(--pl-amber); stroke-width: 2; stroke-dasharray: 4 2; }
+		.t-main  { fill: var(--pl-text); }
+		.t-cake  { fill: var(--pl-amber-text); }
+		.tag     { fill: var(--pl-tag-bg); stroke: var(--pl-tag-line); stroke-width: 1; }
+		.t-tag   { fill: var(--pl-tag-text); }
+	</style>
 
-  <!-- Connections -->
-  <g fill="none">
-    <!-- Main flow -->
-    <path d="M 200 75 L 276 75" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arrow-main)" stroke-linecap="round" />
-    <path d="M 440 75 L 516 75" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arrow-main)" stroke-linecap="round" />
-    
-    <!-- Source → cake preprocessor (L‑shape) -->
-    <path d="M 120 100 L 120 185 L 158 185" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-cake)" stroke-linecap="round" stroke-linejoin="round" />
-    
-    <!-- cake preprocessor → cake compiler -->
-    <path d="M 360 185 L 396 185" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-cake)" stroke-linecap="round" />
-    
-    <!-- cake compiler → merge before compiler -->
-    <path d="M 500 210 L 500 100 L 516 100" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-cake)" stroke-linecap="round" stroke-linejoin="round" />
-  </g>
+	<defs>
+		<filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+			<feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.15" />
+		</filter>
+		<marker id="arrow-main" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+			<path d="M 0 0 L 10 5 L 0 10 Z" class="f-blue" />
+		</marker>
+		<marker id="arrow-cake" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+			<path d="M 0 0 L 10 5 L 0 10 Z" class="f-amber" />
+		</marker>
+		<linearGradient id="grad-main" x1="0%" y1="0%" x2="0%" y2="100%">
+			<stop offset="0%"   style="stop-color: var(--pl-box-a)" />
+			<stop offset="100%" style="stop-color: var(--pl-box-b)" />
+		</linearGradient>
+		<linearGradient id="grad-cake" x1="0%" y1="0%" x2="0%" y2="100%">
+			<stop offset="0%"   style="stop-color: var(--pl-cake-a)" />
+			<stop offset="100%" style="stop-color: var(--pl-cake-b)" />
+		</linearGradient>
+	</defs>
 
-  <!-- Boxes -->
-  <g filter="url(#shadow)">
-    <!-- Main flow boxes -->
-    <rect x="40" y="50" width="160" height="50" rx="6" fill="url(#grad-main)" stroke="#3b82f6" stroke-width="2" />
-    <rect x="280" y="50" width="160" height="50" rx="6" fill="url(#grad-main)" stroke="#3b82f6" stroke-width="2" />
-    <rect x="520" y="50" width="160" height="50" rx="6" fill="url(#grad-main)" stroke="#3b82f6" stroke-width="2" />
+	<!-- Connections -->
+	<g fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M 200 75 L 276 75" class="s-blue" marker-end="url(#arrow-main)" />
+		<path d="M 440 75 L 516 75" class="s-blue" marker-end="url(#arrow-main)" />
+		<path d="M 120 100 L 120 185 L 158 185" class="s-amber" marker-end="url(#arrow-cake)" />
+		<path d="M 360 185 L 396 185" class="s-amber" marker-end="url(#arrow-cake)" />
+		<path d="M 500 210 L 500 100 L 516 100" class="s-amber" marker-end="url(#arrow-cake)" />
+	</g>
 
-    <!-- Alternative flow boxes (dashed) -->
-    <rect x="160" y="160" width="200" height="50" rx="6" fill="url(#grad-cake)" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 2" />
-    <rect x="400" y="160" width="200" height="50" rx="6" fill="url(#grad-cake)" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 2" />
-  </g>
+	<!-- Boxes -->
+	<g filter="url(#shadow)">
+		<rect x="40"  y="50"  width="160" height="50" rx="6" class="box" />
+		<rect x="280" y="50"  width="160" height="50" rx="6" class="box" />
+		<rect x="520" y="50"  width="160" height="50" rx="6" class="box" />
+		<rect x="160" y="160" width="200" height="50" rx="6" class="cake" />
+		<rect x="400" y="160" width="200" height="50" rx="6" class="cake" />
+	</g>
 
-  <!-- Labels -->
-  <g font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="middle">
-    <text x="120" y="75" fill="#1e293b">source</text>
-    <text x="360" y="75" fill="#1e293b">preprocessor</text>
-    <text x="600" y="75" fill="#1e293b">compiler</text>
-    <text x="260" y="185" fill="#d97706">cake preprocessor</text>
-    <text x="500" y="185" fill="#d97706">cake compiler</text>
-  </g>
+	<!-- Labels -->
+	<g font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="middle">
+		<text x="120" y="75"  class="t-main">source</text>
+		<text x="360" y="75"  class="t-main">preprocessor</text>
+		<text x="600" y="75"  class="t-main">compiler</text>
+		<text x="260" y="185" class="t-cake">cake preprocessor</text>
+		<text x="500" y="185" class="t-cake">cake compiler</text>
+	</g>
 
-  <!-- c89 label moved up on vertical merge arrow (box y=136, text y=145) -->
-  <g>
-    <rect x="508" y="136" width="30" height="18" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
-    <text x="523" y="145" font-family="monospace, sans-serif" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle" dominant-baseline="middle">c89</text>
-  </g>
+	<!-- c89 tag -->
+	<rect x="508" y="136" width="30" height="18" rx="4" class="tag" />
+	<text x="523" y="145" class="t-tag" font-family="monospace, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" dominant-baseline="middle">c89</text>
+	<metadata>
+		<c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplOTE5ZjNiOS00OGY1LTRkOGUtODA1MS0yOTQ2NGJhNTEzYjUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaN+J8jPts0N82x7unz5SxQwAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplYmYyMGI1Mi1mYzQ2LTQwNGItYTY1OS01ZGM0YzI4NzRlYzVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo5EQgDHeLI965If85wcmsjQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgghLOiXwpxTdkuJpSjmwtF1uw8qAjUxuEaK7+Hv/Vt1+akZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHAK6gfNGJ7rtTnZ/F4PFv8AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIO5OucCI2rK9qY2uvrgNyNh3EIzFpsv0+dMxxj+CskLyZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRGCZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmU5MTlmM2I5LTQ4ZjUtNGQ4ZS04MDUxLTI5NDY0YmE1MTNiNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmNiMDY5Zjk3LTcwZWUtNDJiYi05MDk5LWM3Zjk1Zjc3MzVmNnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCEs6JfCnFN2S4mlKObC0XW7DyoCNTG4Rorv4e/9W3X5qJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggo+h8zefXztyKDmizogD2L7SdjNpbTShmX2dlKFrs3hSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggT2iFhwNXXaJvXABYB8rvixVkcBN+PlDkw51aF8j06BB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNehYqak8KZmJLtHAbo+yQLyCYhVfdvH+xwoN0zX4jTK/fPLb7W+7alWzZlcQ1/wBYOUrUEsgj5yHDKogW2Z8DM=</c2pa:manifest>
+	</metadata>
 </svg>
