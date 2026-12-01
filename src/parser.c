@@ -5936,6 +5936,10 @@ struct typeof_specifier* _Owner typeof_specifier(struct parser_ctx* ctx)
         */
         p_typeof_specifier->type.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_CONSTEXPR;
 
+        /* static, extern and thread_local also belong to the operand's declaration, not to its type */
+        p_typeof_specifier->type.storage_class_specifier_flags &=
+            ~(STORAGE_SPECIFIER_STATIC | STORAGE_SPECIFIER_CONSTEXPR_STATIC | STORAGE_SPECIFIER_EXTERN | STORAGE_SPECIFIER_THREAD_LOCAL);
+
         if (is_typeof_unqual)
         {
             type_remove_all_qualifiers(&p_typeof_specifier->type);
