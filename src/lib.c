@@ -43745,7 +43745,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.1.0"
+#define CAKE_VERSION "1.1.1"
 
 
  
@@ -80258,16 +80258,9 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
             /* An array decays to a non-null pointer: skip it. */
             const bool src_is_array = type_is_array(&p_object_src->type);
 
-            /* inside the function a parameter is a local: its non-null contract holds only at entry */
-            const bool dest_is_own_parameter =
-                init_type != INIT_PARAMETER && init_type != INIT_RETURN &&
-                p_object_dest->parent == NULL &&
-                (p_object_dest->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER);
-
             if (ctx->ctx->options.enable_cake_contracts && /* the concept does not depend on safety; only reporting does */
                     !dtor_here &&
                     !src_is_array &&
-                    !dest_is_own_parameter &&
                     type_is_pointer(&p_object_dest->type) &&
                     /* a parameter not annotated _Opt is assumed non-null: the caller must not pass null */
                     /* only the parameter itself, not its members or a variadic argument */
