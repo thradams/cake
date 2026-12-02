@@ -81,7 +81,8 @@ enum ide_event
     EV_EXT_BROWSE,
     EV_HELP_CLOSE, EV_HELP_BACK,
     EV_FOLDER_DELETE_OK,
-    EV_TICK,                              /* the timer: 50 ms while compiling, else 2 s */
+    EV_EDITOR_CHANGED,                    /* the user edited a document's text */
+    EV_TICK,                            /* the timer: 50 ms while compiling, else 2 s */
     EV_FILE_RELOAD, EV_PROJECT_RELOAD,    /* "Yes" in the changed-outside prompts */
     EV_OUTPUT_DBLCLICK,
     EV_DOC_CLOSE,                         /* a document's close icon */
@@ -615,6 +616,7 @@ struct build_chain
     int rebuild;
     int compile;              /* Compile (Ctrl+F7): Cake on the active file only */
     int debug;                /* F5: the debugger last */
+    int auto_compile;         /* the Playground was edited: Cake on it 1 s after the last edit */
 };
 
 #define MAX_EXT_TOOLS 32
@@ -1272,6 +1274,7 @@ static void open_file(struct ide* ide, const char* name)
     free(text);
     gui_set_context_menu(d->editor, ide->editor_menu);
     gui_editor_set_click_id(d->editor, EV_EDITOR_CTRLCLICK);
+    gui_set_change_id(d->editor, EV_EDITOR_CHANGED);
     gui_append(d->window, d->editor);
     gui_window_open(ide->app, d->window);
     gui_window_maximize(ide->app, d->window);
@@ -5423,7 +5426,7 @@ static const struct help_topic help_topics[HELP_COUNT] = {
         "## `-Wall`\n\nenable all warnings" },
     [HELP_FLAG_ANNOTATIONS] = { "flag-safety",
         "## `-safety`\n\nCake contracts are checked: `_Owner`, `_View`, `_Dtor`, `_Out`, "
-        "`_Clear`, `_Nullable`... and pointers without `_Nullable` are non-null\n\n"
+        "`_Clear`, `_Opt`... and pointers without `_Opt` are non-null\n\n"
         "Without it the annotations are ignored, like empty macros. "
         "Same as `#pragma safety enable`." },
     [HELP_FLAG_IGNORE_LINT] = { "flag-ignore-lint",
@@ -5472,7 +5475,7 @@ static const struct help_topic help_topics[HELP_COUNT] = {
         "| Option | Effect |\n"
         "|---|---|\n"
         "| `-flow` | run flow analysis (`#pragma flow enable`) |\n"
-        "| `-safety` | Cake contracts (`_Owner`, `_Nullable`, `_Out`..., non-null default) "
+        "| `-safety` | Cake contracts (`_Owner`, `_Opt`, `_Out`..., non-null default) "
         "are checked (`#pragma safety enable`) |\n"
         "| `-no-discard` | make `[[nodiscard]]` the default for every function "
         "|\n"
@@ -6310,7 +6313,7 @@ static void build_help_texts(struct ide* ide)
              "`-Wall`: enable all warnings",
              HELP_FLAG_WALL);
     set_help(ide, gui_child_at(c->flags, 4),
-             "`-safety`: Cake contracts (`_Owner`, `_Nullable`, `_Out`...) are checked",
+             "`-safety`: Cake contracts (`_Owner`, `_Opt`, `_Out`...) are checked",
              HELP_FLAG_ANNOTATIONS);
     set_help(ide, gui_child_at(c->flags, 5),
              "`-ignore-lint`: `//lint` comments are ignored (treated as plain comments)",
@@ -7571,6 +7574,25 @@ static void post_build(struct ide* ide)
         return;
     ide->chain.stage = STAGE_POST_BUILD;
     run_command(ide, "Post-Build", s->post_build[0], s->post_build[1], s->post_build[2]);
+}
+
+/*
+    An edit in the active document: in the Playground, Cake runs on it 1 s
+    after the last edit - each edit sets the tick back to 1 s. While
+    something runs the tick is already fast; Cake runs when it ends.
+*/
+static void playground_edited(struct ide* ide)
+{
+    struct doc* d = active_doc(ide);
+    if (!d || !is_playground(ide, d))
+    {
+        return;
+    }
+    ide->chain.auto_compile = 1;
+    if (ide->session.state == DBG_IDLE && !ide->run.proc && !ide_compile_running(ide->job))
+    {
+        gui_set_timer(ide->app, 1000, EV_TICK);
+    }
 }
 
 /*
@@ -11669,6 +11691,17 @@ static void on_event(void* ctx, int id)
             compile_poll(ide);
         else
             file_watch_check(ide);
+        if (ide->chain.auto_compile && !ide_compile_running(ide->job) && ide->chain.stage == STAGE_NONE)
+        {
+            /* Cake only - no Pre-Build or Post-Build Event */
+            ide->chain.auto_compile = 0;
+            struct doc* d = active_doc(ide);
+            if (d && is_playground(ide, d))
+            {
+                ide->chain.compile = 1;
+                compile_active(ide);
+            }
+        }
         /* fast while something runs, else back to watching the files */
         gui_set_timer(ide->app, ide->session.state != DBG_IDLE || ide->run.proc || ide_compile_running(ide->job) ? 50 : 2000,
                       EV_TICK);
@@ -11988,8 +12021,21 @@ static void on_event(void* ctx, int id)
             close_doc(ide, d);
         break;
     }
-    case EV_UNDO: if (ed) gui_editor_undo(ed); break;
-    case EV_REDO: if (ed) gui_editor_redo(ed); break;
+    case EV_UNDO:
+        if (ed)
+        {
+            gui_editor_undo(ed);
+            playground_edited(ide);
+        }
+        break;
+    case EV_REDO:
+        if (ed)
+        {
+            gui_editor_redo(ed);
+            playground_edited(ide);
+        }
+        break;
+    case EV_EDITOR_CHANGED: playground_edited(ide); break;
     case EV_CUT: if (ed) gui_editor_cut(ide->app, ed); break;
     case EV_COPY: if (ed) gui_editor_copy(ide->app, ed); break;
     case EV_PASTE: if (ed) gui_editor_paste(ide->app, ed); break;

@@ -1445,6 +1445,7 @@ int widget_key(struct gui_app* app, int key, int mods)
         break;
     case GUI_EDITOR:
         handled = editor_key(app, n, key, mods);
+        editor_fire_change(app, n);
         break;
     default:
         break;
@@ -1496,6 +1497,7 @@ void widget_char(struct gui_app* app, uint32_t ch)
     if (n && n->kind == GUI_EDITOR && n->enabled)
     {
         editor_char(app, n, ch);
+        editor_fire_change(app, n);
         return;
     }
     if (n && n->kind == GUI_LISTBOX && n->enabled && ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')))

@@ -39,7 +39,7 @@ struct gui_node
     char* shortcut;            /* never NULL; "" for none */
     char* hint;                /* never NULL; "" for none */
     int id;
-    int change_id;             /* GUI_INPUT: fired when the user edits the text; 0: none */
+    int change_id;             /* GUI_INPUT, GUI_EDITOR: fired when the user edits the text; 0: none */
     int enabled;
     int separator;
     int markable, marked;      /* menu item: gui_set_mark */
@@ -368,5 +368,6 @@ void editor_wheel(struct gui_app* app, struct gui_node* n, int rows);
 void editor_hwheel(struct gui_app* app, struct gui_node* n, int cols);
 int editor_key(struct gui_app* app, struct gui_node* n, int key, int mods);
 void editor_char(struct gui_app* app, struct gui_node* n, uint32_t ch);
+void editor_fire_change(struct gui_app* app, struct gui_node* n);
 
 #endif

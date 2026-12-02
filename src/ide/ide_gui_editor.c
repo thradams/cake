@@ -87,7 +87,8 @@ struct editor_data
     int diff;              /* see gui_editor_set_diff */
     int click_id;          /* see gui_editor_set_click_id */
     int dirty;
-    int reveal;            /* bring the caret into view on the next paint */
+    int edited;            /* text changed since the last change_id fired */
+    int reveal;           /* bring the caret into view on the next paint */
     int center;            /* with reveal: the caret's line in the middle */
     struct mark_list marks;
     struct line_list breakpoints;
@@ -479,6 +480,7 @@ static void splice(struct editor_data* e, int pos, int remove_len, const char* i
         e->states_valid = first + 1;   /* lines after the edit may start differently */
     update_lines(e, first, last, pos + insert_len, insert_len - remove_len);
     e->dirty = 1;
+    e->edited = 1;
 }
 
 /*
@@ -642,6 +644,16 @@ void gui_editor_set_read_only(struct gui_node* ed, int read_only)
 void gui_editor_set_click_id(struct gui_node* ed, int id)
 {
     ed->editor->click_id = id;
+}
+
+/* Fires the editor's change_id if the user's last action changed the text. */
+void editor_fire_change(struct gui_app* app, struct gui_node* n)
+{
+    if (n->editor->edited)
+    {
+        n->editor->edited = 0;
+        core_fire(app, n->change_id);
+    }
 }
 
 int gui_editor_get_read_only(const struct gui_node* ed)
@@ -1882,7 +1894,10 @@ void gui_editor_cut(struct gui_app* app, struct gui_node* ed)
     selection(e, &lo, &hi);
     copy_selection(app, e);
     if (lo != hi && !e->read_only)
+    {
         replace_selection(e, "", 0);
+    }
+    editor_fire_change(app, ed);
 }
 
 void gui_editor_paste(struct gui_app* app, struct gui_node* ed)
@@ -1894,6 +1909,7 @@ void gui_editor_paste(struct gui_app* app, struct gui_node* ed)
         replace_selection(e, s, (int)strlen(s));
         free(s);
     }
+    editor_fire_change(app, ed);
 }
 
 void gui_editor_get_selection(const struct gui_node* ed, int* lo, int* hi)
