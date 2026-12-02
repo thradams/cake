@@ -115,7 +115,7 @@ enum type_qualifier_flags
 
     TYPE_QUALIFIER_CAKE_OWNER = 1 << 4,
     TYPE_QUALIFIER_CAKE_VIEW = 1 << 5,
-    TYPE_QUALIFIER_CAKE_NULLABLE = 1 << 6,
+    TYPE_QUALIFIER_CAKE_OPT = 1 << 6,
 
     TYPE_QUALIFIER_CAKE_DTOR = 1 << 7,
     TYPE_QUALIFIER_CAKE_OUT = 1 << 8,
@@ -369,7 +369,11 @@ bool type_is_pointed_void(const struct type* p_type);
 bool type_is_constexpr(const struct type* p_type);
 bool type_is_const_or_constexpr(const struct type* p_type);
 bool type_has_typedef(const struct type* p_type);
-bool type_is_nullable(const struct type* p_type, bool nullable_enabled);bool type_is_view(const struct type* p_type);
+
+bool type_is_nonnull(const struct type* p_type);
+bool type_is_opt(const struct type* p_type);
+
+bool type_is_view(const struct type* p_type);
 
 bool type_is_owner(const struct type* p_type);
 
@@ -496,7 +500,7 @@ enum sizeof_result
 
 enum sizeof_result type_get_sizeof(const struct type* p_type, size_t* size, const struct platform* target);
 
-enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Nullable p_member_type_out, const struct platform* target);
+enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Opt p_member_type_out, const struct platform* target);
 
 void type_get_integer_range(const struct type* p_type, const struct platform* target, long long* min, unsigned long long* max);
 

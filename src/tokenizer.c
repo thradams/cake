@@ -106,7 +106,7 @@ struct macro
     bool def_macro;
 };
 
-void macro_delete(_Dtor struct macro* _Owner _Nullable macro);
+void macro_delete(_Dtor struct macro* _Owner _Opt macro);
 bool macro_is_same(const struct macro* macro_a, const struct macro* macro_b);
 
 void include_dir_list_destroy(_Dtor struct include_dir_list* list)
@@ -182,7 +182,7 @@ static void tokenizer_diagnostic(enum diagnostic_id w, struct tokenizer_ctx* ctx
     }
 }
 
-void pre_unexpected_end_of_file(const struct token* _Nullable p_token, struct preprocessor_ctx* ctx)
+void pre_unexpected_end_of_file(const struct token* _Opt p_token, struct preprocessor_ctx* ctx)
 {
     preprocessor_diagnostic(C_ERROR_UNEXPECTED_TOKEN,
                             ctx,
@@ -190,7 +190,7 @@ void pre_unexpected_end_of_file(const struct token* _Nullable p_token, struct pr
                             "unexpected end of file");
 }
 
-bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Nullable p_token_opt, const char* fmt, ...)
+bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Opt p_token_opt, const char* fmt, ...)
 {
     struct marker marker = { 0 };
 
@@ -605,7 +605,7 @@ struct macro_argument
     struct macro_argument* _Owner next; /*linked list*/
 };
 
-void macro_argument_delete(struct macro_argument* _Owner _Nullable p);
+void macro_argument_delete(struct macro_argument* _Owner _Opt p);
 
 struct token_list copy_argument_list_tokens(struct token_list* list)
 {
@@ -666,7 +666,7 @@ struct token_list copy_argument_list_tokens(struct token_list* list)
     return r;
 }
 
-void macro_argument_delete(struct macro_argument* _Owner _Nullable p)
+void macro_argument_delete(struct macro_argument* _Owner _Opt p)
 {
     if (p)
     {
@@ -764,7 +764,7 @@ void argument_list_add(struct macro_argument_list* list, struct macro_argument* 
     }
 }
 
-void macro_parameters_delete(_Dtor struct macro_parameter* _Owner _Nullable parameters)
+void macro_parameters_delete(_Dtor struct macro_parameter* _Owner _Opt parameters)
 {
     struct macro_parameter* _Owner p = parameters;
     while (p)
@@ -800,7 +800,7 @@ bool macro_is_same(const struct macro* macro_a, const struct macro* macro_b)
 
     return p_a == NULL && p_b == NULL;
 }
-void macro_delete(struct macro* _Owner _Nullable macro)
+void macro_delete(struct macro* _Owner _Opt macro)
 {
     if (macro)
     {
@@ -1605,7 +1605,7 @@ static bool set_sliced_flag(const struct stream* stream, struct token* p_new_tok
     return p_new_token->flags & TK_FLAG_SLICED;
 }
 
-struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Nullable filename_opt, int level, enum token_flags addflags)
+struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Opt filename_opt, int level, enum token_flags addflags)
 {
     struct token_list list = { 0 };
 
@@ -1965,7 +1965,7 @@ struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const c
     return list;
 }
 
-bool preprocessor_token_ahead_is_identifier(const struct token* _Nullable p, const char* lexeme);
+bool preprocessor_token_ahead_is_identifier(const struct token* _Opt p, const char* lexeme);
 struct token_list group_part(struct preprocessor_ctx* ctx, struct token_list* input_list, bool is_active, int level);
 struct token_list group_opt(struct preprocessor_ctx* ctx, struct token_list* input_list, bool is_active, int level)
 {
@@ -2128,7 +2128,7 @@ static bool preprocessor_token_ahead_skiping_blanks_and_new_line(struct token* p
     return current && current->type == t;
 }
 
-bool preprocessor_token_ahead_is_identifier(const struct token* _Nullable p, const char* lexeme)
+bool preprocessor_token_ahead_is_identifier(const struct token* _Opt p, const char* lexeme)
 {
     if (p == NULL)
         return false;
@@ -2274,7 +2274,7 @@ above - clang reports those as defined, and SDK headers rely on it
 which would otherwise turn every later __has_include into 0).
 */
 /* -find-definition: p_token, the name of macro, is under the cursor */
-static void find_definition_macro(struct preprocessor_ctx* ctx, const struct token* _Nullable p_token, const struct macro* _Nullable macro)
+static void find_definition_macro(struct preprocessor_ctx* ctx, const struct token* _Opt p_token, const struct macro* _Opt macro)
 {
     /* -rename phase 2: a use (or the #define) of the macro being renamed */
     if (p_token && macro && ctx->options.p_rename_list)
@@ -2368,11 +2368,11 @@ static const char* _Nonnull clang_query_operator_value(const struct platform* ta
         return "0";
     }
 
-    /* cake has _Nullable / _Nonnull: keep SDK headers from defining them empty */
+    /* clang nullability (_Nullable etc.) is off: SDK headers must not rely on it */
     if ((strcmp(op, "__has_feature") == 0 || strcmp(op, "__has_extension") == 0) &&
         strcmp(arg, "nullability") == 0)
     {
-        return "1";
+        return "0";
     }
 
     /*
@@ -2391,7 +2391,7 @@ long long preprocessor_constant_expression(struct preprocessor_ctx* ctx,
                                            struct token_list* output_list,
                                            struct token_list* input_list);
 
-struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list, struct token_list* oldlist, int level, const struct token* _Nullable origin);
+struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list, struct token_list* oldlist, int level, const struct token* _Opt origin);
 
 struct embed_params
 {
@@ -2624,7 +2624,7 @@ static void preprocessor_auto_complete(struct preprocessor_ctx* ctx, const struc
   __has_embed tokens are just popped.
 */
 static void embed_consume(const struct preprocessor_ctx* ctx,
-                          struct token_list* _Nullable dest,
+                          struct token_list* _Opt dest,
                           struct token_list* input_list,
                           int level,
                           bool is_active)
@@ -2636,7 +2636,7 @@ static void embed_consume(const struct preprocessor_ctx* ctx,
 }
 
 static void embed_skip_blanks(const struct preprocessor_ctx* ctx,
-                              struct token_list* _Nullable dest,
+                              struct token_list* _Opt dest,
                               struct token_list* input_list,
                               int level,
                               bool is_active)
@@ -2657,7 +2657,7 @@ static void embed_skip_blanks(const struct preprocessor_ctx* ctx,
   Returns false on error (diagnostic already emitted).
 */
 static bool embed_parse_parameters(struct preprocessor_ctx* ctx,
-                                   struct token_list* _Nullable dest,
+                                   struct token_list* _Opt dest,
                                    struct token_list* input_list,
                                    int level,
                                    bool is_active,
@@ -3950,7 +3950,7 @@ struct token_list endif_line(struct preprocessor_ctx* ctx, struct token_list* in
 struct token_list identifier_list(struct preprocessor_ctx* ctx, struct macro* macro, struct token_list* input_list, int level);
 struct token_list replacement_list(struct preprocessor_ctx* ctx, struct macro* macro, struct token_list* input_list, int level);
 
-struct token_list def_line(struct preprocessor_ctx* ctx, struct token_list* input_list, int level, struct macro* _Nullable * pp_macro)
+struct token_list def_line(struct preprocessor_ctx* ctx, struct token_list* input_list, int level, struct macro* * pp_macro)
 {
     //https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3524.txt
 
@@ -4532,10 +4532,10 @@ void print_path(const char* path, bool fullpath)
 }
 
 struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx,
-    struct macro_expanded* _Nullable p_list,
+    struct macro_expanded* _Opt p_list,
                                                  struct token_list* oldlist,
                                                  int level,
-                                                 const struct token* _Nullable origin);
+                                                 const struct token* _Opt origin);
 
 /* the text of an #error/#warning as written: comments dropped, blanks collapsed to one space */
 static void directive_message(const struct token_list* list, struct osstream* ss)
@@ -4565,14 +4565,14 @@ struct token_list control_line(struct preprocessor_ctx* ctx, struct token_list* 
         # "include" pp-tokens new-line
         # "embed" pp-tokens new-line
         # "define" identifier replacement-list new-line
-        # "define" identifier ( identifier-list _Nullable ) replacement-list new-line
+        # "define" identifier ( identifier-list _Opt ) replacement-list new-line
         # "define" identifier ( ... ) replacement-list new-line
         # "define" identifier ( identifier-list , ... ) replacement-list new-line
         # "undef" identifier new-line
         # "line" pp-tokens new-line
-        # "error" pp-tokens _Nullable new-line
-        # "warning" pp-tokens _Nullable new-line
-        # "pragma" pp-tokens _Nullable new-line
+        # "error" pp-tokens _Opt new-line
+        # "warning" pp-tokens _Opt new-line
+        # "pragma" pp-tokens _Opt new-line
         # new-line
 */
 
@@ -5644,10 +5644,10 @@ static struct macro_argument_list collect_macro_arguments(struct preprocessor_ct
     return macro_argument_list;
 }
 
-struct token_list expand_macro(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list, struct macro* macro, struct macro_argument_list* arguments, int level, const struct token* _Nullable origin);
-struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list, struct token_list* oldlist, int level, const struct token* _Nullable origin);
+struct token_list expand_macro(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list, struct macro* macro, struct macro_argument_list* arguments, int level, const struct token* _Opt origin);
+struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list, struct token_list* oldlist, int level, const struct token* _Opt origin);
 
-struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Nullable origin);
+struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Opt origin);
 
 /*
     #define hash_hash # ## #
@@ -5777,9 +5777,9 @@ check if the argument list that corresponds to a trailing ...
 of the parameter list is present and has a non-empty substitution.
 */
 static bool has_argument_list_empty_substitution(struct preprocessor_ctx* ctx,
-                                                 struct macro_expanded* _Nullable p_list_opt,
+                                                 struct macro_expanded* _Opt p_list_opt,
                                                  struct macro_argument_list* p_macro_argument_list,
-                                                 const struct token* _Nullable origin)
+                                                 const struct token* _Opt origin)
 {
     if (p_macro_argument_list->head == NULL)
         return true;
@@ -5806,7 +5806,7 @@ static bool has_argument_list_empty_substitution(struct preprocessor_ctx* ctx,
     return false;
 }
 
-static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list_opt, struct token_list* input_list, struct macro_argument_list* arguments, const struct token* _Nullable origin)
+static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list_opt, struct token_list* input_list, struct macro_argument_list* arguments, const struct token* _Opt origin)
 {
     struct token_list r = { 0 };
 
@@ -6034,7 +6034,7 @@ static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, s
 
 struct token_list concatenate(struct preprocessor_ctx* ctx, struct token_list* input_list);
 
-static bool macro_already_expanded(struct macro_expanded* _Nullable p_list, const char* name)
+static bool macro_already_expanded(struct macro_expanded* _Opt p_list, const char* name)
 {
     struct macro_expanded* p_item = p_list;
     while (p_item)
@@ -6230,10 +6230,10 @@ static struct token_list operator_pragma(struct preprocessor_ctx* ctx, struct to
 }
 
 struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx,
-    struct macro_expanded* _Nullable p_list_opt,
+    struct macro_expanded* _Opt p_list_opt,
                                                  struct token_list* oldlist,
                                                  int level,
-                                                 const struct token* _Nullable origin)
+                                                 const struct token* _Opt origin)
 {
     struct token_list r = { 0 };
     try
@@ -6542,7 +6542,7 @@ struct token_list copy_replacement_list(const struct preprocessor_ctx* ctx,
     return copy_replacement_list_core(ctx, list, !ctx->options.preprocess_def_macro);
 }
 
-struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Nullable origin)
+struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Opt origin)
 {
     /*dynamic content macros*/
     if (strcmp(macro->name, "__LINE__") == 0)
@@ -6604,11 +6604,11 @@ struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, cons
 void print_literal2(const char* s);
 
 struct token_list expand_macro(struct preprocessor_ctx* ctx,
-    struct macro_expanded* _Nullable p_list_of_macro_expanded_opt,
+    struct macro_expanded* _Opt p_list_of_macro_expanded_opt,
                                struct macro* macro,
                                struct macro_argument_list* arguments,
                                int level,
-                               const struct token* _Nullable origin)
+                               const struct token* _Opt origin)
 {
     macro->used = true;
 
@@ -6622,7 +6622,7 @@ struct token_list expand_macro(struct preprocessor_ctx* ctx,
             struct token_list copy = macro_copy_replacement_list(ctx, macro, origin);
             struct token_list copy2 = replace_macro_arguments(ctx, p_list_of_macro_expanded_opt, &copy, arguments, origin);
 
-            _Nullable struct macro_expanded macro_expanded = { 0 };
+            struct macro_expanded macro_expanded = { 0 };
             macro_expanded.name = macro->name;
             macro_expanded.p_previous = p_list_of_macro_expanded_opt;
 
@@ -6640,7 +6640,7 @@ struct token_list expand_macro(struct preprocessor_ctx* ctx,
         {
             struct token_list copy = macro_copy_replacement_list(ctx, macro, origin);
 
-            _Nullable struct macro_expanded macro_expanded = { 0 };
+            struct macro_expanded macro_expanded = { 0 };
             macro_expanded.name = macro->name;
             macro_expanded.p_previous = p_list_of_macro_expanded_opt;
 
@@ -7624,7 +7624,7 @@ const char* _Nonnull get_token_name(enum token_type tk)
     case TK_KEYWORD_CAKE_OUT: return "TK_KEYWORD__OUT";
     case TK_KEYWORD_CAKE_DTOR: return "TK_KEYWORD__OBJ_OWNER";
     case TK_KEYWORD_CAKE_VIEW: return "TK_KEYWORD_CAKE_VIEW";
-    case TK_KEYWORD_CAKE_NULLABLE: return "TK_KEYWORD_CAKE_NULLABLE";
+    case TK_KEYWORD_CAKE_OPT: return "TK_KEYWORD_CAKE_OPT";
     case TK_KEYWORD_CAKE_NONNULL: return "TK_KEYWORD_CAKE_NONNULL";
     case TK_KEYWORD_CAKE_UNINITIALIZED: return "TK_KEYWORD_CAKE_UNINITIALIZED";
     case TK_KEYWORD_CAKE_CLEAR: return "TK_KEYWORD_CAKE_CLEAR";
@@ -7676,7 +7676,7 @@ const char* _Nonnull get_token_name(enum token_type tk)
 };
 
 /* the text the user wrote, or a readable name for tokens without visible text */
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Nullable p_token)
+const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token)
 {
     if (p_token == NULL)
         return "end of file";
@@ -7854,7 +7854,7 @@ const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk)
     case TK_KEYWORD_CAKE_OUT: return "Out";
     case TK_KEYWORD_CAKE_DTOR: return "_OBJ_OWNER";
     case TK_KEYWORD_CAKE_VIEW: return "_view";
-    case TK_KEYWORD_CAKE_NULLABLE: return "_Nullable";
+    case TK_KEYWORD_CAKE_OPT: return "_Opt";
     case TK_KEYWORD_CAKE_NONNULL: return "_Nonnull";
 
         /*extension compile time functions*/
@@ -7941,7 +7941,7 @@ int stringify(const char* input, int n, char output[])
 }
 
 /*useful to debug visit.c*/
-void print_literal(const char* _Nullable s)
+void print_literal(const char* _Opt s)
 {
     if (s == NULL)
     {
@@ -8085,7 +8085,7 @@ const char* _Owner get_code_as_compiler_see(const struct token_list* list)
     return ss.c_str;
 }
 
-const char* _Owner print_preprocessed_to_string2(const struct token* _Nullable p_token)
+const char* _Owner print_preprocessed_to_string2(const struct token* _Opt p_token)
 {
     /*
   * At level > 0 (i.e. inside the includes)

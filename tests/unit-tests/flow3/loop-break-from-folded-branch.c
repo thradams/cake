@@ -11,7 +11,7 @@ struct object
     struct object* parent;
 };
 
-struct object* next_subobject(struct object* _Nullable it)
+struct object* next_subobject(struct object* _Opt it)
 {
     if (it == 0)
         return 0;

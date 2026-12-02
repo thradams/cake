@@ -3,7 +3,7 @@
 
 
 
-void free( void* _Owner ptr);
+void free( void* _Owner _Opt ptr);
 _Uninitialized void* _Nonnull _Owner malloc(int size);
 struct X { char * _Nonnull _Owner text; };
 
@@ -12,7 +12,7 @@ void x_destroy(_Dtor struct X*  p)
     free(p->text);
 }
 
-void x_delete(struct X* _Owner _Nullable p)
+void x_delete(struct X* _Owner _Opt p)
 {
     if (p)
     {

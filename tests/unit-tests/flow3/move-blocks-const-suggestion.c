@@ -2,7 +2,7 @@
 
 /* moving an owner reachable from a parameter writes it: the parameter is not suggested const (82), since const would forbid the move (99/120) */
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct item { int i; };
 struct node { struct item* _Owner item; };

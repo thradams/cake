@@ -15,15 +15,15 @@ struct struct_or_union_specifier;
 struct macro;
 struct struct_entry;
 
-void declarator_delete(_Dtor struct declarator* _Owner _Nullable p);
-void init_declarator_delete(_Dtor struct init_declarator* _Owner _Nullable p);
+void declarator_release(_Dtor struct declarator* _Owner _Opt p);
+void init_declarator_release(_Dtor struct init_declarator* _Owner _Opt p);
 
-void enumerator_delete(_Dtor struct enumerator* _Owner _Nullable p);
-void enum_specifier_delete(_Dtor struct enum_specifier* _Owner _Nullable p);
-void struct_or_union_specifier_delete(_Dtor struct struct_or_union_specifier* _Owner _Nullable p);
-void struct_entry_delete(_Dtor struct struct_entry* _Nullable _Owner p);
+void enumerator_release(_Dtor struct enumerator* _Owner _Opt p);
+void enum_specifier_release(_Dtor struct enum_specifier* _Owner _Opt p);
+void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt p);
+void struct_entry_delete(_Dtor struct struct_entry* _Opt _Owner p);
 
-void macro_delete(_Dtor struct macro* _Owner _Nullable p);
+void macro_delete(_Dtor struct macro* _Owner _Opt p);
 
 
 /*
@@ -70,7 +70,7 @@ struct map_entry
 
 struct hash_map 
 {
-    struct map_entry* _Owner _Nullable * _Owner table;
+    struct map_entry* _Owner * _Owner table;
     int capacity;
     int  size;
 };
@@ -79,7 +79,7 @@ void hashmap_remove_all(struct hash_map* map);
 void hashmap_destroy(_Dtor struct hash_map* map);
 const struct map_entry* hashmap_find_const(const struct hash_map* map, const char* key);
 struct map_entry* hashmap_find(const struct hash_map* map, const char* key);
-void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nullable p_type_opt);
+void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Opt p_type_opt);
 
 /*
   hash_item_set is used to insert pointer with it type into a hashmap and also

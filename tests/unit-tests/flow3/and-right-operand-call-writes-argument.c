@@ -1,9 +1,9 @@
 #pragma safety enable
 
 struct X { int i; };
-_Bool get(struct X* _Nullable* pp);
+_Bool get(struct X** pp);
 
-int f(int* _Nullable e)
+int f(int* _Opt e)
 {
     struct X* p = 0;
     const _Bool ok = e != 0 && get(&p);
@@ -19,7 +19,7 @@ int f(int* _Nullable e)
     return 0;
 }
 
-int g(int* _Nullable e)
+int g(int* _Opt e)
 {
     struct X* p = 0;
     if (e != 0 && get(&p))

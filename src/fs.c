@@ -278,7 +278,7 @@ DIR* _Owner opendir(const char* name)
 
     if (handle != NULL && handle != INVALID_HANDLE_VALUE)
     {
-        _Nullable DIR* _Owner p = calloc(1, sizeof * p);
+        DIR* _Owner p = calloc(1, sizeof * p);
         if (p)
         {
             p->handle = handle;

@@ -2,10 +2,10 @@
 
 _Clear void * _Owner calloc(unsigned long n, unsigned long s);
 char * _Owner strdup(const char* s);
-void free(void * _Nullable _Owner p);
+void free(void * _Opt _Owner p);
 void printf(char char* fmt, ...);
 
-void takes_ownership(char * _Owner _Nullable some_string)
+void takes_ownership(char * _Owner _Opt some_string)
 {
     if (some_string)
     {

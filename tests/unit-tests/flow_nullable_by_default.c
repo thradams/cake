@@ -6,7 +6,7 @@
 
 int* g;
 int* _Nonnull g_nonnull;
-int* _Nullable g_redundant; //lint 122
+int* _Opt g_redundant; //lint 2410
 static int* s;
 extern int* e;
 

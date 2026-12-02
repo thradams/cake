@@ -8,7 +8,7 @@ struct node
     struct node* next;
 };
 
-void after_loop_wrongly_non_null(struct node* _Nullable head)
+void after_loop_wrongly_non_null(struct node* _Opt head)
 {
     struct node* found = 0;
 

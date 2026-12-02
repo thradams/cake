@@ -8,7 +8,7 @@ struct X {
   char *_Owner surname;
 };
 
-void delete(struct X * _Owner _Nullable p)
+void delete(struct X * _Owner _Opt p)
 {
     if (p)
     {

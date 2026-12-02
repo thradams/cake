@@ -85,7 +85,7 @@ struct holder make_holder(void);
 char* _Owner dup(const char* s);
 
 
-void del_str(char* _Owner _Nullable s);
+void del_str(char* _Owner _Opt s);
 
 
 

@@ -6,7 +6,7 @@
 
 
 _Clear void* _Owner calloc(int n, int s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct s { int a; int b; };
 

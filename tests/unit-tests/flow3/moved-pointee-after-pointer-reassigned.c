@@ -5,7 +5,7 @@
 struct T { int line; };
 struct E { struct T* _Nonnull last_token; int x; };
 
-void e_delete(struct E* _Owner _Nullable p);
+void e_delete(struct E* _Owner _Opt p);
 struct E* _Owner tail(struct E* _Owner p);
 struct E* _Owner make_a(void);
 struct T* prev_token(void);

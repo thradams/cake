@@ -8,7 +8,7 @@ struct X { int a; int b; };
 
 _Clear struct X* _Owner my_calloc(void);
 _Uninitialized struct X* _Owner my_malloc(void);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void use(int);
 
 /* _Clear: members are concretely zero. */

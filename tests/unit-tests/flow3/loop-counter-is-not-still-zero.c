@@ -9,7 +9,7 @@ struct node
     struct node* next;
 };
 
-int count_then_walk_backwards(struct node* _Nullable list)
+int count_then_walk_backwards(struct node* _Opt list)
 {
     int n = 0;
 
@@ -36,7 +36,7 @@ int count_then_walk_backwards(struct node* _Nullable list)
 }
 
 /* The same counter used as a loop bound going forwards. */
-int count_then_walk_forwards(struct node* _Nullable list)
+int count_then_walk_forwards(struct node* _Opt list)
 {
     int n = 0;
 
@@ -59,7 +59,7 @@ int count_then_walk_forwards(struct node* _Nullable list)
 }
 
 /* A counter incremented in a while loop, then tested. */
-int count_in_while(struct node* _Nullable list)
+int count_in_while(struct node* _Opt list)
 {
     int n = 0;
     struct node* cur = list;

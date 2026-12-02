@@ -1,6 +1,6 @@
 #pragma safety enable
 
-/* a struct copied from a non-optional pointer's pointee is initialized; the narrowed `_Nullable` source case is a separate open item */
+/* a struct copied from a non-optional pointer's pointee is initialized; the narrowed `_Opt` source case is a separate open item */
 
 struct inner {
     unsigned long long n;

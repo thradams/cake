@@ -106,8 +106,8 @@ struct marker expression_to_marker(const struct expression* p_expression)
     return m;
 }
 
-static struct declarator* expression_pointee_owner(const struct expression* _Nullable e);
-static struct declarator* expression_named_declarator(const struct expression* _Nullable e)
+static struct declarator* expression_pointee_owner(const struct expression* _Opt e);
+static struct declarator* expression_named_declarator(const struct expression* _Opt e)
 {
     if (e == NULL)
     {
@@ -132,7 +132,7 @@ static struct declarator* expression_named_declarator(const struct expression* _
     return NULL;
 }
 
-static struct declarator* expression_deref_owner(const struct expression* _Nullable base)
+static struct declarator* expression_deref_owner(const struct expression* _Opt base)
 {
     if (base == NULL)
     {
@@ -153,7 +153,7 @@ static struct declarator* expression_deref_owner(const struct expression* _Nulla
     return expression_named_declarator(base); /* *p, p->m, p[i] */
 }
 
-static struct declarator* expression_pointee_owner(const struct expression* _Nullable e)
+static struct declarator* expression_pointee_owner(const struct expression* _Opt e)
 {
     if (e == NULL)
     {
@@ -189,7 +189,7 @@ static struct declarator* expression_pointee_owner(const struct expression* _Nul
     The variable an lvalue is reached from and how many indirections are crossed:
     x->p->v is x with 2. A cast stops the walk, as in expression_reached_through_const.
 */
-static struct declarator* expression_reachable_root(const struct expression* _Nullable e, int* derefs)
+static struct declarator* expression_reachable_root(const struct expression* _Opt e, int* derefs)
 {
     while (e != NULL)
     {
@@ -230,7 +230,7 @@ static struct declarator* expression_reachable_root(const struct expression* _Nu
 }
 
 /* p->q->v = 1: if p were const, this would break what callers assume (warning 120) */
-static void mark_pointee_reachable_written(const struct expression* _Nullable p, int min_derefs)
+static void mark_pointee_reachable_written(const struct expression* _Opt p, int min_derefs)
 {
     int derefs = 0;
     struct declarator* p_root = expression_reachable_root(p, &derefs);
@@ -240,7 +240,7 @@ static void mark_pointee_reachable_written(const struct expression* _Nullable p,
     }
 }
 
-static void mark_pointee_written(const struct expression* _Nullable p_lvalue, bool counts_as_set)
+static void mark_pointee_written(const struct expression* _Opt p_lvalue, bool counts_as_set)
 {
     mark_pointee_reachable_written(p_lvalue, 2);
 
@@ -260,7 +260,7 @@ static void mark_pointee_written(const struct expression* _Nullable p_lvalue, bo
     }
 }
 
-void expression_mark_discarded_write(const struct expression* _Nullable p_expression)
+void expression_mark_discarded_write(const struct expression* _Opt p_expression)
 {
     if (p_expression == NULL)
     {
@@ -313,7 +313,7 @@ void expression_mark_discarded_write(const struct expression* _Nullable p_expres
     }
 }
 
-static void mark_pointee_used(const struct parser_ctx* ctx, const struct expression* _Nullable p_expression)
+static void mark_pointee_used(const struct parser_ctx* ctx, const struct expression* _Opt p_expression)
 {
     /*
     * Inside sizeof / _Countof / _Alignof / traits the operand names the
@@ -346,8 +346,8 @@ static bool dest_pointee_is_const(const struct type* p_type)
     return type_is_pointed_const(p_type);
 }
 
-static void mark_pointee_escaped(const struct type* _Nullable p_dest_type_opt,
-                                 const struct expression* _Nullable p_source)
+static void mark_pointee_escaped(const struct type* _Opt p_dest_type_opt,
+                                 const struct expression* _Opt p_source)
 {
     if (p_source == NULL)
     {
@@ -1412,7 +1412,7 @@ static void check_printf_conversion(const struct parser_ctx* ctx,
 static void check_fmt(const struct parser_ctx* ctx,
                       const struct token* p_fmt_token,
                       const char* fmt,
-                      struct argument_expression* _Nullable p_first_var_arg)
+                      struct argument_expression* _Opt p_first_var_arg)
 {
     struct argument_expression* p_arg = p_first_var_arg;
     int n_specifiers = 0;
@@ -1879,7 +1879,7 @@ static void check_const_reachable_argument(const struct parser_ctx* ctx,
     if (!type_is_pointer(p_param_type) || type_is_pointed_const(p_param_type))
         return;
     /* free(x->p): a move, checked by extended_check_assigment (99/120) */
-    if (ctx->options.safety_enabled && type_is_owner(p_param_type) &&
+    if (ctx->options.enable_cake_contracts && type_is_owner(p_param_type) &&
         (p_argument->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER))
         return;
     if (!type_is_pointer_or_array(&p_argument->object.type))
@@ -2402,7 +2402,7 @@ struct generic_assoc_list generic_association_list(struct parser_ctx* ctx, struc
     return list;
 }
 
-void generic_association_delete(struct generic_association* _Owner _Nullable p)
+void generic_association_delete(struct generic_association* _Owner _Opt p)
 {
     if (p)
     {
@@ -2447,7 +2447,7 @@ void generic_assoc_list_swap(struct generic_assoc_list* a, struct generic_assoc_
     *b = temp;
 }
 
-void generic_selection_delete(struct generic_selection* _Owner _Nullable p)
+void generic_selection_delete(struct generic_selection* _Owner _Opt p)
 {
     if (p)
     {
@@ -3353,7 +3353,7 @@ static bool is_integer_or_floating_constant(enum token_type type)
 }
 
 /* the file scope (or enclosing function static) objects a function uses: its parameters may point to them (see flow_create_parameter_same_objects) */
-static void record_used_global(struct declarator* _Nullable p_function, const struct declarator* _Nullable p_declarator)
+static void record_used_global(struct declarator* _Opt p_function, const struct declarator* _Opt p_declarator)
 {
     if (p_function == NULL)
         return;
@@ -3369,7 +3369,7 @@ static void record_used_global(struct declarator* _Nullable p_function, const st
     if (p_function->used_globals_count == p_function->used_globals_capacity)
     {
         const int new_capacity = p_function->used_globals_capacity == 0 ? 4 : p_function->used_globals_capacity * 2;
-        const struct declarator* _Nullable* _Owner p_new =
+        const struct declarator** _Owner p_new =
             realloc(p_function->used_globals, (size_t)new_capacity * sizeof(p_function->used_globals[0]));
         if (p_new != NULL)
         {
@@ -4023,7 +4023,7 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
     return p_expression_node;
 }
 
-void argument_expression_delete(_Dtor struct argument_expression* _Owner _Nullable p)
+void argument_expression_delete(_Dtor struct argument_expression* _Owner _Opt p)
 {
     if (p)
     {
@@ -4146,17 +4146,6 @@ static void fix_member_type(struct type* p_type, const struct type* struct_type)
         */
         p_type->type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_OWNER;
     }
-
-    if (struct_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-    {
-        /*
-        * struct X { _Owner int i; };
-        * _View struct X x;
-        * x.i ;//is is not _Owner
-        */
-        p_type->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
-
 }
 
 static void fix_arrow_member_type(struct type* p_type, const struct type* left)
@@ -4172,14 +4161,6 @@ static void fix_arrow_member_type(struct type* p_type, const struct type* left)
         p_type->type_qualifier_flags |= TYPE_QUALIFIER_CONST;
     }
 
-    if (t.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-    {
-        /*
-        * const struct X * p;
-        */
-
-        p_type->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
 
     if (t.type_qualifier_flags & TYPE_QUALIFIER_CAKE_VIEW)
     {
@@ -4997,7 +4978,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
 
 struct expression* _Owner postfix_expression_compound_func_literal(struct parser_ctx* ctx,
                                                                         struct type_name* _Owner p_type_name_par,
-                                                                        struct storage_class_specifiers* _Owner _Nullable p_storage_class_specifiers_,
+                                                                        struct storage_class_specifiers* _Owner _Opt p_storage_class_specifiers_,
                                                                         struct token* p_first_token,
                                                                         bool is_discarded)
 {
@@ -7223,7 +7204,7 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                     The written tokens, not the type: inner pointer levels are nullable by
                     default, and a typedef may carry annotations.
                 */
-                for (const struct token* p_cast_token = open_parenthesis_token;
+                for (struct token* p_cast_token = open_parenthesis_token;
                      p_cast_token != NULL && p_cast_token != ctx->current;
                      p_cast_token = p_cast_token->next)
                 {
@@ -7233,11 +7214,19 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         p_cast_token->type == TK_KEYWORD_CAKE_UNINITIALIZED ||
                         p_cast_token->type == TK_KEYWORD_CAKE_CLEAR ||
                         p_cast_token->type == TK_KEYWORD_CAKE_VIEW ||
-                        p_cast_token->type == TK_KEYWORD_CAKE_NULLABLE ||
+                        p_cast_token->type == TK_KEYWORD_CAKE_OPT ||
                         p_cast_token->type == TK_KEYWORD_CAKE_NONNULL)
                     {
                         diagnostic(C_ERROR_ANNOTATION_IN_CAST, ctx, p_cast_token, NULL,
                                    "a cast cannot have ownership or nullability annotations: it keeps those of its operand");
+                        /* already reported here: not again as _Opt outside a parameter */
+                        for (struct token* p_rest = p_cast_token; p_rest != NULL && p_rest != ctx->current; p_rest = p_rest->next)
+                        {
+                            if (p_rest->type == TK_KEYWORD_CAKE_OPT)
+                            {
+                                p_rest->flags |= TK_FLAG_OPT_CHECKED;
+                            }
+                        }
                         break;
                     }
                 }
@@ -7365,7 +7354,7 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         const struct type* p_operand_type = &p_expression_node->left->object.type;
                         p_expression_node->object.type.type_qualifier_flags |=
                             p_operand_type->type_qualifier_flags &
-                            (TYPE_QUALIFIER_CAKE_NULLABLE | TYPE_QUALIFIER_CAKE_NONNULL | TYPE_QUALIFIER_CAKE_OWNER);
+                            (TYPE_QUALIFIER_CAKE_OPT | TYPE_QUALIFIER_CAKE_NONNULL | TYPE_QUALIFIER_CAKE_OWNER);
                         if (p_operand_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER)
                         {
                             /* still a temporary: `int* p = (int*)malloc(1)` loses the ownership */
@@ -8197,6 +8186,18 @@ static void check_comparison(const struct parser_ctx* ctx,
     bool equal_not_equal =
         op_token->type == '!=' ||
         op_token->type == '==';
+
+    /* C23 6.5.8: relational operators do not accept nullptr_t */
+    if (!equal_not_equal &&
+        (type_is_nullptr_t(&p_a_expression->object.type) ||
+         type_is_nullptr_t(&p_b_expression->object.type)))
+    {
+        diagnostic(C_ERROR_NULLPTR_COMPARISON,
+                   ctx,
+                   op_token, NULL,
+                   "relational comparison with operand of type 'nullptr_t'");
+        return;
+    }
 
     /* arrays and functions are compared as pointers */
     struct type a_type = type_lvalue_conversion(&p_a_expression->object.type);
@@ -9783,7 +9784,7 @@ void check_malloc_size_multiple_of_sizeof(const struct parser_ctx* ctx,
     type_destroy(&pointee_type);
 }
 
-void offsetof_designator_delete(struct offsetof_designator* _Owner _Nullable p)
+void offsetof_designator_delete(struct offsetof_designator* _Owner _Opt p)
 {
     struct offsetof_designator* _Owner p_item = p;
     while (p_item)
@@ -9796,7 +9797,7 @@ void offsetof_designator_delete(struct offsetof_designator* _Owner _Nullable p)
     }
 }
 
-void expression_delete(struct expression* _Owner _Nullable p)
+void expression_delete(struct expression* _Owner _Opt p)
 {
     if (p)
     {
@@ -10004,9 +10005,9 @@ static void merge_pointee_qualifiers(struct type* p_result, const struct type* p
 }
 
 /*
-* flow.md A15.8: in `c ? a : b` the _Nullable of the result value is left to
-* flow, but below it a and b share the pointed objects, so _Nullable and _Owner
-* must match at every pointee level.
+* flow.md A15.8: in `c ? a : b` the _Opt of the result value is left to
+* flow, but below it a and b share the pointed objects, so nullability and _Owner
+* must match at every pointee level. A pointee is nullable unless _Nonnull.
 */
 static bool conditional_pointees_are_compatible(const struct type* p_left, const struct type* p_right)
 {
@@ -10016,7 +10017,7 @@ static bool conditional_pointees_are_compatible(const struct type* p_left, const
     {
         const enum type_qualifier_flags mask =
             pa->category == TYPE_CATEGORY_POINTER ?
-            (TYPE_QUALIFIER_CAKE_NULLABLE | TYPE_QUALIFIER_CAKE_OWNER) : TYPE_QUALIFIER_CAKE_OWNER;
+            (TYPE_QUALIFIER_CAKE_NONNULL | TYPE_QUALIFIER_CAKE_OWNER) : TYPE_QUALIFIER_CAKE_OWNER;
         if ((pa->type_qualifier_flags & mask) != (pb->type_qualifier_flags & mask))
             return false;
         pa = pa->next;
@@ -10296,7 +10297,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
                     }
                     else
                     {
-                        if (ctx->options.safety_enabled &&
+                        if (ctx->options.enable_cake_contracts &&
                             !conditional_pointees_are_compatible(&left_type, &right_type))
                         {
                             struct osstream ss_a = { 0 };
@@ -10339,7 +10340,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
                     }
                     else
                     {
-                        if (ctx->options.safety_enabled &&
+                        if (ctx->options.enable_cake_contracts &&
                             !conditional_pointees_are_compatible(&left_type, &right_type))
                         {
                             struct osstream ss_a = { 0 };
@@ -10490,7 +10491,7 @@ bool expression_is_subjected_to_lvalue_conversion(const struct expression* expre
 }
 
 /*
-* Checks that only apply to cake's non-standard extensions (_Owner, _Nullable,
+* Checks that only apply to cake's non-standard extensions (_Owner, _Opt,
 * etc) rather than plain C semantics -- kept in their own function (with an
 * `extended_` prefix, next to check_assigment/check_type and friends) so
 * every diagnostic that mentions _Owner is easy to find in one place.
@@ -10513,13 +10514,13 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
     const struct type* const p_b_type = &p_b_expression->object.type;
 
     /* arguments: check_const_reachable_argument; owner moves: below */
-    const bool is_move = ctx->options.safety_enabled && type_is_owner(p_a_type) &&
+    const bool is_move = ctx->options.enable_cake_contracts && type_is_owner(p_a_type) &&
                          (p_b_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER);
     if (assignment_type != ASSIGMENT_TYPE_PARAMETER && !is_move)
         check_const_reachable_copy(ctx, p_a_type, p_b_expression, assignment_type);
     check_const_reachable_struct_copy(ctx, p_a_type, p_b_expression, assignment_type);
 
-    if (!ctx->options.safety_enabled)
+    if (!ctx->options.enable_cake_contracts)
         return;
 
     if (type_is_owner(p_a_type) && !type_is_owner(p_b_type))
@@ -10649,7 +10650,7 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
         /*
         * The mirror image: SRC's pointee is _Owner but DEST's is not, e.g.
         *
-        * int * _Owner _Nullable p = 0;
+        * int * _Owner _Opt p = 0;
         * int ** q = &p;   // q's type says nothing about owning *q
         * q = p2;         // silently overwrites p's owner value --
         * // check_assigment never sees this write,
@@ -10679,7 +10680,7 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
         }
     }
 
-    /* _Nullable, _Owner and function attributes (flow.md A15) */
+    /* _Opt, _Owner and function attributes (flow.md A15) */
     if (!expression_is_null_pointer_constant(p_b_expression))
     {
         struct type b_type = expression_is_subjected_to_lvalue_conversion(p_b_expression) ?
@@ -10733,6 +10734,37 @@ void check_assigment(const struct parser_ctx* ctx,
                    p_b_expression->first_token,
                    NULL,
                    "void value is not ignored as it ought to be");
+        return;
+    }
+
+    /*
+    * C23 6.5.16.1: nullptr_t converts only to a pointer, bool or nullptr_t,
+    * and a nullptr_t object takes only a null pointer constant or nullptr_t.
+    */
+    if (type_is_nullptr_t(p_b_type) &&
+        !type_is_pointer(p_a_type) &&
+        !type_is_bool(p_a_type) &&
+        !type_is_nullptr_t(p_a_type) &&
+        !type_is_void(p_a_type) &&
+        !(type_is_array(p_a_type) && assignment_type == ASSIGMENT_TYPE_PARAMETER))
+    {
+        struct osstream ss = { 0 };
+        print_type_no_names(&ss, p_a_type, &ctx->options.platform);
+        const struct marker expr_marker = expression_to_marker(p_b_expression);
+        diagnostic(C_ERROR_INCOMPATIBLE_TYPES, ctx, NULL, &expr_marker, "cannot convert 'nullptr_t' to '%s'", ss.c_str ? ss.c_str : "");
+        ss_close(&ss);
+        return;
+    }
+
+    if (type_is_nullptr_t(p_a_type) &&
+        !type_is_nullptr_t(p_b_type) &&
+        !is_null_pointer_constant)
+    {
+        struct osstream ss = { 0 };
+        print_type_no_names(&ss, p_b_type, &ctx->options.platform);
+        const struct marker expr_marker = expression_to_marker(p_b_expression);
+        diagnostic(C_ERROR_INCOMPATIBLE_TYPES, ctx, NULL, &expr_marker, "cannot convert '%s' to 'nullptr_t'", ss.c_str ? ss.c_str : "");
+        ss_close(&ss);
         return;
     }
 
@@ -10915,8 +10947,8 @@ void check_assigment(const struct parser_ctx* ctx,
     }
 
     if (type_is_arithmetic(p_a_type) &&
-        type_is_pointer_or_array(p_b_type)
-    /* && !type_is_nullptr_t(p_b_type) */)
+        type_is_pointer_or_array(p_b_type) &&
+        !type_is_nullptr_t(p_b_type))
     {
         {
             struct osstream ss_a = { 0 };
@@ -10935,9 +10967,9 @@ void check_assigment(const struct parser_ctx* ctx,
 
     if (is_null_pointer_constant && type_is_pointer(p_a_type))
     {
-        // TODO void F(int * [[_Nullable]] p)
+        // TODO void F(int * [[_Opt]] p)
         // F(0) when passing null we will check if the parameter
-        // have the anotation [[_Nullable]]
+        // have the anotation [[_Opt]]
 
         /* can be converted to any type */
 
@@ -10949,8 +10981,8 @@ void check_assigment(const struct parser_ctx* ctx,
     if ((is_null_pointer_constant || type_is_nullptr_t(p_b_type)) &&
         type_is_array(p_a_type) && assignment_type == ASSIGMENT_TYPE_PARAMETER)
     {
-        /* int a[_Nullable 2] is int* _Nullable a: null is fine */
-        if (!(p_a_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE))
+        /* int a[_Opt 2] is int* _Opt a: null is fine */
+        if (!(p_a_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OPT))
         {
             diagnostic(W_PASSING_NULL_AS_ARRAY,
                        ctx,

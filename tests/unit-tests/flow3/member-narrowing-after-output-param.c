@@ -3,12 +3,12 @@
 /* FIXED: `d = calloc(...)` in assignment form retypes the void pointee like the initializer form, so `if (d->m)` narrows a real member (parser.c declaration_core) */
 
 _Clear void* _Owner calloc(unsigned long n, unsigned long size);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct token { int type; };
 struct decl { struct token* lint_token; };
 
-int set_it(struct token* _Nullable* out);
+int set_it(struct token** out);
 void use(struct token* t);
 
 /* The parser.c shape: declared null, assigned from calloc inside the body. */

@@ -2,7 +2,7 @@
 
 void * _Owner calloc(unsigned long i, unsigned long sz);
 char * _Owner strdup(const char* );
-void free(void * _Owner _Nullable p);
+void free(void * _Owner _Opt p);
 
 struct X {
     char *_Owner name;

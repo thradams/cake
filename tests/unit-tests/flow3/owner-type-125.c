@@ -5,7 +5,7 @@ struct X {
 };
 
 struct X* _Nonnull _Owner make();
-void del(struct X* _Owner _Nullable p);
+void del(struct X* _Owner _Opt p);
 
 int main()
 {

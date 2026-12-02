@@ -86,11 +86,11 @@ bool flow_alt_set_interval(struct flow_alternative* alt, long long lo, long long
 bool flow_alt_negate(const struct flow_alternative* in, struct flow_alternative* out);
 bool flow_alternative_can_be_zero(const struct flow_alternative* alt);
 
-void print_object_ptr(struct osstream* ss, const struct object* _Nullable p, bool is_parent);
+void print_object_ptr(struct osstream* ss, const struct object* _Opt p, bool is_parent);
 
 struct flow_alternatives
 {
-    struct flow_alternative* _Owner _Nullable* _Owner data;
+    struct flow_alternative* _Owner* _Owner data;
     int size;
     int capacity;
 };

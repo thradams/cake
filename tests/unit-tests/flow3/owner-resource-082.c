@@ -11,5 +11,5 @@ struct Y { struct X x; };
 void f(struct Y * y, _Dtor struct X *  p) 
 {
     free(y->x.name);
-    y->x = *p;
+    y->x = *p; //lint 35 p->name may be null inside a _Dtor
 }

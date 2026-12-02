@@ -5,7 +5,7 @@ struct E { int first; };
 struct M { const struct E* e; const struct M* parent; };
 void g(int);
 
-void f(const struct M* _Nullable map, const struct M* q)
+void f(const struct M* _Opt map, const struct M* q)
 {
     if (map == 0) return;
     for (const struct M* m = map; m && m != q; m = m->parent)

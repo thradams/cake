@@ -787,7 +787,7 @@ static struct json_value * _Owner json_parse_value(struct parser *parser)
     return result;
 }
 
-struct json_value * _Owner json_parse(const char * _Nullable text, struct json_error * _Nullable error)
+struct json_value * _Owner json_parse(const char * _Opt text, struct json_error * _Opt error)
 {
     struct json_value * _Owner result = NULL;
     /*
@@ -843,7 +843,7 @@ struct json_value * _Owner json_parse(const char * _Nullable text, struct json_e
     return result;
 }
 
-void json_delete(struct json_value * _Owner _Nullable value)
+void json_delete(struct json_value * _Owner _Opt value)
 {
     if (value != NULL)
     {

@@ -5,7 +5,7 @@ void u(int i);
 int* find(int);
 char* _Owner make(void);
 void use(char* p);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 int X;
 
 void cleanup_ok(void)

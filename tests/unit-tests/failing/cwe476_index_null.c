@@ -6,6 +6,6 @@ void use(int i);
 
 void bad()
 {
-    char* _Nullable p = nullptr;
+    char* _Opt p = nullptr;
     use(p[0]);
 }

@@ -282,10 +282,10 @@ void unexpected_end_of_file(const struct parser_ctx* ctx);
 void parser_match(struct parser_ctx* ctx);
 NODISCARD
 int parser_match_tk(struct parser_ctx* ctx, enum token_type type);
-int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token* _Nullable* pp_token_lint);
+int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token** pp_token_lint);
 
 bool find_definition_is_cursor(const struct parser_ctx* ctx, const struct token* p_token);
-void find_definition_set(struct parser_ctx* ctx, const struct token* _Nullable p_definition);
+void find_definition_set(struct parser_ctx* ctx, const struct token* _Opt p_definition);
 void find_definition_set_declarator(struct parser_ctx* ctx, const struct declarator* p_declarator);
 void find_definition_report(const struct parser_ctx* ctx);
 
@@ -293,7 +293,7 @@ void find_definition_report(const struct parser_ctx* ctx);
 void ctx_print(const struct parser_ctx* ctx, const char* fmt, ...);
 
 /* -complete: true when p_token is the first token at or after the cursor line:col */
-bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Nullable p_token);
+bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Opt p_token);
 /* -complete: prints the names visible in the current scopes */
 void complete_print_scopes(const struct parser_ctx* ctx);
 /* -complete: prints the members of the struct or union (after '.' or '->') */
@@ -302,9 +302,9 @@ void complete_print_members(const struct parser_ctx* ctx, struct struct_or_union
 const struct token* _Nonnull previous_parser_token_const(const struct token* token);
 struct token* _Nonnull previous_parser_token(const struct token* token);
 
-struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt);
-struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt);
-struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt);
+struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
+struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
+struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
 
 struct struct_or_union_specifier* find_struct_or_union_specifier(const struct parser_ctx* ctx, const char* lexeme);
 
@@ -317,8 +317,8 @@ char* _Owner CompileText(const char* options, const char* content);
 
 _Bool diagnostic(enum diagnostic_id w,
     const struct parser_ctx* ctx,
-    const struct token* _Nullable p_token,
-    const struct marker* _Nullable p_marker,
+    const struct token* _Opt p_token,
+    const struct marker* _Opt p_marker,
     const char* fmt, ...);
 
 /* diagnostic() without a parser context or token: position only, printed immediately */
@@ -359,7 +359,7 @@ struct declaration_specifier
 };
 
 struct declaration_specifier* _Owner declaration_specifier(struct parser_ctx* ctx);
-void declaration_specifier_delete(_Dtor struct declaration_specifier* _Owner _Nullable p);
+void declaration_specifier_delete(_Dtor struct declaration_specifier* _Owner _Opt p);
 
 struct declaration_specifiers
 {
@@ -399,7 +399,7 @@ struct declaration_specifiers
 
 void print_declaration_specifiers(struct osstream* ss, const struct declaration_specifiers* p_declaration_specifiers);
 struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* ctx, enum storage_class_specifier_flags default_storage_flag);
-void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Nullable p);
+void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Opt p);
 void declaration_specifiers_add(struct declaration_specifiers* p, struct declaration_specifier* _Owner item);
 
 struct static_assertion
@@ -436,7 +436,7 @@ struct static_assertion
     bool uses_result;
 };
 struct static_assertion* _Owner static_assertion(struct parser_ctx* ctx);
-void static_assertion_delete(_Dtor struct static_assertion* _Owner _Nullable p);
+void static_assertion_delete(_Dtor struct static_assertion* _Owner _Opt p);
 
 bool first_of_static_assertion(const struct parser_ctx* ctx);
 
@@ -451,7 +451,7 @@ struct pragma_declaration {
 };
 
 struct pragma_declaration* _Nonnull _Owner pragma_declaration(struct parser_ctx* ctx);
-void pragma_declaration_delete(_Dtor struct pragma_declaration* _Owner _Nullable p);
+void pragma_declaration_delete(_Dtor struct pragma_declaration* _Owner _Opt p);
 
 void execute_pragma_declaration(struct parser_ctx* ctx, struct pragma_declaration* p_pragma);
 
@@ -479,7 +479,7 @@ struct attribute_specifier_sequence
     struct attribute_specifier* tail;
 };
 struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt(struct parser_ctx* ctx);
-void attribute_specifier_sequence_delete(_Dtor struct attribute_specifier_sequence* _Owner _Nullable p);
+void attribute_specifier_sequence_delete(_Dtor struct attribute_specifier_sequence* _Owner _Opt p);
 void attribute_specifier_sequence_add(struct attribute_specifier_sequence* list, struct attribute_specifier* _Owner p_item);
 
 struct attribute_specifier
@@ -495,7 +495,7 @@ struct attribute_specifier
 };
 
 struct attribute_specifier* _Owner attribute_specifier(struct parser_ctx* ctx);
-void attribute_specifier_delete(_Dtor struct attribute_specifier* _Owner _Nullable p);
+void attribute_specifier_delete(_Dtor struct attribute_specifier* _Owner _Opt p);
 
 struct attribute* _Owner attribute(struct parser_ctx* ctx);
 
@@ -517,7 +517,7 @@ struct storage_class_specifier
 };
 
 struct storage_class_specifier* _Owner storage_class_specifier(struct parser_ctx* ctx);
-void storage_class_specifier_delete(_Dtor struct storage_class_specifier* _Owner _Nullable p);
+void storage_class_specifier_delete(_Dtor struct storage_class_specifier* _Owner _Opt p);
 
 bool first_of_storage_class_specifier_token(const struct token* p_token);
 
@@ -527,7 +527,7 @@ struct storage_class_specifier_node
     struct storage_class_specifier_node* _Owner next;
 };
 
-void storage_class_specifier_node_delete(_Dtor struct storage_class_specifier_node* _Owner _Nullable p);
+void storage_class_specifier_node_delete(_Dtor struct storage_class_specifier_node* _Owner _Opt p);
 
 struct storage_class_specifiers
 {
@@ -543,7 +543,7 @@ struct storage_class_specifiers
 };
 
 struct storage_class_specifiers* _Owner storage_class_specifiers(struct parser_ctx* ctx);
-void storage_class_specifiers_delete(_Dtor struct storage_class_specifiers* _Nullable _Owner p);
+void storage_class_specifiers_delete(_Dtor struct storage_class_specifiers* _Opt _Owner p);
 
 struct function_specifier
 {
@@ -556,7 +556,7 @@ struct function_specifier
     struct token* _Nonnull token;
 };
 struct function_specifier* _Owner  function_specifier(struct parser_ctx* ctx);
-void function_specifier_delete(_Dtor struct function_specifier* _Owner _Nullable  p);
+void function_specifier_delete(_Dtor struct function_specifier* _Owner _Opt  p);
 
 struct typeof_specifier_argument
 {
@@ -569,7 +569,7 @@ struct typeof_specifier_argument
     struct type_name* _Owner type_name;
 };
 
-void typeof_specifier_argument_delete(_Dtor struct typeof_specifier_argument* _Owner _Nullable p);
+void typeof_specifier_argument_delete(_Dtor struct typeof_specifier_argument* _Owner _Opt p);
 
 struct typeof_specifier
 {
@@ -583,7 +583,7 @@ struct typeof_specifier
     struct type type;
 };
 
-void typeof_specifier_delete(_Dtor struct typeof_specifier* _Owner _Nullable p);
+void typeof_specifier_delete(_Dtor struct typeof_specifier* _Owner _Opt p);
 
 
 struct type_specifier
@@ -625,7 +625,7 @@ struct type_specifier
 };
 
 struct type_specifier* _Owner type_specifier(struct parser_ctx* ctx);
-void type_specifier_delete(_Dtor struct type_specifier* _Owner _Nullable p);
+void type_specifier_delete(_Dtor struct type_specifier* _Owner _Opt p);
 
 struct init_declarator_list
 {
@@ -650,12 +650,12 @@ struct declaration
 {
     /*
       declaration:
-        declaration-specifiers init-declarator-list _Nullable ;
+        declaration-specifiers init-declarator-list _Opt ;
         attribute-specifier-sequence declaration-specifiers init-declarator-list ;
         static_assert-declaration
         attribute-declaration
 
-        declaration-specifiers init-declarator-list _Nullable pragma-declaration ; (cake)
+        declaration-specifiers init-declarator-list _Opt pragma-declaration ; (cake)
         attribute-specifier-sequence declaration-specifiers init-declarator-list pragma-declaration ; (cake)
         pragma-declaration (cake)
     */
@@ -681,7 +681,7 @@ struct declaration
     struct declaration* _Owner next;
 };
 
-void declaration_delete(_Dtor struct declaration* _Owner _Nullable p);
+void declaration_delete(_Dtor struct declaration* _Owner _Opt p);
 struct declaration* _Owner external_declaration(struct parser_ctx* ctx);
 
 struct simple_declaration
@@ -690,7 +690,7 @@ struct simple_declaration
     This is an extension to support C++ 17 if with initialization
 
     simple-declaration:
-      declaration-specifiers init-declarator-list _Nullable ;
+      declaration-specifiers init-declarator-list _Opt ;
       attribute-specifier-sequence declaration-specifiers init-declarator-list ;
     */
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
@@ -700,11 +700,11 @@ struct simple_declaration
     struct token* _Nonnull last_token;
 };
 
-void simple_declaration_delete(_Dtor struct simple_declaration* _Owner _Nullable p);
+void simple_declaration_delete(_Dtor struct simple_declaration* _Owner _Opt p);
 
 struct simple_declaration* _Owner simple_declaration(struct parser_ctx* ctx,
     bool ignore_semicolon,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
 
 struct condition
 {
@@ -731,7 +731,7 @@ struct condition
     struct token* _Nonnull last_token;
 };
 
-void condition_delete(_Dtor struct condition* _Owner _Nullable p);
+void condition_delete(_Dtor struct condition* _Owner _Opt p);
 struct condition* _Owner condition(struct parser_ctx* ctx);
 
 struct init_statement
@@ -747,7 +747,7 @@ struct init_statement
     struct simple_declaration* _Owner p_simple_declaration;
 };
 
-void init_statement_delete(_Dtor struct init_statement* _Owner _Nullable p);
+void init_statement_delete(_Dtor struct init_statement* _Owner _Opt p);
 struct init_statement* _Owner init_statement(struct parser_ctx* ctx, bool ignore_semicolon);
 
 struct atomic_type_specifier
@@ -762,7 +762,7 @@ struct atomic_type_specifier
 };
 
 struct atomic_type_specifier* _Owner atomic_type_specifier(struct parser_ctx* ctx);
-void atomic_type_specifier_delete(_Dtor struct atomic_type_specifier* _Owner _Nullable  p);
+void atomic_type_specifier_delete(_Dtor struct atomic_type_specifier* _Owner _Opt  p);
 
 struct enumerator_list
 {
@@ -777,7 +777,7 @@ struct enumerator_list
 
 struct enumerator_list enumerator_list(struct parser_ctx* ctx,
     struct enum_specifier* p_enum_specifier,
-    const struct enum_specifier* _Nullable prev_decl_same_scope
+    const struct enum_specifier* _Opt prev_decl_same_scope
 );
 
 void enumerator_list_destroy(_Dtor struct enumerator_list* p_enum_specifier);
@@ -796,12 +796,7 @@ struct enum_specifier
        "enum" identifier enum-type-specifier opt
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
     bool has_underlying;
 
     struct type integer_type;
@@ -822,8 +817,8 @@ struct enum_specifier
 
 struct enum_specifier* _Owner enum_specifier(struct parser_ctx*);
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_add_ref(struct enum_specifier* p);
-void enum_specifier_delete(_Dtor struct enum_specifier* _Owner _Nullable p);
+struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p);
+void enum_specifier_release(_Dtor struct enum_specifier* _Owner _Opt p);
 const struct enum_specifier* get_complete_enum_specifier(const struct enum_specifier* p_enum_specifier);
 const struct enum_specifier* get_enum_specifier_definition(const struct enum_specifier* p_enum_specifier);
 enum type_specifier_flags get_enum_type_specifier_flags(const struct enum_specifier* p_enum_specifier);
@@ -853,12 +848,7 @@ struct member_declarator* find_member_declarator(struct member_declaration_list*
 
 struct struct_or_union_specifier
 {
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
 
     struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt;
     struct member_declaration_list member_declaration_list;
@@ -917,9 +907,9 @@ struct struct_or_union_specifier
 };
 
 struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser_ctx* ctx);
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_add_ref(struct struct_or_union_specifier* p);
+struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p);
-void struct_or_union_specifier_delete(_Dtor struct struct_or_union_specifier* _Owner _Nullable  p);
+void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt  p);
 
 struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const struct struct_or_union_specifier* p_struct_or_union_specifier);
 
@@ -931,12 +921,7 @@ struct init_declarator
         declarator = initializer
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
 
     struct declarator* _Nonnull _Owner p_declarator;
     struct initializer* _Owner initializer;
@@ -944,8 +929,8 @@ struct init_declarator
 };
 
 
-struct init_declarator* _Nonnull _Owner init_declarator_add_ref(struct init_declarator* p);
-void init_declarator_delete(_Dtor struct init_declarator* _Owner _Nullable p);
+struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p);
+void init_declarator_release(_Dtor struct init_declarator* _Owner _Opt p);
 struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
     struct declaration_specifiers* p_declaration_specifiers
 );
@@ -963,7 +948,7 @@ struct initializer
 };
 
 struct initializer* _Owner initializer(struct parser_ctx* ctx, bool is_discarded);
-void initializer_delete(_Dtor struct initializer* _Owner _Nullable  p);
+void initializer_delete(_Dtor struct initializer* _Owner _Opt  p);
 
 struct declarator
 {
@@ -972,12 +957,7 @@ struct declarator
         pointer opt direct-declarator
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and Map are sharing the ownership
-        - false, only AST OR Map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
     struct token* first_token_opt;
     struct token* last_token_opt; //TODO is this optional??
 
@@ -1001,7 +981,7 @@ struct declarator
     struct compound_statement* function_body;
 
     /* file scope objects the function body uses: flow may assume a parameter points to one */
-    const struct declarator* _Nullable* _Owner used_globals;
+    const struct declarator** _Owner used_globals;
     int used_globals_count;
     int used_globals_capacity;
 
@@ -1053,13 +1033,13 @@ struct declarator;
 void print_declarator(struct osstream* ss, struct declarator* declarator, bool is_abstract);
 
 struct declarator* _Owner declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable specifier_qualifier_list,
-    struct declaration_specifiers* _Nullable declaration_specifiers,
+    const struct specifier_qualifier_list* _Opt specifier_qualifier_list,
+    struct declaration_specifiers* _Opt declaration_specifiers,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pptokenname);
+    struct token** _Opt pptokenname);
 
-struct declarator* _Nonnull _Owner declarator_add_ref(struct declarator* p);
-void declarator_delete(_Dtor struct declarator* _Owner _Nullable  p);
+struct declarator* _Nonnull _Owner declarator_share(struct declarator* p);
+void declarator_release(_Dtor struct declarator* _Owner _Opt  p);
 
 struct array_declarator
 {
@@ -1079,7 +1059,7 @@ struct array_declarator
     struct token* static_token_opt;
 };
 
-void array_declarator_delete(_Dtor struct array_declarator* _Owner _Nullable p);
+void array_declarator_delete(_Dtor struct array_declarator* _Owner _Opt p);
 
 /*
   Return a value > 0 if it has constant size
@@ -1090,7 +1070,7 @@ struct function_declarator
 {
     /*
      function-declarator:
-       direct-declarator ( parameter-type-list _Nullable )
+       direct-declarator ( parameter-type-list _Opt )
     */
     struct direct_declarator* _Owner direct_declarator;
     struct scope parameters_scope;// used for scope parameters
@@ -1102,7 +1082,7 @@ struct function_declarator
     struct declarator* _Owner p_result_declarator;
 };
 
-void function_declarator_delete(_Dtor struct function_declarator* _Owner _Nullable p);
+void function_declarator_delete(_Dtor struct function_declarator* _Owner _Opt p);
 
 struct direct_declarator
 {
@@ -1121,13 +1101,13 @@ struct direct_declarator
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
 };
 
-void direct_declarator_delete(_Dtor struct direct_declarator* _Owner _Nullable p);
+void direct_declarator_delete(_Dtor struct direct_declarator* _Owner _Opt p);
 
 struct direct_declarator* _Owner direct_declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable specifier_qualifier_list,
-    struct declaration_specifiers* _Nullable declaration_specifiers,
+    const struct specifier_qualifier_list* _Opt specifier_qualifier_list,
+    struct declaration_specifiers* _Opt declaration_specifiers,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pptoken_name
+    struct token** _Opt pptoken_name
 );
 
 struct parameter_type_list
@@ -1144,7 +1124,7 @@ struct parameter_type_list
 };
 
 struct parameter_type_list* _Owner parameter_type_list(struct parser_ctx* ctx);
-void parameter_type_list_delete(_Dtor struct parameter_type_list* _Owner _Nullable  p);
+void parameter_type_list_delete(_Dtor struct parameter_type_list* _Owner _Opt  p);
 
 struct pointer
 {
@@ -1165,7 +1145,7 @@ struct pointer
 };
 
 struct pointer* _Owner  pointer_opt(struct parser_ctx* ctx);
-void pointer_delete(_Dtor struct pointer* _Owner _Nullable p);
+void pointer_delete(_Dtor struct pointer* _Owner _Opt p);
 
 struct parameter_list
 {
@@ -1179,7 +1159,7 @@ struct parameter_list
 };
 
 struct parameter_list* _Owner  parameter_list(struct parser_ctx* ctx);
-void parameter_list_delete(_Dtor struct parameter_list* _Owner _Nullable  p);
+void parameter_list_delete(_Dtor struct parameter_list* _Owner _Opt  p);
 void parameter_list_add(struct parameter_list* list, struct parameter_declaration* _Owner p_item);
 
 struct parameter_declaration
@@ -1198,7 +1178,7 @@ struct parameter_declaration
 };
 
 struct parameter_declaration* _Owner parameter_declaration(struct parser_ctx* ctx);
-void parameter_declaration_delete(_Dtor struct parameter_declaration* _Owner _Nullable  p);
+void parameter_declaration_delete(_Dtor struct parameter_declaration* _Owner _Opt  p);
 
 
 struct type_name
@@ -1216,7 +1196,7 @@ struct type_name
 };
 
 struct type_name* _Owner type_name(struct parser_ctx* ctx);
-void type_name_delete(_Dtor struct type_name* _Owner _Nullable p);
+void type_name_delete(_Dtor struct type_name* _Owner _Opt p);
 
 struct argument_expression
 {
@@ -1225,7 +1205,7 @@ struct argument_expression
     bool set_unkown; //used in flow analysis need to be removed..
 };
 
-void argument_expression_delete(_Dtor struct argument_expression* _Owner _Nullable  p);
+void argument_expression_delete(_Dtor struct argument_expression* _Owner _Opt  p);
 
 struct braced_initializer
 {
@@ -1241,7 +1221,7 @@ struct braced_initializer
 };
 
 struct braced_initializer* _Owner braced_initializer(struct parser_ctx* ctx);
-void braced_initializer_delete(_Dtor struct braced_initializer* _Owner _Nullable p);
+void braced_initializer_delete(_Dtor struct braced_initializer* _Owner _Opt p);
 bool braced_initializer_is_empty(const struct braced_initializer* p_braced_initializer);
 
 struct type_specifier_qualifier
@@ -1260,7 +1240,7 @@ struct type_specifier_qualifier
     struct type_specifier_qualifier* _Owner next;
 };
 struct type_specifier_qualifier* _Owner type_specifier_qualifier(struct parser_ctx* ctx);
-void type_specifier_qualifier_delete(_Dtor struct type_specifier_qualifier* _Owner _Nullable  p);
+void type_specifier_qualifier_delete(_Dtor struct type_specifier_qualifier* _Owner _Opt  p);
 
 struct specifier_qualifier_list
 {
@@ -1295,7 +1275,7 @@ struct specifier_qualifier_list
 };
 
 struct specifier_qualifier_list* _Owner specifier_qualifier_list(struct parser_ctx* ctx);
-void specifier_qualifier_list_delete(_Dtor struct specifier_qualifier_list* _Owner _Nullable p);
+void specifier_qualifier_list_delete(_Dtor struct specifier_qualifier_list* _Owner _Opt p);
 void specifier_qualifier_list_add(struct specifier_qualifier_list* list, struct type_specifier_qualifier* _Owner p_item);
 
 struct alignment_specifier
@@ -1312,7 +1292,7 @@ struct alignment_specifier
 };
 
 struct alignment_specifier* _Owner alignment_specifier(struct parser_ctx* ctx);
-void alignment_specifier_delete(_Dtor struct alignment_specifier* _Owner _Nullable p);
+void alignment_specifier_delete(_Dtor struct alignment_specifier* _Owner _Opt p);
 
 struct type_qualifier
 {
@@ -1355,7 +1335,7 @@ struct member_declaration
 
 struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
     struct struct_or_union_specifier*);
-void member_declaration_delete(_Dtor struct member_declaration* _Owner _Nullable p);
+void member_declaration_delete(_Dtor struct member_declaration* _Owner _Opt p);
 
 struct member_declarator
 {
@@ -1377,7 +1357,7 @@ struct member_declarator
 
     struct member_declarator* _Owner next;
 };
-void member_declarator_delete(_Dtor struct member_declarator* _Owner _Nullable p);
+void member_declarator_delete(_Dtor struct member_declarator* _Owner _Opt p);
 
 struct member_declarator_list
 {
@@ -1397,7 +1377,7 @@ struct member_declarator_list* _Owner member_declarator_list(struct parser_ctx* 
     struct struct_or_union_specifier*, /*not const*/
     const struct specifier_qualifier_list* specifier_qualifier_list
 );
-void member_declarator_list_delete(_Dtor struct member_declarator_list* _Owner _Nullable p);
+void member_declarator_list_delete(_Dtor struct member_declarator_list* _Owner _Opt p);
 void member_declarator_list_add(struct member_declarator_list* list, struct member_declarator* _Owner p_item);
 
 struct block_item_list block_item_list(struct parser_ctx* ctx, bool* error);
@@ -1409,7 +1389,7 @@ struct compound_statement
 {
     /*
      compound-statement:
-       { block-item-list _Nullable }
+       { block-item-list _Opt }
     */
     struct token* first_token; /*{*/
     struct token* last_token; /*}*/
@@ -1428,7 +1408,7 @@ struct compound_statement
   it after the parameter checks have run. See compound_statement's body.
 */
 struct compound_statement* _Owner compound_statement(struct parser_ctx* ctx, bool is_function_body);
-void compound_statement_delete(_Dtor struct compound_statement* _Owner _Nullable p);
+void compound_statement_delete(_Dtor struct compound_statement* _Owner _Opt p);
 bool compound_statement_is_last_item_return(const struct compound_statement* p_compound_statement);
 
 struct defer_statement
@@ -1447,7 +1427,7 @@ struct defer_statement
     struct unlabeled_statement* _Owner unlabeled_statement;
 };
 
-void defer_statement_delete(_Dtor struct defer_statement* _Owner _Nullable p);
+void defer_statement_delete(_Dtor struct defer_statement* _Owner _Opt p);
 
 struct defer_list_item
 {
@@ -1487,7 +1467,7 @@ struct try_statement
 };
 
 struct try_statement* _Owner try_statement(struct parser_ctx* ctx);
-void try_statement_delete(_Dtor struct try_statement* _Owner _Nullable p);
+void try_statement_delete(_Dtor struct try_statement* _Owner _Opt p);
 
 struct asm_statement
 {
@@ -1497,7 +1477,7 @@ struct asm_statement
 
 struct asm_statement* _Owner asm_statement(struct parser_ctx* ctx);
 
-void asm_statement_delete(_Dtor struct asm_statement* _Owner _Nullable p);
+void asm_statement_delete(_Dtor struct asm_statement* _Owner _Opt p);
 
 struct case_label_list
 {
@@ -1564,7 +1544,7 @@ struct selection_statement
 };
 
 struct selection_statement* _Owner selection_statement(struct parser_ctx* ctx);
-void selection_statement_delete(_Dtor struct selection_statement* _Owner _Nullable  p);
+void selection_statement_delete(_Dtor struct selection_statement* _Owner _Opt  p);
 
 struct iteration_statement
 {
@@ -1572,8 +1552,8 @@ struct iteration_statement
       iteration-statement:
         "while" ( expression ) secondary-block
         "do" secondary-block "while" ( expression ) ;
-        "for" ( expression _Nullable ; expression _Nullable ; expression _Nullable ) secondary-block
-        "for" ( declaration expression _Nullable ; expression _Nullable ) secondary-block
+        "for" ( expression _Opt ; expression _Opt ; expression _Opt ) secondary-block
+        "for" ( declaration expression _Opt ; expression _Opt ) secondary-block
     */
 
     struct token* _Nonnull first_token;
@@ -1589,7 +1569,7 @@ struct iteration_statement
 };
 
 struct iteration_statement* _Owner iteration_statement(struct parser_ctx* ctx);
-void iteration_statement_delete(_Dtor struct iteration_statement* _Owner _Nullable p);
+void iteration_statement_delete(_Dtor struct iteration_statement* _Owner _Opt p);
 
 struct jump_statement
 {
@@ -1598,7 +1578,7 @@ struct jump_statement
        "goto" identifier ;
        "continue" ;
        "break" ;
-       "return" expression _Nullable ;
+       "return" expression _Opt ;
     */
 
     struct token* label;
@@ -1613,13 +1593,13 @@ struct jump_statement
 };
 
 struct jump_statement* _Owner jump_statement(struct parser_ctx* ctx);
-void jump_statement_delete(_Dtor struct jump_statement* _Owner _Nullable p);
+void jump_statement_delete(_Dtor struct jump_statement* _Owner _Opt p);
 
 struct expression_statement
 {
     /*
      expression-statement:
-       expression _Nullable;
+       expression _Opt;
        attribute-specifier-sequence expression ;
     */
 
@@ -1628,8 +1608,8 @@ struct expression_statement
     struct token* p_lint_token;
 };
 
-struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void expression_statement_delete(_Dtor struct expression_statement* _Owner _Nullable  p);
+struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void expression_statement_delete(_Dtor struct expression_statement* _Owner _Opt  p);
 
 struct block_item
 {
@@ -1650,10 +1630,10 @@ struct block_item
 };
 
 struct block_item* _Owner block_item(struct parser_ctx* ctx);
-void block_item_delete(_Dtor struct block_item* _Owner _Nullable p);
+void block_item_delete(_Dtor struct block_item* _Owner _Opt p);
 
 struct compound_statement* _Owner function_body(struct parser_ctx* ctx);
-void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Nullable p_function_declarator);
+void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Opt p_function_declarator);
 void check_compiler_dianostic_suppression(struct parser_ctx* ctx, const struct token* p_token);
 
 struct designator
@@ -1669,7 +1649,7 @@ struct designator
 };
 
 struct designator* _Owner designator(struct parser_ctx* ctx);
-void designator_delete(_Dtor struct designator* _Owner _Nullable p);
+void designator_delete(_Dtor struct designator* _Owner _Opt p);
 
 struct initializer_list_item
 {
@@ -1694,7 +1674,7 @@ struct initializer_list_item
     struct initializer_list_item* _Owner next;
 };
 
-void initializer_list_item_delete(_Dtor struct initializer_list_item* _Owner _Nullable p);
+void initializer_list_item_delete(_Dtor struct initializer_list_item* _Owner _Opt p);
 
 struct initializer_list
 {
@@ -1710,7 +1690,7 @@ struct initializer_list
 };
 
 struct initializer_list* _Owner initializer_list(struct parser_ctx* ctx, bool is_discarded);
-void initializer_list_delete(_Dtor struct initializer_list* _Owner _Nullable p);
+void initializer_list_delete(_Dtor struct initializer_list* _Owner _Opt p);
 void initializer_list_add(struct initializer_list* list, struct initializer_list_item* _Owner p_item);
 
 struct primary_block
@@ -1731,7 +1711,7 @@ struct primary_block
     struct asm_statement* _Owner asm_statement;
 };
 
-void primary_block_delete(_Dtor struct primary_block* _Owner _Nullable p);
+void primary_block_delete(_Dtor struct primary_block* _Owner _Opt p);
 
 struct secondary_block
 {
@@ -1744,8 +1724,8 @@ struct secondary_block
     struct statement* _Nonnull _Owner statement;
 };
 
-void secondary_block_delete(_Dtor struct secondary_block* _Owner _Nullable p);
-bool secondary_block_ends_with_jump(const struct secondary_block* _Nullable p_secondary_block);
+void secondary_block_delete(_Dtor struct secondary_block* _Owner _Opt p);
+bool secondary_block_ends_with_jump(const struct secondary_block* _Opt p_secondary_block);
 
 struct unlabeled_statement
 {
@@ -1762,8 +1742,8 @@ struct unlabeled_statement
     struct defer_statement* _Owner defer_statement;
 };
 
-struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void unlabeled_statement_delete(_Dtor struct unlabeled_statement* _Owner _Nullable p);
+struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void unlabeled_statement_delete(_Dtor struct unlabeled_statement* _Owner _Opt p);
 
 struct labeled_statement
 {
@@ -1775,8 +1755,8 @@ struct labeled_statement
     struct statement* _Nonnull _Owner statement;
 };
 
-struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void labeled_statement_delete(_Dtor struct labeled_statement* _Owner _Nullable p);
+struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void labeled_statement_delete(_Dtor struct labeled_statement* _Owner _Opt p);
 
 struct statement
 {
@@ -1789,8 +1769,8 @@ struct statement
     struct unlabeled_statement* _Owner unlabeled_statement;
 };
 
-struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void statement_delete(_Dtor struct statement* _Owner _Nullable  p);
+struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void statement_delete(_Dtor struct statement* _Owner _Opt  p);
 
 struct designator_list
 {
@@ -1804,7 +1784,7 @@ struct designator_list
 };
 
 struct designator_list* _Owner designator_list(struct parser_ctx* ctx);
-void designator_list_delete(_Dtor struct designator_list* _Owner _Nullable p);
+void designator_list_delete(_Dtor struct designator_list* _Owner _Opt p);
 void designator_list_add(struct designator_list* list, struct designator* _Owner p_item);
 
 struct designation
@@ -1817,7 +1797,7 @@ struct designation
 };
 
 struct designation* _Owner designation(struct parser_ctx* ctx);
-void designation_delete(_Dtor struct designation* _Owner _Nullable p);
+void designation_delete(_Dtor struct designation* _Owner _Opt p);
 
 struct type_qualifier_list
 {
@@ -1832,7 +1812,7 @@ struct type_qualifier_list
 };
 
 struct type_qualifier_list* _Owner type_qualifier_list(struct parser_ctx* ctx);
-void type_qualifier_list_delete(_Dtor struct type_qualifier_list* _Owner _Nullable p);
+void type_qualifier_list_delete(_Dtor struct type_qualifier_list* _Owner _Opt p);
 void type_qualifier_list_add(struct type_qualifier_list* list, struct type_qualifier* _Owner p_item);
 
 
@@ -1866,7 +1846,7 @@ struct attribute
     struct attribute* _Owner next;
 };
 
-void attribute_delete(_Dtor struct attribute* _Owner _Nullable p);
+void attribute_delete(_Dtor struct attribute* _Owner _Opt p);
 
 struct attribute_list
 {
@@ -1877,7 +1857,7 @@ struct attribute_list
 
 struct attribute_list* _Owner attribute_list(struct parser_ctx* ctx);
 void attribute_list_destroy(_Dtor struct attribute_list* p);
-void attribute_list_delete(_Dtor struct attribute_list* _Owner _Nullable p);
+void attribute_list_delete(_Dtor struct attribute_list* _Owner _Opt p);
 
 void attribute_list_add(struct attribute_list* list, struct attribute* _Owner p_item);
 
@@ -1892,12 +1872,7 @@ struct enumerator
         enumeration-constant attribute-specifier-sequence opt = constant-expression
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
     bool used; /* -unused-extern-report */
 
     struct token* _Nonnull token;
@@ -1914,9 +1889,9 @@ struct enumerator
     struct object value;
 };
 
-struct enumerator* _Owner enumerator(struct parser_ctx* ctx, const struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Nullable prev_decl_same_scope, struct object* p_enumerator_value, struct integer128* min_value, struct integer128* max_value, bool* next_ovf);
-struct enumerator* _Nonnull _Owner enumerator_add_ref(struct enumerator* p);
-void enumerator_delete(_Dtor struct enumerator* _Owner _Nullable  p);
+struct enumerator* _Owner enumerator(struct parser_ctx* ctx, const struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Opt prev_decl_same_scope, struct object* p_enumerator_value, struct integer128* min_value, struct integer128* max_value, bool* next_ovf);
+struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p);
+void enumerator_release(_Dtor struct enumerator* _Owner _Opt  p);
 
 struct attribute_argument_clause
 {
@@ -1929,7 +1904,7 @@ struct attribute_argument_clause
 };
 
 struct attribute_argument_clause* _Owner attribute_argument_clause(struct parser_ctx* ctx);
-void attribute_argument_clause_delete(_Dtor struct attribute_argument_clause* _Owner _Nullable p);
+void attribute_argument_clause_delete(_Dtor struct attribute_argument_clause* _Owner _Opt p);
 
 bool first_of_attribute(const struct parser_ctx* ctx);
 
@@ -1946,7 +1921,7 @@ struct balanced_token_sequence
 };
 
 struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser_ctx* ctx);
-void balanced_token_sequence_delete(_Dtor struct balanced_token_sequence* _Owner _Nullable  p);
+void balanced_token_sequence_delete(_Dtor struct balanced_token_sequence* _Owner _Opt  p);
 
 bool first_of_type_name(const struct parser_ctx* ctx);
 bool first_of_type_name_ahead(const struct parser_ctx* ctx);
@@ -1986,8 +1961,8 @@ struct label
     int label_id; //unique id inside the function scope
 };
 
-struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void label_delete(_Dtor struct label* _Owner _Nullable p);
+struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void label_delete(_Dtor struct label* _Owner _Opt p);
 
 struct ast
 {
@@ -2008,7 +1983,7 @@ void ast_destroy(_Dtor struct ast* ast);
 
 struct type make_type_using_declarator(struct parser_ctx* ctx, struct declarator* pdeclarator);
 
-struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Nullable p_file_scope_out, bool* berror);
+struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Opt p_file_scope_out, bool* berror);
 
 int initializer_init_new(struct parser_ctx* ctx,
                          struct type* p_current_object_type,
@@ -2020,5 +1995,5 @@ int initializer_init_new(struct parser_ctx* ctx,
 struct object* find_object_declarator_by_index(const struct object* p_object, struct member_declaration_list* list, int member_index);
 
 void check_dianostic_suppression_phase(struct parser_ctx* ctx, const struct token* p_token, int phase);
-const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Nullable p);
+const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Opt p);
 

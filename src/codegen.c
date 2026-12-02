@@ -24,7 +24,7 @@
 
 #define CAKE_PREFIX_LABEL "__L" /* Prefix used to create labels */
 
-void codegen_error(struct codegen_ctx* ctx, const struct token* _Nullable p_token, const char* fmt, ...)
+void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...)
 {
     ctx->error = true;
     if (ctx->p_report == NULL)
@@ -41,7 +41,7 @@ void codegen_error(struct codegen_ctx* ctx, const struct token* _Nullable p_toke
                    file, p_token ? p_token->line : 0, p_token ? p_token->col : 0, "%s", buffer);
 }
 
-static bool codegen_require_int128(struct codegen_ctx* ctx, const struct token* _Nullable p_token, const char* what)
+static bool codegen_require_int128(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* what)
 {
     if (ctx->options.platform.int128_n_bits >= 128)
         return true;
@@ -52,7 +52,7 @@ static bool codegen_require_int128(struct codegen_ctx* ctx, const struct token* 
 
 static void emit_line_directive(const struct codegen_ctx* ctx,
                                 struct osstream* oss,
-                                const struct token* _Nullable tk)
+                                const struct token* _Opt tk)
 {
     if (!ctx->options.line_directives)
         return;
@@ -185,7 +185,7 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
                     if (it2 == NULL)
                     {
                         struct hash_item_set item = { 0 };
-                        item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+                        item.p_init_declarator = init_declarator_share(p_init_declarator);
                         hashmap_set(&ctx->p_ast->file_scope.variables, new_name, &item);
                         hash_item_set_destroy(&item);
 
@@ -216,7 +216,7 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
         }
 
         struct hash_item_set item = { 0 };
-        item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+        item.p_init_declarator = init_declarator_share(p_init_declarator);
         hashmap_set(&ctx->p_ast->file_scope.variables, qualified_name, &item);
         hash_item_set_destroy(&item);
 
@@ -284,7 +284,7 @@ struct struct_entry
     struct struct_entry* next;
 };
 
-void struct_entry_delete(struct struct_entry* _Nullable _Owner p)
+void struct_entry_delete(struct struct_entry* _Opt _Owner p)
 {
     if (p)
     {
@@ -357,7 +357,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
 static void codegen_visit_secondary_block(struct codegen_ctx* ctx, struct osstream* oss, struct secondary_block* p_secondary_block);
 static void codegen_visit_init_declarator(struct codegen_ctx* ctx, struct osstream* oss, struct init_declarator* p_init_declarator, enum function_specifier_flags function_specifier_flags, enum storage_class_specifier_flags storage_class_specifier_flags);
 static void codegen_visit_init_declarator_list(struct codegen_ctx* ctx, struct osstream* oss, struct init_declarator_list* p_init_declarator_list, enum function_specifier_flags function_specifier_flags, enum storage_class_specifier_flags storage_class_specifier_flags);
-static void codegen_visit_compound_statement(struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement, struct osstream* _Nullable parameters_vars, struct osstream* _Nullable parameters_init);
+static void codegen_visit_compound_statement(struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement, struct osstream* _Opt parameters_vars, struct osstream* _Opt parameters_init);
 static void codegen_visit_statement(struct codegen_ctx* ctx, struct osstream* oss, struct statement* p_statement);
 static void codegen_visit_unlabeled_statement(struct codegen_ctx* ctx, struct osstream* oss, struct unlabeled_statement* p_unlabeled_statement);
 static void assign_each_member_from_initialization(struct codegen_ctx* ctx, struct osstream* ss, struct object* object,
@@ -369,11 +369,11 @@ static void codegen_emit_member_assignments_from_constexpr(struct codegen_ctx* c
                                                            const char* dest_prefix, const struct object* dest, const struct object* source, bool* first);
 static bool codegen_expr_takes_postfix_suffix(const struct expression* p_expression);
 
-static void d_print_type_core(struct codegen_ctx* ctx, struct osstream* ss, struct type* p_type0, const char* _Nullable name_opt, bool name_unnamed_parameters);
+static void d_print_type_core(struct codegen_ctx* ctx, struct osstream* ss, struct type* p_type0, const char* _Opt name_opt, bool name_unnamed_parameters);
 static void d_print_type(struct codegen_ctx* ctx,
                          struct osstream* ss,
                          struct type* p_type,
-                         const char* _Nullable name_opt,
+                         const char* _Opt name_opt,
                          bool print_storage_qualifier,
                          bool name_unnamed_parameters);
 
@@ -659,8 +659,8 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
 static int find_member_name(const struct type* p_type,
                             int index,
                             char name[100],
-                            struct member_declarator* _Nullable* pp_member,
-                            struct struct_or_union_specifier* _Nullable* pp_owner)
+                            struct member_declarator** pp_member,
+                            struct struct_or_union_specifier** pp_owner)
 {
     if (!type_is_struct_or_union(p_type))
         return 1;
@@ -1029,7 +1029,7 @@ static void codegen_emit_bitfield_store(struct codegen_ctx* ctx,
                                         struct member_declarator* p_member,
                                         const char* value,
                                         bool value_is_floating,
-                                        const struct object* _Nullable p_constant,
+                                        const struct object* _Opt p_constant,
                                         bool yield_value,
                                         bool fresh)
 {
@@ -1240,8 +1240,8 @@ static bool codegen_bitfield_access(struct codegen_ctx* ctx,
 static void codegen_emit_bitfield_assignment(struct codegen_ctx* ctx,
                                              struct osstream* oss,
                                              struct codegen_bitfield_access* p_access,
-                                             const char* _Nullable op,
-                                             struct expression* _Nullable p_right,
+                                             const char* _Opt op,
+                                             struct expression* _Opt p_right,
                                              bool postfix,
                                              bool yield_value)
 {
@@ -1348,7 +1348,7 @@ static struct member_declarator* codegen_member_declarator_of_object_index(struc
   for the root) to p_object, e.g. ".a.__m0.x". An anonymous struct member has
   the designator of its parent; codegen names it __mN (see struct printing).
 */
-static void codegen_print_designator(struct osstream* ss, const struct object* p_object, const struct object* _Nullable p_stop)
+static void codegen_print_designator(struct osstream* ss, const struct object* p_object, const struct object* _Opt p_stop)
 {
     const struct object* p_parent = p_object->parent;
     const char* designator = p_object->member_designator ? p_object->member_designator : "";
@@ -1384,8 +1384,8 @@ static void codegen_print_designator(struct osstream* ss, const struct object* p
 /* p_object is a member object that is a lowered bitfield: its struct and declarator */
 static bool codegen_object_is_lowered_bitfield(const struct codegen_ctx* ctx,
                                                const struct object* p_object,
-                                               struct struct_or_union_specifier* _Nullable* pp_owner,
-                                               struct member_declarator* _Nullable* pp_member)
+                                               struct struct_or_union_specifier** pp_owner,
+                                               struct member_declarator** pp_member)
 {
     /*
        the member declarator says if it is a bitfield: the type of the object
@@ -1433,7 +1433,7 @@ static bool codegen_emit_object_bitfield_store(struct codegen_ctx* ctx,
                                                const struct object* p_object,
                                                const char* value,
                                                bool value_is_floating,
-                                               const struct object* _Nullable p_constant,
+                                               const struct object* _Opt p_constant,
                                                bool yield_value,
                                                bool fresh)
 {
@@ -1572,7 +1572,7 @@ static bool codegen_emit_bitfield_init_statement(struct codegen_ctx* ctx,
                                                  struct osstream* ss,
                                                  const char* prefix,
                                                  const struct object* p_object,
-                                                 struct expression* _Nullable p_init,
+                                                 struct expression* _Opt p_init,
                                                  bool fresh)
 {
     struct struct_or_union_specifier* p_owner = NULL;
@@ -1611,8 +1611,8 @@ static bool codegen_emit_bitfield_init_statement(struct codegen_ctx* ctx,
 static bool codegen_emit_bitfield_operation(struct codegen_ctx* ctx,
                                             struct osstream* oss,
                                             struct expression* p_left,
-                                            const char* _Nullable op,
-                                            struct expression* _Nullable p_right,
+                                            const char* _Opt op,
+                                            struct expression* _Opt p_right,
                                             bool postfix,
                                             bool yield_value)
 {
@@ -1836,7 +1836,7 @@ static const char* _Nonnull get_op_by_expression_type(enum expression_type type)
     return "";
 }
 
-static void codegen_visit_compound_statement_2(const char* _Nullable var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement);
+static void codegen_visit_compound_statement_2(const char* _Opt var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement);
 
 /*
    Emits the runtime value of one VM array dimension.
@@ -1968,7 +1968,7 @@ static void codegen_emit_stable_lvalue(struct codegen_ctx* ctx, struct osstream*
   once by the caller), so an operand with side effects is not evaluated again.
 */
 static void codegen_vm_ptr_advance_text(struct codegen_ctx* ctx, struct osstream* oss,
-                                        struct expression* p_ptr_expr, const char* _Nullable lvalue_text, const char* op, struct expression* _Nullable p_count_expr)
+                                        struct expression* p_ptr_expr, const char* _Opt lvalue_text, const char* op, struct expression* _Opt p_count_expr)
 {
     /* an array operand ("a + 1" with "int a[n][m]") is the pointer it decays to */
     struct type pointer_type = type_lvalue_conversion(&p_ptr_expr->object.type);
@@ -1998,14 +1998,14 @@ static void codegen_vm_ptr_advance_text(struct codegen_ctx* ctx, struct osstream
 }
 
 static void codegen_vm_ptr_advance(struct codegen_ctx* ctx, struct osstream* oss,
-                                   struct expression* p_ptr_expr, const char* op, struct expression* _Nullable p_count_expr)
+                                   struct expression* p_ptr_expr, const char* op, struct expression* _Opt p_count_expr)
 {
     codegen_vm_ptr_advance_text(ctx, oss, p_ptr_expr, NULL, op, p_count_expr);
 }
 
 /* p += n and p -= n: p is written, so it is evaluated once */
 static void codegen_vm_ptr_assign_step(struct codegen_ctx* ctx, struct osstream* oss,
-                                       struct expression* p_ptr_expr, const char* op, struct expression* _Nullable p_count_expr)
+                                       struct expression* p_ptr_expr, const char* op, struct expression* _Opt p_count_expr)
 {
     struct osstream lvalue = { 0 };
     codegen_emit_stable_lvalue(ctx, &lvalue, p_ptr_expr);
@@ -2468,9 +2468,9 @@ static void codegen_emit_converted_compound_assignment(struct codegen_ctx* ctx,
                                                        struct osstream* oss,
                                                        struct expression* p_left,
                                                        const char* op,
-                                                       struct expression* _Nullable p_right,
+                                                       struct expression* _Opt p_right,
                                                        const struct type* p_operation_type,
-                                                       const char* _Nullable left_text)
+                                                       const char* _Opt left_text)
 {
     struct osstream left = { 0 };
     struct osstream operation = { 0 };
@@ -2560,7 +2560,7 @@ static void codegen_emit_converted_postfix(struct codegen_ctx* ctx,
 static void codegen_atomic_helper(struct codegen_ctx* ctx,
                                   const struct type* p_atomic_type,
                                   const char* kind,
-                                  const struct type* _Nullable p_operand_type,
+                                  const struct type* _Opt p_operand_type,
                                   bool return_old,
                                   char helper_name[100])
 {
@@ -4185,7 +4185,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 p_first_argument &&
                 type_is_pointer(&p_first_argument->expression->object.type))
             {
-                struct argument_expression* _Nullable arguments[6] = { 0 };
+                struct argument_expression* arguments[6] = { 0 };
                 int argument_count = 0;
                 for (struct argument_expression* p_argument = p_expression->argument_expression_list.head;
                      p_argument != NULL && argument_count < 6;
@@ -6308,8 +6308,8 @@ static void codegen_visit_block_item_list(struct codegen_ctx* ctx, struct osstre
 static void codegen_visit_compound_statement(struct codegen_ctx* ctx,
                                              struct osstream* oss,
                                              struct compound_statement* p_compound_statement,
-                                             struct osstream* _Nullable parameters_vars,
-                                             struct osstream* _Nullable parameters_init
+                                             struct osstream* _Opt parameters_vars,
+                                             struct osstream* _Opt parameters_init
 )
 {
     bool is_local = ctx->is_local;
@@ -6381,7 +6381,7 @@ static void codegen_visit_compound_statement(struct codegen_ctx* ctx,
     ss_close(&local);
 }
 
-static void codegen_visit_compound_statement_2(const char* _Nullable var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement)
+static void codegen_visit_compound_statement_2(const char* _Opt var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement)
 {
     bool is_local = ctx->is_local;
     ctx->is_local = true;
@@ -6570,7 +6570,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
 
 static void register_struct_types_and_functions(struct codegen_ctx* ctx,
                                                 struct type* p_type0,
-                                                struct struct_entry* _Nullable p_struct_entry0)
+                                                struct struct_entry* _Opt p_struct_entry0)
 {
     try
     {
@@ -6622,7 +6622,7 @@ static void register_struct_types_and_functions(struct codegen_ctx* ctx,
                                 hash_item_set_destroy(&i);
                             }
 
-                            _Nullable struct struct_entry* _Owner p_struct_entry = calloc(1, sizeof * p_struct_entry);
+                            struct struct_entry* _Owner p_struct_entry = calloc(1, sizeof * p_struct_entry);
                             if (p_struct_entry == NULL)
                                 throw;
 
@@ -6827,7 +6827,7 @@ static void d_print_type_qualifier_flags(struct osstream* ss, bool* first, enum 
 static void d_print_type_core(struct codegen_ctx* ctx,
                               struct osstream* ss,
                               struct type* p_type0,
-                              const char* _Nullable name_opt,
+                              const char* _Opt name_opt,
                               bool name_unnamed_parameters)
 {
     struct type* p_type = p_type0;
@@ -7147,7 +7147,7 @@ static void d_print_type_core(struct codegen_ctx* ctx,
 static void d_print_type(struct codegen_ctx* ctx,
                          struct osstream* ss,
                          struct type* p_type,
-                         const char* _Nullable name_opt,
+                         const char* _Opt name_opt,
                          bool print_storage_qualifiers,
                          bool name_unnamed_parameters)
 {
@@ -8876,7 +8876,7 @@ void d_print_structs(struct codegen_ctx* ctx, struct osstream* ss, struct struct
 
 static int parse_line_directive(const char* src,
                                 int* line_num,
-                                const char* _Nullable* filename,
+                                const char** filename,
                                 size_t* fname_len)
 {
     const char* p = src;

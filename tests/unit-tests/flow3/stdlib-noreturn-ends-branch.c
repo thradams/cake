@@ -3,25 +3,25 @@
 
 #include <stdlib.h>
 
-void f1(int* _Nullable p)
+void f1(int* _Opt p)
 {
     if (!p) abort();
     *p = 1;
 }
 
-void f2(int* _Nullable p)
+void f2(int* _Opt p)
 {
     if (!p) exit(1);
     *p = 1;
 }
 
-void f3(int* _Nullable p)
+void f3(int* _Opt p)
 {
     if (!p) _Exit(1);
     *p = 1;
 }
 
-void f4(int* _Nullable p)
+void f4(int* _Opt p)
 {
     if (!p) quick_exit(1);
     *p = 1;

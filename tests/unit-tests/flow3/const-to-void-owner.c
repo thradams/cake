@@ -2,7 +2,7 @@
 
 /* const is not reported when converting to void* _Owner, only to a plain void* */
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void use(void* p);
 
 void owner_parameter(const char* _Owner s)

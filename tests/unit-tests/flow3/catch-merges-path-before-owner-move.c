@@ -5,7 +5,7 @@
 struct expression { int kind; };
 
 void* _Owner calloc(int n, unsigned long size);
-void expression_delete(struct expression* _Owner _Nullable p);
+void expression_delete(struct expression* _Owner _Opt p);
 struct expression* _Owner tail(struct expression* _Owner p);
 int step(void);
 

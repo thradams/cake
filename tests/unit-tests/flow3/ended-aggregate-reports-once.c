@@ -22,9 +22,9 @@ struct wide
 
 struct wide* _Owner make(void);
 struct wide* _Owner tail(struct wide* _Owner p);
-void del(struct wide* _Owner _Nullable p);
+void del(struct wide* _Owner _Opt p);
 int maybe(void);
-void del_str(char* _Owner _Nullable s);
+void del_str(char* _Owner _Opt s);
 
 /* pinned: the warning fires exactly once by object name, not once per leaf */
 void consumed_object_reports_once(void)
@@ -46,7 +46,7 @@ cleanup:
 }
 
 /* control: moving a single owner member out still names that member, reading the others is fine */
-void partial_move_names_the_member(struct inner* _Nullable in)
+void partial_move_names_the_member(struct inner* _Opt in)
 {
     if (in == NULL)
         return;

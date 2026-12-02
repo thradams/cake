@@ -26,7 +26,7 @@
 #ifndef __CAKE__
 
     #define _Out
-    #define _Nullable
+    #define _Opt
     #define _Nonnull
     #define _Owner
     #define _Dtor
@@ -84,8 +84,8 @@ struct json_error
   size_t column; /* 1-based, counted in bytes */
 };
 
-struct json_value *_Owner json_parse(const char * _Nullable text, struct json_error * _Nullable error);
-void json_delete(struct json_value * _Owner _Nullable value);
+struct json_value *_Owner json_parse(const char * _Opt text, struct json_error * _Opt error);
+void json_delete(struct json_value * _Owner _Opt value);
 
 struct json_value * json_find_member(struct json_value *object, const char *key);
 const struct json_value * json_find_member_const(const struct json_value *object, const char *key);
@@ -105,12 +105,12 @@ struct json_value * json_set_object(struct json_value *object, const char *key);
 struct json_value * json_set_array(struct json_value *object, const char *key);
 
 /* Append an element to an array. */
-struct json_value * json_add_string(struct json_value * _Nullable array, const char *text);
-struct json_value * json_add_number(struct json_value * _Nullable array, double number);
-struct json_value * json_add_bool(struct json_value * _Nullable array, int boolean_value);
-struct json_value * json_add_null(struct json_value * _Nullable array);
-struct json_value * json_add_object(struct json_value * _Nullable array);
-struct json_value * json_add_array(struct json_value * _Nullable array);
+struct json_value * json_add_string(struct json_value * _Opt array, const char *text);
+struct json_value * json_add_number(struct json_value * _Opt array, double number);
+struct json_value * json_add_bool(struct json_value * _Opt array, int boolean_value);
+struct json_value * json_add_null(struct json_value * _Opt array);
+struct json_value * json_add_object(struct json_value * _Opt array);
+struct json_value * json_add_array(struct json_value * _Opt array);
 
 int json_write_file(const char *path, const struct json_value *root);
 
@@ -937,7 +937,7 @@ static struct json_value * _Owner json_parse_value(struct parser *parser)
     return result;
 }
 
-struct json_value * _Owner json_parse(const char * _Nullable text, struct json_error * _Nullable error)
+struct json_value * _Owner json_parse(const char * _Opt text, struct json_error * _Opt error)
 {
     struct json_value * _Owner result = NULL;
     /*
@@ -993,7 +993,7 @@ struct json_value * _Owner json_parse(const char * _Nullable text, struct json_e
     return result;
 }
 
-void json_delete(struct json_value * _Owner _Nullable value)
+void json_delete(struct json_value * _Owner _Opt value)
 {
     if (value != NULL)
     {
@@ -1959,7 +1959,7 @@ int ss_putc(char ch, struct osstream* stream);
 void ss_clear(struct osstream* stream);
 void ss_swap(struct osstream* a, struct osstream* b);
 
-const char* _Nonnull empty_if_null(const char* _Nullable s);
+const char* _Nonnull empty_if_null(const char* _Opt s);
 
 #line 19 "token.c"
 
@@ -1989,15 +1989,15 @@ struct struct_or_union_specifier;
 struct macro;
 struct struct_entry;
 
-void declarator_delete(_Dtor struct declarator* _Owner _Nullable p);
-void init_declarator_delete(_Dtor struct init_declarator* _Owner _Nullable p);
+void declarator_release(_Dtor struct declarator* _Owner _Opt p);
+void init_declarator_release(_Dtor struct init_declarator* _Owner _Opt p);
 
-void enumerator_delete(_Dtor struct enumerator* _Owner _Nullable p);
-void enum_specifier_delete(_Dtor struct enum_specifier* _Owner _Nullable p);
-void struct_or_union_specifier_delete(_Dtor struct struct_or_union_specifier* _Owner _Nullable p);
-void struct_entry_delete(_Dtor struct struct_entry* _Nullable _Owner p);
+void enumerator_release(_Dtor struct enumerator* _Owner _Opt p);
+void enum_specifier_release(_Dtor struct enum_specifier* _Owner _Opt p);
+void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt p);
+void struct_entry_delete(_Dtor struct struct_entry* _Opt _Owner p);
 
-void macro_delete(_Dtor struct macro* _Owner _Nullable p);
+void macro_delete(_Dtor struct macro* _Owner _Opt p);
 
 
 /*
@@ -2044,7 +2044,7 @@ struct map_entry
 
 struct hash_map 
 {
-    struct map_entry* _Owner _Nullable * _Owner table;
+    struct map_entry* _Owner * _Owner table;
     int capacity;
     int  size;
 };
@@ -2053,7 +2053,7 @@ void hashmap_remove_all(struct hash_map* map);
 void hashmap_destroy(_Dtor struct hash_map* map);
 const struct map_entry* hashmap_find_const(const struct hash_map* map, const char* key);
 struct map_entry* hashmap_find(const struct hash_map* map, const char* key);
-void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nullable p_type_opt);
+void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Opt p_type_opt);
 
 /*
   hash_item_set is used to insert pointer with it type into a hashmap and also
@@ -2732,6 +2732,7 @@ enum diagnostic_id {
     C_ERROR_CONSTEXPR_POINTER_NOT_NULL = 2380,
     C_ERROR_CODEGEN_UNSUPPORTED = 2390,
     C_ERROR_ANNOTATION_IN_CAST = 2400,
+    C_ERROR_OPT_NOT_ON_PARAMETER = 2410,
 };
 
 
@@ -2872,7 +2873,7 @@ struct options
     bool test_mode;             /* -testmode : reports success with 0 errors/warnings */
     bool clear_error_at_end;    /* used by tests*/
 
-    bool safety_enabled;        /* -safety: Cake contracts (_Owner, _Nullable, _Out..., non-null default) are checked */
+    bool enable_cake_contracts; /* -safety: Cake contracts (_Owner, _Opt, _Out..., non-null default) are checked */
     bool preprocess_only;       /* -E: preprocess only */
 
     bool preprocess_def_macro;  /* -preprocess-def-macro : preprocess #def */
@@ -3039,7 +3040,7 @@ void print_help();
 void options_set_error(struct options* options, enum diagnostic_id w, bool value);
 void options_set_warning(struct options* options, enum diagnostic_id w, bool value);
 bool diagnostic_can_happen(const struct options* options, enum diagnostic_id w);
-bool options_default_nonnull(const struct options* options);
+
 void options_set_note(struct options* options, enum diagnostic_id w, bool value);
 void options_set_all_warnings(struct options* options);
 void options_set_clear_all_warnings(struct options* options);
@@ -3253,7 +3254,7 @@ enum token_type
     TK_KEYWORD_CAKE_UNINITIALIZED,
     TK_KEYWORD_CAKE_CLEAR,
     TK_KEYWORD_CAKE_VIEW,    
-    TK_KEYWORD_CAKE_NULLABLE,
+    TK_KEYWORD_CAKE_OPT,
     TK_KEYWORD_CAKE_NONNULL,
     
 
@@ -3301,7 +3302,9 @@ enum token_flags
 
     TK_FLAG_ACTIVE = 1 << 12,                        /* ACTIVE means it is inside a if group that is active (final is always active) */
 
-    TK_FLAG_MACRO_NOT_INVOKED = 1 << 13               /* function-like macro name rescanned without '(' after it; stays unreplaced */
+    TK_FLAG_MACRO_NOT_INVOKED = 1 << 13               /* function-like macro name rescanned without '(' after it; stays unreplaced */,
+
+    TK_FLAG_OPT_CHECKED = 1 << 14                /* _Opt on the top level of a parameter (accepted), or in a cast (already error 2400) */
 };
 
 struct token
@@ -3325,7 +3328,7 @@ struct token
     struct token* prev;
 };
 
-void token_delete( _Dtor struct token* _Owner _Nullable p);
+void token_delete( _Dtor struct token* _Owner _Opt p);
 
 struct token_list
 {
@@ -3333,7 +3336,7 @@ struct token_list
     struct token* tail;
 };
 
-void token_list_set_file(struct token_list* list, const struct token* _Nullable filetoken, int line, int col);
+void token_list_set_file(struct token_list* list, const struct token* _Opt filetoken, int line, int col);
 bool token_list_is_empty(const struct token_list* p);
 void token_list_swap(struct token_list* a, struct token_list* b);
 
@@ -3348,11 +3351,11 @@ char* _Owner token_list_join_tokens(struct token_list* list, bool bliteral);
 void token_list_clear(_Clear struct token_list* list);
 
 
-bool token_is_one_space(const struct token* _Nullable token);
-bool token_is_newline(const struct token* _Nullable token);
+bool token_is_one_space(const struct token* _Opt token);
+bool token_is_newline(const struct token* _Opt token);
 
-bool token_is_blank(const struct token* _Nullable p);
-bool token_is_final(const struct token* _Nullable p);
+bool token_is_blank(const struct token* _Opt p);
+bool token_is_final(const struct token* _Opt p);
 bool token_is_identifier_or_keyword(enum token_type t);
 
 
@@ -3409,7 +3412,7 @@ struct rename_list
 void rename_list_clear(_Clear struct rename_list* p);
 
 /* -rename phase 2: records p_token and its declaration, decided by rename_list_commit */
-void rename_record(struct options* options, const struct token* p_token, const struct token* _Nullable p_declaration_name);
+void rename_record(struct options* options, const struct token* p_token, const struct token* _Opt p_declaration_name);
 
 /*
     end of one file: keeps the occurrences whose declaration is the target or the declaration of an occurrence already kept;
@@ -3433,12 +3436,12 @@ bool rename_list_commit_saved(struct rename_list* list, struct rename_pairs* sav
 
 void rename_pairs_clear(_Clear struct rename_pairs* p);
 
-void print_position(const char* _Nullable path, int line, int col, enum diagnostic_ouput_format format, bool color_enabled, bool fullpath);
+void print_position(const char* _Opt path, int line, int col, enum diagnostic_ouput_format format, bool color_enabled, bool fullpath);
 
 struct osstream;
 
 void ss_print_position(struct osstream* ss,
-                       const char* _Nullable path,
+                       const char* _Opt path,
                        int line, int col,
                        enum diagnostic_ouput_format format,
                        bool color_enabled,
@@ -3450,7 +3453,7 @@ void ss_print_position(struct osstream* ss,
   included). Kept in one place so both stay identical.
 */
 void ss_print_diagnostic_header(struct osstream* ss,
-                                const char* _Nullable path,
+                                const char* _Opt path,
                                 int line, int col,
                                 enum diagnostic_ouput_format format,
                                 bool color_enabled,
@@ -3516,10 +3519,10 @@ struct include_dir_list
 */
 struct include_listener
 {
-    void (* _Nonnull callback)(void* _Nullable data, const char* source_file, const char* included_file);
+    void (* _Nonnull callback)(void* _Opt data, const char* source_file, const char* included_file);
 
     /* optional: called when each source file is done, with its error count */
-    void (* file_done)(void* _Nullable data, const char* source_file, int error_count);
+    void (* file_done)(void* _Opt data, const char* source_file, int error_count);
     void* data;
 };
 
@@ -3567,8 +3570,8 @@ struct preprocessor_ctx
 
 void preprocessor_ctx_destroy( _Dtor struct preprocessor_ctx* p);
 
-void pre_unexpected_end_of_file(const struct token* _Nullable p_token, struct preprocessor_ctx* ctx);
-bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Nullable p_token, const char* fmt, ...);
+void pre_unexpected_end_of_file(const struct token* _Opt p_token, struct preprocessor_ctx* ctx);
+bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...);
 
 
 struct tokenizer_ctx
@@ -3578,7 +3581,7 @@ struct tokenizer_ctx
     int n_errors;    
 };
 
-struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Nullable filename_opt, int level, enum token_flags addflags);
+struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Opt filename_opt, int level, enum token_flags addflags);
 void add_standard_macros(struct preprocessor_ctx* ctx, const struct platform* target);
 struct include_dir* include_dir_add(struct include_dir_list* list, const char* path);
 
@@ -3595,17 +3598,17 @@ struct token* _Owner token_list_pop_front_get(struct token_list* list);
 void remove_line_continuation(char* s);
 bool token_list_is_equal(const struct token_list* list_a, const struct token_list* list_b);
 void token_list_insert_before(struct token_list* token_list, struct token* after, struct token_list* append_list);
-struct token_list tokenizer(struct tokenizer_ctx* p, const char* text, const char* _Nullable filename_opt, int level, enum token_flags addflags);
+struct token_list tokenizer(struct tokenizer_ctx* p, const char* text, const char* _Opt filename_opt, int level, enum token_flags addflags);
 
 void print_code_as_we_see(const struct token_list* list, bool remove_comments);
 const char* _Owner get_code_as_compiler_see(const struct token_list* list);
 
 const char* _Owner get_code_as_we_see(const struct token_list* list, bool remove_comments);
 
-void print_tokens(bool color_enabled, const struct token* _Nullable p_token);
+void print_tokens(bool color_enabled, const struct token* _Opt p_token);
 void print_preprocessed(const struct token* p_token);
 const char* _Owner print_preprocessed_to_string(const struct token* p_token);
-const char* _Owner print_preprocessed_to_string2(const struct token* _Nullable p_token);
+const char* _Owner print_preprocessed_to_string2(const struct token* _Opt p_token);
 void preprocessor_mark_predefined_macros(struct preprocessor_ctx* ctx);
 
 /*
@@ -3649,7 +3652,7 @@ void preprocessor_register_unused_macros(const struct preprocessor_ctx* ctx, str
 
 const char* _Nonnull get_token_name(enum token_type tk);
 const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk);
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Nullable p_token);
+const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token);
 void print_all_macros(const struct preprocessor_ctx* prectx);
 
 
@@ -3677,7 +3680,7 @@ int preprocessor_copy_included_headers(const struct preprocessor_ctx* ctx, const
 #endif
 
 
-bool token_is_newline(const struct token* _Nullable token)
+bool token_is_newline(const struct token* _Opt token)
 {
     if (token == NULL)
         return false;
@@ -3685,7 +3688,7 @@ bool token_is_newline(const struct token* _Nullable token)
     return token->type == TK_NEWLINE;
 }
 
-bool token_is_one_space(const struct token* _Nullable token)
+bool token_is_one_space(const struct token* _Opt token)
 {
     if (token == NULL)
         return false;
@@ -3797,7 +3800,7 @@ void token_list_swap(struct token_list* a, struct token_list* b)
     *b = temp;
 }
 
-void token_delete(_Dtor struct token* _Owner _Nullable p)
+void token_delete(_Dtor struct token* _Owner _Opt p)
 {
     if (p)
     {
@@ -3811,7 +3814,7 @@ void token_delete(_Dtor struct token* _Owner _Nullable p)
     }
 }
 
-void token_list_set_file(struct token_list* list, const struct token* _Nullable filetoken, int line, int col)
+void token_list_set_file(struct token_list* list, const struct token* _Opt filetoken, int line, int col)
 {
     struct token* p = list->head;
     while (p)
@@ -4032,7 +4035,7 @@ bool token_is_identifier_or_keyword(enum token_type t)
     case TK_KEYWORD_CAKE_UNINITIALIZED:
     case TK_KEYWORD_CAKE_CLEAR:
     case TK_KEYWORD_CAKE_VIEW:
-    case TK_KEYWORD_CAKE_NULLABLE:
+    case TK_KEYWORD_CAKE_OPT:
     case TK_KEYWORD_CAKE_NONNULL:
 
 
@@ -4063,7 +4066,7 @@ bool token_is_identifier_or_keyword(enum token_type t)
 
 
 
-bool token_is_final(const struct token* _Nullable p)
+bool token_is_final(const struct token* _Opt p)
 {
     if (p == NULL)
         return false;
@@ -4141,7 +4144,7 @@ void token_list_append_list(struct token_list* restrict dest, _Clear struct toke
 
 struct token* _Owner clone_token(const struct token* p)
 {
-    _Nullable struct token* _Owner token = calloc(1, sizeof * token);
+    struct token* _Owner token = calloc(1, sizeof * token);
     if (token == NULL)
         return NULL;
 
@@ -4294,7 +4297,7 @@ void print_token(bool color_enabled, const struct token* p_token)
         printf(COLOR_RESET);
 }
 
-void print_tokens(bool color_enabled, const struct token* _Nullable p_token)
+void print_tokens(bool color_enabled, const struct token* _Opt p_token)
 {
     printf("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
 
@@ -4359,7 +4362,7 @@ bool token_is_find_definition_cursor(const struct token* p_token, const struct o
     return token_is_in_find_definition_file(p_token, options);
 }
 
-void print_position(const char* _Nullable path, int line, int col, enum diagnostic_ouput_format format, bool color_enabled, bool fullpath)
+void print_position(const char* _Opt path, int line, int col, enum diagnostic_ouput_format format, bool color_enabled, bool fullpath)
 {
     struct osstream ss = { 0 };
     ss_print_position(&ss,
@@ -4420,7 +4423,7 @@ static void ss_print_path(struct osstream* ss, const char* path, bool fullpath)
 }
 
 void ss_print_position(struct osstream* ss,
-                       const char* _Nullable path,
+                       const char* _Opt path,
                        int line, int col,
                        enum diagnostic_ouput_format format,
                        bool color_enabled,
@@ -4449,7 +4452,7 @@ void ss_print_position(struct osstream* ss,
 }
 
 void ss_print_diagnostic_header(struct osstream* ss,
-                                const char* _Nullable path,
+                                const char* _Opt path,
                                 int line, int col,
                                 enum diagnostic_ouput_format format,
                                 bool color_enabled,
@@ -4783,7 +4786,7 @@ static void hexadecimal_digit_sequence(struct stream* stream)
     /*
      hexadecimal-digit-sequence:
      hexadecimal-digit
-     hexadecimal-digit ’_Nullable hexadecimal-digit
+     hexadecimal-digit ’_Opt hexadecimal-digit
     */
 
     stream_match(stream);
@@ -5601,7 +5604,7 @@ static bool rename_list_contains(const struct rename_list* list, const struct re
     return found;
 }
 
-void rename_record(struct options* options, const struct token* p_token, const struct token* _Nullable p_declaration_name)
+void rename_record(struct options* options, const struct token* p_token, const struct token* _Opt p_declaration_name)
 {
     struct rename_list* list = options->p_rename_list;
     if (list == NULL || p_declaration_name == NULL ||
@@ -6532,7 +6535,7 @@ static unsigned int string_hash(const char* key)
     return (hash_val);
 }
 
-void map_entry_delete(struct map_entry* _Owner _Nullable p)
+void map_entry_delete(struct map_entry* _Owner _Opt p)
 {
     while (p != NULL)
     {
@@ -6545,23 +6548,23 @@ void map_entry_delete(struct map_entry* _Owner _Nullable p)
             break;
 
         case TAG_TYPE_ENUM_SPECIFIER:
-            enum_specifier_delete(p->data.p_enum_specifier);
+            enum_specifier_release(p->data.p_enum_specifier);
             break;
             
         case TAG_TYPE_STRUCT_OR_UNION_SPECIFIER:
-            struct_or_union_specifier_delete(p->data.p_struct_or_union_specifier);
+            struct_or_union_specifier_release(p->data.p_struct_or_union_specifier);
             break;
 
         case TAG_TYPE_ENUMERATOR:
-            enumerator_delete(p->data.p_enumerator);
+            enumerator_release(p->data.p_enumerator);
             break;
 
         case TAG_TYPE_DECLARATOR:
-            declarator_delete(p->data.p_declarator);
+            declarator_release(p->data.p_declarator);
             break;
 
         case TAG_TYPE_INIT_DECLARATOR:
-            init_declarator_delete(p->data.p_init_declarator);
+            init_declarator_release(p->data.p_init_declarator);
             break;
 
         case TAG_TYPE_MACRO:
@@ -6634,7 +6637,7 @@ struct map_entry* hashmap_find(const struct hash_map* map, const char* key)
     return (struct map_entry*)hashmap_find_const(map, key);
 }
 
-void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nullable p_type_opt)
+void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Opt p_type_opt)
 {
 #pragma CAKE diagnostic push
 #pragma CAKE diagnostic ignored 29
@@ -6645,7 +6648,7 @@ void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nu
         assert(map->capacity != 0);
 
         const unsigned int hash = string_hash(key);
-        struct map_entry* _Owner _Nullable* pp_entry = &map->table[hash % map->capacity]; //lint 36 assert line 149
+        struct map_entry* _Owner* pp_entry = &map->table[hash % map->capacity]; //lint 36 assert line 149
         struct map_entry* p_entry = *pp_entry;
 
         for (; p_entry != NULL; p_entry = p_entry->next)
@@ -6676,11 +6679,11 @@ void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nu
 
 void hash_item_set_destroy(_Dtor struct hash_item_set* p)
 {
-    declarator_delete(p->p_declarator);
-    enumerator_delete(p->p_enumerator);
-    enum_specifier_delete(p->p_enum_specifier);
-    init_declarator_delete(p->p_init_declarator);
-    struct_or_union_specifier_delete(p->p_struct_or_union_specifier);
+    declarator_release(p->p_declarator);
+    enumerator_release(p->p_enumerator);
+    enum_specifier_release(p->p_enum_specifier);
+    init_declarator_release(p->p_init_declarator);
+    struct_or_union_specifier_release(p->p_struct_or_union_specifier);
     macro_delete(p->p_macro);
     struct_entry_delete(p->p_struct_entry);
     free(p->text);
@@ -7149,7 +7152,7 @@ struct macro
     bool def_macro;
 };
 
-void macro_delete(_Dtor struct macro* _Owner _Nullable macro);
+void macro_delete(_Dtor struct macro* _Owner _Opt macro);
 bool macro_is_same(const struct macro* macro_a, const struct macro* macro_b);
 
 void include_dir_list_destroy(_Dtor struct include_dir_list* list)
@@ -7225,7 +7228,7 @@ static void tokenizer_diagnostic(enum diagnostic_id w, struct tokenizer_ctx* ctx
     }
 }
 
-void pre_unexpected_end_of_file(const struct token* _Nullable p_token, struct preprocessor_ctx* ctx)
+void pre_unexpected_end_of_file(const struct token* _Opt p_token, struct preprocessor_ctx* ctx)
 {
     preprocessor_diagnostic(C_ERROR_UNEXPECTED_TOKEN,
                             ctx,
@@ -7233,7 +7236,7 @@ void pre_unexpected_end_of_file(const struct token* _Nullable p_token, struct pr
                             "unexpected end of file");
 }
 
-bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Nullable p_token_opt, const char* fmt, ...)
+bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Opt p_token_opt, const char* fmt, ...)
 {
     struct marker marker = { 0 };
 
@@ -7648,7 +7651,7 @@ struct macro_argument
     struct macro_argument* _Owner next; /*linked list*/
 };
 
-void macro_argument_delete(struct macro_argument* _Owner _Nullable p);
+void macro_argument_delete(struct macro_argument* _Owner _Opt p);
 
 struct token_list copy_argument_list_tokens(struct token_list* list)
 {
@@ -7709,7 +7712,7 @@ struct token_list copy_argument_list_tokens(struct token_list* list)
     return r;
 }
 
-void macro_argument_delete(struct macro_argument* _Owner _Nullable p)
+void macro_argument_delete(struct macro_argument* _Owner _Opt p)
 {
     if (p)
     {
@@ -7807,7 +7810,7 @@ void argument_list_add(struct macro_argument_list* list, struct macro_argument* 
     }
 }
 
-void macro_parameters_delete(_Dtor struct macro_parameter* _Owner _Nullable parameters)
+void macro_parameters_delete(_Dtor struct macro_parameter* _Owner _Opt parameters)
 {
     struct macro_parameter* _Owner p = parameters;
     while (p)
@@ -7843,7 +7846,7 @@ bool macro_is_same(const struct macro* macro_a, const struct macro* macro_b)
 
     return p_a == NULL && p_b == NULL;
 }
-void macro_delete(struct macro* _Owner _Nullable macro)
+void macro_delete(struct macro* _Owner _Opt macro)
 {
     if (macro)
     {
@@ -8648,7 +8651,7 @@ static bool set_sliced_flag(const struct stream* stream, struct token* p_new_tok
     return p_new_token->flags & TK_FLAG_SLICED;
 }
 
-struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Nullable filename_opt, int level, enum token_flags addflags)
+struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Opt filename_opt, int level, enum token_flags addflags)
 {
     struct token_list list = { 0 };
 
@@ -9008,7 +9011,7 @@ struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const c
     return list;
 }
 
-bool preprocessor_token_ahead_is_identifier(const struct token* _Nullable p, const char* lexeme);
+bool preprocessor_token_ahead_is_identifier(const struct token* _Opt p, const char* lexeme);
 struct token_list group_part(struct preprocessor_ctx* ctx, struct token_list* input_list, bool is_active, int level);
 struct token_list group_opt(struct preprocessor_ctx* ctx, struct token_list* input_list, bool is_active, int level)
 {
@@ -9171,7 +9174,7 @@ static bool preprocessor_token_ahead_skiping_blanks_and_new_line(struct token* p
     return current && current->type == t;
 }
 
-bool preprocessor_token_ahead_is_identifier(const struct token* _Nullable p, const char* lexeme)
+bool preprocessor_token_ahead_is_identifier(const struct token* _Opt p, const char* lexeme)
 {
     if (p == NULL)
         return false;
@@ -9317,7 +9320,7 @@ above - clang reports those as defined, and SDK headers rely on it
 which would otherwise turn every later __has_include into 0).
 */
 /* -find-definition: p_token, the name of macro, is under the cursor */
-static void find_definition_macro(struct preprocessor_ctx* ctx, const struct token* _Nullable p_token, const struct macro* _Nullable macro)
+static void find_definition_macro(struct preprocessor_ctx* ctx, const struct token* _Opt p_token, const struct macro* _Opt macro)
 {
     /* -rename phase 2: a use (or the #define) of the macro being renamed */
     if (p_token && macro && ctx->options.p_rename_list)
@@ -9411,11 +9414,11 @@ static const char* _Nonnull clang_query_operator_value(const struct platform* ta
         return "0";
     }
 
-    /* cake has _Nullable / _Nonnull: keep SDK headers from defining them empty */
+    /* clang nullability (_Nullable etc.) is off: SDK headers must not rely on it */
     if ((strcmp(op, "__has_feature") == 0 || strcmp(op, "__has_extension") == 0) &&
         strcmp(arg, "nullability") == 0)
     {
-        return "1";
+        return "0";
     }
 
     /*
@@ -9434,7 +9437,7 @@ long long preprocessor_constant_expression(struct preprocessor_ctx* ctx,
                                            struct token_list* output_list,
                                            struct token_list* input_list);
 
-struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list, struct token_list* oldlist, int level, const struct token* _Nullable origin);
+struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list, struct token_list* oldlist, int level, const struct token* _Opt origin);
 
 struct embed_params
 {
@@ -9667,7 +9670,7 @@ static void preprocessor_auto_complete(struct preprocessor_ctx* ctx, const struc
   __has_embed tokens are just popped.
 */
 static void embed_consume(const struct preprocessor_ctx* ctx,
-                          struct token_list* _Nullable dest,
+                          struct token_list* _Opt dest,
                           struct token_list* input_list,
                           int level,
                           bool is_active)
@@ -9679,7 +9682,7 @@ static void embed_consume(const struct preprocessor_ctx* ctx,
 }
 
 static void embed_skip_blanks(const struct preprocessor_ctx* ctx,
-                              struct token_list* _Nullable dest,
+                              struct token_list* _Opt dest,
                               struct token_list* input_list,
                               int level,
                               bool is_active)
@@ -9700,7 +9703,7 @@ static void embed_skip_blanks(const struct preprocessor_ctx* ctx,
   Returns false on error (diagnostic already emitted).
 */
 static bool embed_parse_parameters(struct preprocessor_ctx* ctx,
-                                   struct token_list* _Nullable dest,
+                                   struct token_list* _Opt dest,
                                    struct token_list* input_list,
                                    int level,
                                    bool is_active,
@@ -10993,7 +10996,7 @@ struct token_list endif_line(struct preprocessor_ctx* ctx, struct token_list* in
 struct token_list identifier_list(struct preprocessor_ctx* ctx, struct macro* macro, struct token_list* input_list, int level);
 struct token_list replacement_list(struct preprocessor_ctx* ctx, struct macro* macro, struct token_list* input_list, int level);
 
-struct token_list def_line(struct preprocessor_ctx* ctx, struct token_list* input_list, int level, struct macro* _Nullable * pp_macro)
+struct token_list def_line(struct preprocessor_ctx* ctx, struct token_list* input_list, int level, struct macro* * pp_macro)
 {
     //https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3524.txt
 
@@ -11575,10 +11578,10 @@ void print_path(const char* path, bool fullpath)
 }
 
 struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx,
-    struct macro_expanded* _Nullable p_list,
+    struct macro_expanded* _Opt p_list,
                                                  struct token_list* oldlist,
                                                  int level,
-                                                 const struct token* _Nullable origin);
+                                                 const struct token* _Opt origin);
 
 /* the text of an #error/#warning as written: comments dropped, blanks collapsed to one space */
 static void directive_message(const struct token_list* list, struct osstream* ss)
@@ -11608,14 +11611,14 @@ struct token_list control_line(struct preprocessor_ctx* ctx, struct token_list* 
         # "include" pp-tokens new-line
         # "embed" pp-tokens new-line
         # "define" identifier replacement-list new-line
-        # "define" identifier ( identifier-list _Nullable ) replacement-list new-line
+        # "define" identifier ( identifier-list _Opt ) replacement-list new-line
         # "define" identifier ( ... ) replacement-list new-line
         # "define" identifier ( identifier-list , ... ) replacement-list new-line
         # "undef" identifier new-line
         # "line" pp-tokens new-line
-        # "error" pp-tokens _Nullable new-line
-        # "warning" pp-tokens _Nullable new-line
-        # "pragma" pp-tokens _Nullable new-line
+        # "error" pp-tokens _Opt new-line
+        # "warning" pp-tokens _Opt new-line
+        # "pragma" pp-tokens _Opt new-line
         # new-line
 */
 
@@ -12687,10 +12690,10 @@ static struct macro_argument_list collect_macro_arguments(struct preprocessor_ct
     return macro_argument_list;
 }
 
-struct token_list expand_macro(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list, struct macro* macro, struct macro_argument_list* arguments, int level, const struct token* _Nullable origin);
-struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list, struct token_list* oldlist, int level, const struct token* _Nullable origin);
+struct token_list expand_macro(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list, struct macro* macro, struct macro_argument_list* arguments, int level, const struct token* _Opt origin);
+struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list, struct token_list* oldlist, int level, const struct token* _Opt origin);
 
-struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Nullable origin);
+struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Opt origin);
 
 /*
     #define hash_hash # ## #
@@ -12820,9 +12823,9 @@ check if the argument list that corresponds to a trailing ...
 of the parameter list is present and has a non-empty substitution.
 */
 static bool has_argument_list_empty_substitution(struct preprocessor_ctx* ctx,
-                                                 struct macro_expanded* _Nullable p_list_opt,
+                                                 struct macro_expanded* _Opt p_list_opt,
                                                  struct macro_argument_list* p_macro_argument_list,
-                                                 const struct token* _Nullable origin)
+                                                 const struct token* _Opt origin)
 {
     if (p_macro_argument_list->head == NULL)
         return true;
@@ -12849,7 +12852,7 @@ static bool has_argument_list_empty_substitution(struct preprocessor_ctx* ctx,
     return false;
 }
 
-static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, struct macro_expanded* _Nullable p_list_opt, struct token_list* input_list, struct macro_argument_list* arguments, const struct token* _Nullable origin)
+static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, struct macro_expanded* _Opt p_list_opt, struct token_list* input_list, struct macro_argument_list* arguments, const struct token* _Opt origin)
 {
     struct token_list r = { 0 };
 
@@ -13077,7 +13080,7 @@ static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, s
 
 struct token_list concatenate(struct preprocessor_ctx* ctx, struct token_list* input_list);
 
-static bool macro_already_expanded(struct macro_expanded* _Nullable p_list, const char* name)
+static bool macro_already_expanded(struct macro_expanded* _Opt p_list, const char* name)
 {
     struct macro_expanded* p_item = p_list;
     while (p_item)
@@ -13273,10 +13276,10 @@ static struct token_list operator_pragma(struct preprocessor_ctx* ctx, struct to
 }
 
 struct token_list replacement_list_reexamination(struct preprocessor_ctx* ctx,
-    struct macro_expanded* _Nullable p_list_opt,
+    struct macro_expanded* _Opt p_list_opt,
                                                  struct token_list* oldlist,
                                                  int level,
-                                                 const struct token* _Nullable origin)
+                                                 const struct token* _Opt origin)
 {
     struct token_list r = { 0 };
     try
@@ -13585,7 +13588,7 @@ struct token_list copy_replacement_list(const struct preprocessor_ctx* ctx,
     return copy_replacement_list_core(ctx, list, !ctx->options.preprocess_def_macro);
 }
 
-struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Nullable origin)
+struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, const struct macro* macro, const struct token* _Opt origin)
 {
     /*dynamic content macros*/
     if (strcmp(macro->name, "__LINE__") == 0)
@@ -13647,11 +13650,11 @@ struct token_list macro_copy_replacement_list(struct preprocessor_ctx* ctx, cons
 void print_literal2(const char* s);
 
 struct token_list expand_macro(struct preprocessor_ctx* ctx,
-    struct macro_expanded* _Nullable p_list_of_macro_expanded_opt,
+    struct macro_expanded* _Opt p_list_of_macro_expanded_opt,
                                struct macro* macro,
                                struct macro_argument_list* arguments,
                                int level,
-                               const struct token* _Nullable origin)
+                               const struct token* _Opt origin)
 {
     macro->used = true;
 
@@ -13665,7 +13668,7 @@ struct token_list expand_macro(struct preprocessor_ctx* ctx,
             struct token_list copy = macro_copy_replacement_list(ctx, macro, origin);
             struct token_list copy2 = replace_macro_arguments(ctx, p_list_of_macro_expanded_opt, &copy, arguments, origin);
 
-            _Nullable struct macro_expanded macro_expanded = { 0 };
+            struct macro_expanded macro_expanded = { 0 };
             macro_expanded.name = macro->name;
             macro_expanded.p_previous = p_list_of_macro_expanded_opt;
 
@@ -13683,7 +13686,7 @@ struct token_list expand_macro(struct preprocessor_ctx* ctx,
         {
             struct token_list copy = macro_copy_replacement_list(ctx, macro, origin);
 
-            _Nullable struct macro_expanded macro_expanded = { 0 };
+            struct macro_expanded macro_expanded = { 0 };
             macro_expanded.name = macro->name;
             macro_expanded.p_previous = p_list_of_macro_expanded_opt;
 
@@ -14667,7 +14670,7 @@ const char* _Nonnull get_token_name(enum token_type tk)
     case TK_KEYWORD_CAKE_OUT: return "TK_KEYWORD__OUT";
     case TK_KEYWORD_CAKE_DTOR: return "TK_KEYWORD__OBJ_OWNER";
     case TK_KEYWORD_CAKE_VIEW: return "TK_KEYWORD_CAKE_VIEW";
-    case TK_KEYWORD_CAKE_NULLABLE: return "TK_KEYWORD_CAKE_NULLABLE";
+    case TK_KEYWORD_CAKE_OPT: return "TK_KEYWORD_CAKE_OPT";
     case TK_KEYWORD_CAKE_NONNULL: return "TK_KEYWORD_CAKE_NONNULL";
     case TK_KEYWORD_CAKE_UNINITIALIZED: return "TK_KEYWORD_CAKE_UNINITIALIZED";
     case TK_KEYWORD_CAKE_CLEAR: return "TK_KEYWORD_CAKE_CLEAR";
@@ -14719,7 +14722,7 @@ const char* _Nonnull get_token_name(enum token_type tk)
 };
 
 /* the text the user wrote, or a readable name for tokens without visible text */
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Nullable p_token)
+const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token)
 {
     if (p_token == NULL)
         return "end of file";
@@ -14897,7 +14900,7 @@ const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk)
     case TK_KEYWORD_CAKE_OUT: return "Out";
     case TK_KEYWORD_CAKE_DTOR: return "_OBJ_OWNER";
     case TK_KEYWORD_CAKE_VIEW: return "_view";
-    case TK_KEYWORD_CAKE_NULLABLE: return "_Nullable";
+    case TK_KEYWORD_CAKE_OPT: return "_Opt";
     case TK_KEYWORD_CAKE_NONNULL: return "_Nonnull";
 
         /*extension compile time functions*/
@@ -14984,7 +14987,7 @@ int stringify(const char* input, int n, char output[])
 }
 
 /*useful to debug visit.c*/
-void print_literal(const char* _Nullable s)
+void print_literal(const char* _Opt s)
 {
     if (s == NULL)
     {
@@ -15128,7 +15131,7 @@ const char* _Owner get_code_as_compiler_see(const struct token_list* list)
     return ss.c_str;
 }
 
-const char* _Owner print_preprocessed_to_string2(const struct token* _Nullable p_token)
+const char* _Owner print_preprocessed_to_string2(const struct token* _Opt p_token)
 {
     /*
   * At level > 0 (i.e. inside the includes)
@@ -16977,7 +16980,7 @@ int ss_fprintf(struct osstream* stream, const char* fmt, ...)
     return size;
 }
 
-const char* _Nonnull empty_if_null(const char* _Nullable s)
+const char* _Nonnull empty_if_null(const char* _Opt s)
 {
     return s ? s : "";
 }
@@ -17264,7 +17267,7 @@ DIR* _Owner opendir(const char* name)
 
     if (handle != NULL && handle != INVALID_HANDLE_VALUE)
     {
-        _Nullable DIR* _Owner p = calloc(1, sizeof * p);
+        DIR* _Owner p = calloc(1, sizeof * p);
         if (p)
         {
             p->handle = handle;
@@ -18875,22 +18878,21 @@ static const char file_inttypes_h[] = {
 ,117,109,101,114,44,32,105,110,116,109,97,120,95,116,32,100,101,110,111,109,41,59,10,32,32
 ,32,32,105,110,116,109,97,120,95,116,32,115,116,114,116,111,105,109,97,120,40,99,111,110,115
 ,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104
-,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101
-,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,117,105,110
-,116,109,97,120,95,116,32,115,116,114,116,111,117,109,97,120,40,99,111,110,115,116,32,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42
-,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116
-,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,105,110,116,109,97,120,95
-,116,32,119,99,115,116,111,105,109,97,120,40,99,111,110,115,116,32,119,99,104,97,114,95,116
-,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42
-,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112
-,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,117,105,110,116,109,97
-,120,95,116,32,119,99,115,116,111,117,109,97,120,40,99,111,110,115,116,32,119,99,104,97,114
-,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95
-,116,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110
-,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,10,35,101,108,115,101,10,32
-,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,105,110,116,116,121,112,101
-,115,46,104,62,10,35,101,110,100,105,102,10
+,97,114,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114
+,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,117,105,110,116,109,97,120,95
+,116,32,115,116,114,116,111,117,109,97,120,40,99,111,110,115,116,32,99,104,97,114,42,32,114
+,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42,32,95,79,112,116
+,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115
+,101,41,59,10,32,32,32,32,105,110,116,109,97,120,95,116,32,119,99,115,116,111,105,109,97
+,120,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116
+,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116,32,114,101,115
+,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10
+,32,32,32,32,117,105,110,116,109,97,120,95,116,32,119,99,115,116,111,117,109,97,120,40,99
+,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112
+,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116,32,114,101,115,116,114,105
+,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,10,35,101
+,108,115,101,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,105,110
+,116,116,121,112,101,115,46,104,62,10,35,101,110,100,105,102,10
 #line 720 "fs.c"
 , 0 };
 static const char file_iso646_h[] = {
@@ -19099,11 +19101,11 @@ static const char file_locale_h[] = {
 ,105,103,110,95,112,111,115,110,59,10,32,32,32,32,35,101,110,100,105,102,10,32,32,32,32
 ,125,59,10,10,32,32,32,32,99,104,97,114,42,32,115,101,116,108,111,99,97,108,101,40,105
 ,110,116,32,99,97,116,101,103,111,114,121,44,32,99,111,110,115,116,32,99,104,97,114,42,32
-,95,78,117,108,108,97,98,108,101,32,108,111,99,97,108,101,41,59,10,32,32,32,32,115,116
-,114,117,99,116,32,108,99,111,110,118,42,32,95,78,111,110,110,117,108,108,32,108,111,99,97
-,108,101,99,111,110,118,40,118,111,105,100,41,59,10,10,35,101,108,115,101,10,32,32,32,32
-,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,108,111,99,97,108,101,46,104,62,10
-,35,101,110,100,105,102,10
+,95,79,112,116,32,108,111,99,97,108,101,41,59,10,32,32,32,32,115,116,114,117,99,116,32
+,108,99,111,110,118,42,32,95,78,111,110,110,117,108,108,32,108,111,99,97,108,101,99,111,110
+,118,40,118,111,105,100,41,59,10,10,35,101,108,115,101,10,32,32,32,32,35,105,110,99,108
+,117,100,101,95,110,101,120,116,32,60,108,111,99,97,108,101,46,104,62,10,35,101,110,100,105
+,102,10
 #line 729 "fs.c"
 , 0 };
 static const char file_math_h[] = {
@@ -19853,65 +19855,65 @@ static const char file_stdarg_h[] = {
 ,110,100,59,32,115,101,116,116,105,110,103,32,105,116,32,116,111,32,110,117,108,108,32,119,111
 ,117,108,100,32,97,115,115,105,103,110,32,110,117,108,108,10,32,32,32,32,32,32,32,32,32
 ,32,32,32,32,32,32,116,111,32,97,32,118,97,95,108,105,115,116,32,116,104,97,116,32,105
-,115,32,110,111,116,32,95,78,117,108,108,97,98,108,101,32,40,119,97,114,110,105,110,103,32
-,51,53,41,32,42,47,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105,110
-,101,32,118,97,95,101,110,100,40,97,112,41,32,40,40,118,111,105,100,41,40,97,112,41,41
-,10,10,32,32,32,32,32,32,32,32,35,101,108,115,101,32,47,42,32,120,56,54,32,42,47
-,10,10,32,32,32,32,32,32,32,32,32,32,32,32,47,42,32,120,56,54,32,110,101,101,100
-,115,32,116,104,101,32,97,100,100,114,101,115,115,32,111,102,32,116,104,101,32,108,97,115,116
-,32,110,97,109,101,100,32,112,97,114,97,109,101,116,101,114,44,32,115,111,32,116,104,101,32
-,67,50,51,32,115,105,110,103,108,101,10,32,32,32,32,32,32,32,32,32,32,32,32,32,32
-,32,97,114,103,117,109,101,110,116,32,102,111,114,109,32,118,97,95,115,116,97,114,116,40,97
-,112,41,32,105,115,32,110,111,116,32,97,118,97,105,108,97,98,108,101,32,111,110,32,116,104
-,105,115,32,116,97,114,103,101,116,32,42,47,10,10,32,32,32,32,32,32,32,32,32,32,32
-,32,35,100,101,102,105,110,101,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79,70
-,40,110,41,32,40,40,115,105,122,101,111,102,40,110,41,32,43,32,115,105,122,101,111,102,40
-,105,110,116,41,32,45,32,49,41,32,38,32,126,40,115,105,122,101,111,102,40,105,110,116,41
-,32,45,32,49,41,41,10,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105
-,110,101,32,118,97,95,115,116,97,114,116,40,97,112,44,32,118,41,32,40,40,118,111,105,100
-,41,40,97,112,32,61,32,40,118,97,95,108,105,115,116,41,95,95,99,97,107,101,95,65,68
-,68,82,69,83,83,79,70,40,118,41,32,43,32,95,95,99,97,107,101,95,73,78,84,83,73
-,90,69,79,70,40,118,41,41,41,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101
-,102,105,110,101,32,118,97,95,97,114,103,40,97,112,44,32,116,41,32,32,32,40,42,40,116
-,42,41,40,40,97,112,32,43,61,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79
-,70,40,116,41,41,32,45,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79,70,40
-,116,41,41,41,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32
-,118,97,95,101,110,100,40,97,112,41,32,32,32,32,32,32,40,40,118,111,105,100,41,40,97
-,112,41,41,10,10,32,32,32,32,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32
-,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,99,111,112,121,40,100,101,115,116,105
-,110,97,116,105,111,110,44,32,115,111,117,114,99,101,41,32,40,40,100,101,115,116,105,110,97
-,116,105,111,110,41,32,61,32,40,115,111,117,114,99,101,41,41,10,10,32,32,32,32,35,101
-,108,115,101,10,10,32,32,32,32,32,32,32,32,47,42,32,103,99,99,47,99,108,97,110,103
-,32,97,110,100,32,116,104,101,32,115,109,97,108,108,32,116,97,114,103,101,116,115,32,42,47
-,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,115,116,97,114,116
-,40,46,46,46,41,32,32,32,32,32,95,95,98,117,105,108,116,105,110,95,118,97,95,115,116
-,97,114,116,40,95,95,86,65,95,65,82,71,83,95,95,41,10,32,32,32,32,32,32,32,32
-,35,100,101,102,105,110,101,32,118,97,95,97,114,103,40,97,112,44,32,116,121,112,101,41,32
-,32,95,95,98,117,105,108,116,105,110,95,118,97,95,97,114,103,40,97,112,44,32,116,121,112
-,101,41,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,101,110,100
-,40,97,112,41,32,32,32,32,32,32,32,32,95,95,98,117,105,108,116,105,110,95,118,97,95
-,101,110,100,40,97,112,41,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118
-,97,95,99,111,112,121,40,100,115,116,44,32,115,114,99,41,32,95,95,98,117,105,108,116,105
-,110,95,118,97,95,99,111,112,121,40,100,115,116,44,32,115,114,99,41,10,10,32,32,32,32
-,35,101,110,100,105,102,10,10,35,101,108,115,101,10,10,32,32,32,32,35,105,110,99,108,117
-,100,101,95,110,101,120,116,32,60,115,116,100,97,114,103,46,104,62,10,10,32,32,32,32,35
-,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32
-,32,32,47,42,10,32,32,32,32,32,32,32,32,32,32,32,84,104,101,32,109,115,118,99,32
-,118,97,95,101,110,100,32,40,120,56,54,32,97,110,100,32,120,54,52,41,32,105,115,32,95
-,95,99,114,116,95,118,97,95,101,110,100,44,32,40,40,118,111,105,100,41,40,97,112,32,61
-,32,40,118,97,95,108,105,115,116,41,48,41,41,58,10,32,32,32,32,32,32,32,32,32,32
-,32,110,117,108,108,32,97,115,115,105,103,110,101,100,32,116,111,32,97,32,118,97,95,108,105
-,115,116,32,116,104,97,116,32,105,115,32,110,111,116,32,95,78,117,108,108,97,98,108,101,32
-,40,119,97,114,110,105,110,103,32,51,53,41,46,32,97,112,32,99,97,110,110,111,116,10,32
-,32,32,32,32,32,32,32,32,32,32,98,101,32,117,115,101,100,32,97,102,116,101,114,32,118
-,97,95,101,110,100,44,32,115,111,32,115,101,116,116,105,110,103,32,105,116,32,116,111,32,110
-,117,108,108,32,100,111,101,115,32,110,111,116,104,105,110,103,46,32,84,104,101,32,120,54,52
-,10,32,32,32,32,32,32,32,32,32,32,32,118,97,95,115,116,97,114,116,32,105,115,32,105
-,110,32,99,97,107,101,39,115,32,118,97,100,101,102,115,46,104,46,10,32,32,32,32,32,32
-,32,32,42,47,10,32,32,32,32,32,32,32,32,35,117,110,100,101,102,32,95,95,99,114,116
-,95,118,97,95,101,110,100,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,95
-,95,99,114,116,95,118,97,95,101,110,100,40,97,112,41,32,40,40,118,111,105,100,41,40,97
-,112,41,41,10,32,32,32,32,35,101,110,100,105,102,10,35,101,110,100,105,102,10
+,115,32,110,111,116,32,95,79,112,116,32,40,119,97,114,110,105,110,103,32,51,53,41,32,42
+,47,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95
+,101,110,100,40,97,112,41,32,40,40,118,111,105,100,41,40,97,112,41,41,10,10,32,32,32
+,32,32,32,32,32,35,101,108,115,101,32,47,42,32,120,56,54,32,42,47,10,10,32,32,32
+,32,32,32,32,32,32,32,32,32,47,42,32,120,56,54,32,110,101,101,100,115,32,116,104,101
+,32,97,100,100,114,101,115,115,32,111,102,32,116,104,101,32,108,97,115,116,32,110,97,109,101
+,100,32,112,97,114,97,109,101,116,101,114,44,32,115,111,32,116,104,101,32,67,50,51,32,115
+,105,110,103,108,101,10,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,97,114,103,117
+,109,101,110,116,32,102,111,114,109,32,118,97,95,115,116,97,114,116,40,97,112,41,32,105,115
+,32,110,111,116,32,97,118,97,105,108,97,98,108,101,32,111,110,32,116,104,105,115,32,116,97
+,114,103,101,116,32,42,47,10,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102
+,105,110,101,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79,70,40,110,41,32,40
+,40,115,105,122,101,111,102,40,110,41,32,43,32,115,105,122,101,111,102,40,105,110,116,41,32
+,45,32,49,41,32,38,32,126,40,115,105,122,101,111,102,40,105,110,116,41,32,45,32,49,41
+,41,10,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97
+,95,115,116,97,114,116,40,97,112,44,32,118,41,32,40,40,118,111,105,100,41,40,97,112,32
+,61,32,40,118,97,95,108,105,115,116,41,95,95,99,97,107,101,95,65,68,68,82,69,83,83
+,79,70,40,118,41,32,43,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79,70,40
+,118,41,41,41,10,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32
+,118,97,95,97,114,103,40,97,112,44,32,116,41,32,32,32,40,42,40,116,42,41,40,40,97
+,112,32,43,61,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79,70,40,116,41,41
+,32,45,32,95,95,99,97,107,101,95,73,78,84,83,73,90,69,79,70,40,116,41,41,41,10
+,32,32,32,32,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,101,110
+,100,40,97,112,41,32,32,32,32,32,32,40,40,118,111,105,100,41,40,97,112,41,41,10,10
+,32,32,32,32,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,32,32,32,32,35
+,100,101,102,105,110,101,32,118,97,95,99,111,112,121,40,100,101,115,116,105,110,97,116,105,111
+,110,44,32,115,111,117,114,99,101,41,32,40,40,100,101,115,116,105,110,97,116,105,111,110,41
+,32,61,32,40,115,111,117,114,99,101,41,41,10,10,32,32,32,32,35,101,108,115,101,10,10
+,32,32,32,32,32,32,32,32,47,42,32,103,99,99,47,99,108,97,110,103,32,97,110,100,32
+,116,104,101,32,115,109,97,108,108,32,116,97,114,103,101,116,115,32,42,47,10,32,32,32,32
+,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,115,116,97,114,116,40,46,46,46,41
+,32,32,32,32,32,95,95,98,117,105,108,116,105,110,95,118,97,95,115,116,97,114,116,40,95
+,95,86,65,95,65,82,71,83,95,95,41,10,32,32,32,32,32,32,32,32,35,100,101,102,105
+,110,101,32,118,97,95,97,114,103,40,97,112,44,32,116,121,112,101,41,32,32,95,95,98,117
+,105,108,116,105,110,95,118,97,95,97,114,103,40,97,112,44,32,116,121,112,101,41,10,32,32
+,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,101,110,100,40,97,112,41,32
+,32,32,32,32,32,32,32,95,95,98,117,105,108,116,105,110,95,118,97,95,101,110,100,40,97
+,112,41,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,118,97,95,99,111,112
+,121,40,100,115,116,44,32,115,114,99,41,32,95,95,98,117,105,108,116,105,110,95,118,97,95
+,99,111,112,121,40,100,115,116,44,32,115,114,99,41,10,10,32,32,32,32,35,101,110,100,105
+,102,10,10,35,101,108,115,101,10,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101
+,120,116,32,60,115,116,100,97,114,103,46,104,62,10,10,32,32,32,32,35,105,102,32,100,101
+,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32,47,42,10
+,32,32,32,32,32,32,32,32,32,32,32,84,104,101,32,109,115,118,99,32,118,97,95,101,110
+,100,32,40,120,56,54,32,97,110,100,32,120,54,52,41,32,105,115,32,95,95,99,114,116,95
+,118,97,95,101,110,100,44,32,40,40,118,111,105,100,41,40,97,112,32,61,32,40,118,97,95
+,108,105,115,116,41,48,41,41,58,10,32,32,32,32,32,32,32,32,32,32,32,110,117,108,108
+,32,97,115,115,105,103,110,101,100,32,116,111,32,97,32,118,97,95,108,105,115,116,32,116,104
+,97,116,32,105,115,32,110,111,116,32,95,79,112,116,32,40,119,97,114,110,105,110,103,32,51
+,53,41,46,32,97,112,32,99,97,110,110,111,116,10,32,32,32,32,32,32,32,32,32,32,32
+,98,101,32,117,115,101,100,32,97,102,116,101,114,32,118,97,95,101,110,100,44,32,115,111,32
+,115,101,116,116,105,110,103,32,105,116,32,116,111,32,110,117,108,108,32,100,111,101,115,32,110
+,111,116,104,105,110,103,46,32,84,104,101,32,120,54,52,10,32,32,32,32,32,32,32,32,32
+,32,32,118,97,95,115,116,97,114,116,32,105,115,32,105,110,32,99,97,107,101,39,115,32,118
+,97,100,101,102,115,46,104,46,10,32,32,32,32,32,32,32,32,42,47,10,32,32,32,32,32
+,32,32,32,35,117,110,100,101,102,32,95,95,99,114,116,95,118,97,95,101,110,100,10,32,32
+,32,32,32,32,32,32,35,100,101,102,105,110,101,32,95,95,99,114,116,95,118,97,95,101,110
+,100,40,97,112,41,32,40,40,118,111,105,100,41,40,97,112,41,41,10,32,32,32,32,35,101
+,110,100,105,102,10,35,101,110,100,105,102,10
 #line 744 "fs.c"
 , 0 };
 static const char file_stdatomic_h[] = {
@@ -20760,25 +20762,24 @@ static const char file_stdio_h[] = {
 ,104,97,114,42,32,111,108,100,44,32,99,111,110,115,116,32,99,104,97,114,42,32,110,101,119
 ,41,59,10,32,32,32,32,70,73,76,69,42,32,95,79,119,110,101,114,32,116,109,112,102,105
 ,108,101,40,118,111,105,100,41,59,10,32,32,32,32,99,104,97,114,42,32,116,109,112,110,97
-,109,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,115,41,59,10,10,32,32
-,32,32,47,42,32,102,105,108,101,32,97,99,99,101,115,115,32,42,47,10,32,32,32,32,105
-,110,116,32,102,99,108,111,115,101,40,70,73,76,69,42,32,95,79,119,110,101,114,32,115,116
-,114,101,97,109,41,59,10,32,32,32,32,105,110,116,32,102,102,108,117,115,104,40,70,73,76
-,69,42,32,95,78,117,108,108,97,98,108,101,32,115,116,114,101,97,109,41,59,10,32,32,32
-,32,70,73,76,69,42,32,95,79,119,110,101,114,32,102,111,112,101,110,40,99,111,110,115,116
-,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,105,108,101,110,97,109,101,44
-,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,109,111,100
-,101,41,59,10,32,32,32,32,70,73,76,69,42,32,95,79,119,110,101,114,32,102,114,101,111
-,112,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101
-,32,114,101,115,116,114,105,99,116,32,102,105,108,101,110,97,109,101,44,32,99,111,110,115,116
-,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,109,111,100,101,44,32,70,73,76
-,69,42,32,95,79,119,110,101,114,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109
-,41,59,10,32,32,32,32,118,111,105,100,32,115,101,116,98,117,102,40,70,73,76,69,42,32
-,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,104,97,114,42,32,95,78
-,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,98,117,102,41,59,10,32,32
-,32,32,105,110,116,32,115,101,116,118,98,117,102,40,70,73,76,69,42,32,114,101,115,116,114
-,105,99,116,32,115,116,114,101,97,109,44,32,99,104,97,114,42,32,95,78,117,108,108,97,98
-,108,101,32,114,101,115,116,114,105,99,116,32,98,117,102,44,32,105,110,116,32,109,111,100,101
+,109,40,99,104,97,114,42,32,95,79,112,116,32,115,41,59,10,10,32,32,32,32,47,42,32
+,102,105,108,101,32,97,99,99,101,115,115,32,42,47,10,32,32,32,32,105,110,116,32,102,99
+,108,111,115,101,40,70,73,76,69,42,32,95,79,119,110,101,114,32,115,116,114,101,97,109,41
+,59,10,32,32,32,32,105,110,116,32,102,102,108,117,115,104,40,70,73,76,69,42,32,95,79
+,112,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32,70,73,76,69,42,32,95,79,119
+,110,101,114,32,102,111,112,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115
+,116,114,105,99,116,32,102,105,108,101,110,97,109,101,44,32,99,111,110,115,116,32,99,104,97
+,114,42,32,114,101,115,116,114,105,99,116,32,109,111,100,101,41,59,10,32,32,32,32,70,73
+,76,69,42,32,95,79,119,110,101,114,32,102,114,101,111,112,101,110,40,99,111,110,115,116,32
+,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,102,105,108,101,110
+,97,109,101,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116
+,32,109,111,100,101,44,32,70,73,76,69,42,32,95,79,119,110,101,114,32,114,101,115,116,114
+,105,99,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32,118,111,105,100,32,115,101,116
+,98,117,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109
+,44,32,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,98,117,102
+,41,59,10,32,32,32,32,105,110,116,32,115,101,116,118,98,117,102,40,70,73,76,69,42,32
+,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,104,97,114,42,32,95,79
+,112,116,32,114,101,115,116,114,105,99,116,32,98,117,102,44,32,105,110,116,32,109,111,100,101
 ,44,32,115,105,122,101,95,116,32,115,105,122,101,41,59,10,10,32,32,32,32,47,42,32,102
 ,111,114,109,97,116,116,101,100,32,105,110,112,117,116,47,111,117,116,112,117,116,32,42,47,10
 ,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,32,38
@@ -20804,24 +20805,23 @@ static const char file_stdio_h[] = {
 ,99,111,109,109,111,110,95,118,102,112,114,105,110,116,102,40,117,110,115,105,103,110,101,100,32
 ,108,111,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,70,73,76,69,42,32
 ,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,102,111,114,109,97
-,116,44,32,118,111,105,100,42,32,95,78,117,108,108,97,98,108,101,32,108,111,99,97,108,101
-,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105
-,110,116,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,115,112,114,105,110,116
-,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32,111,112,116,105
-,111,110,115,44,32,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,115,44,32,115
-,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104,97,114,42,32,102,111,114,109
-,97,116,44,32,118,111,105,100,42,32,95,78,117,108,108,97,98,108,101,32,108,111,99,97,108
-,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32
-,105,110,116,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,102,115,99,97,110
-,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32,111,112,116,105
-,111,110,115,44,32,70,73,76,69,42,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32
-,99,104,97,114,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,78,117,108,108
-,97,98,108,101,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41
+,116,44,32,118,111,105,100,42,32,95,79,112,116,32,108,111,99,97,108,101,44,32,118,97,95
+,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,95
+,115,116,100,105,111,95,99,111,109,109,111,110,95,118,115,112,114,105,110,116,102,40,117,110,115
+,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32
+,99,104,97,114,42,32,95,79,112,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99
+,111,110,115,116,32,99,104,97,114,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32
+,95,79,112,116,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41
 ,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,95,115,116,100,105,111,95,99,111,109
-,109,111,110,95,118,115,115,99,97,110,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103
-,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,99,111,110,115,116,32,99,104,97,114
-,42,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104,97,114
-,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,78,117,108,108,97,98,108,101
+,109,111,110,95,118,102,115,99,97,110,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103
+,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,70,73,76,69,42,32,115,116,114,101
+,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,102,111,114,109,97,116,44,32,118
+,111,105,100,42,32,95,79,112,116,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116
+,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,95,115,116,100,105
+,111,95,99,111,109,109,111,110,95,118,115,115,99,97,110,102,40,117,110,115,105,103,110,101,100
+,32,108,111,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,99,111,110,115,116
+,32,99,104,97,114,42,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116
+,32,99,104,97,114,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,79,112,116
 ,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,10,32
 ,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32
 ,118,102,112,114,105,110,116,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115
@@ -20850,201 +20850,200 @@ static const char file_stdio_h[] = {
 ,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,32,60,32,48,32,63,32,45
 ,49,32,58,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32
 ,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,118,115,110,112,114,105
-,110,116,102,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114
-,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108
-,105,115,116,32,97,114,103,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32
-,32,32,32,32,32,32,105,110,116,32,114,32,61,32,95,95,115,116,100,105,111,95,99,111,109
-,109,111,110,95,118,115,112,114,105,110,116,102,40,95,95,99,97,107,101,95,80,82,73,78,84
-,70,95,83,84,65,78,68,65,82,68,95,83,78,80,82,73,78,84,70,95,66,69,72,65,86
-,73,79,82,44,32,115,44,32,110,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32
-,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32
-,114,32,60,32,48,32,63,32,45,49,32,58,32,114,59,10,32,32,32,32,32,32,32,32,125
-,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105
-,110,116,32,118,102,115,99,97,110,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116
-,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116
-,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41
-,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101
-,116,117,114,110,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,102,115,99,97
-,110,102,40,48,44,32,115,116,114,101,97,109,44,32,102,111,114,109,97,116,44,32,78,85,76
-,76,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32
-,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,118,115,99,97
-,110,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102
-,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,10,32,32,32,32,32
-,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,95
-,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,102,115,99,97,110,102,40,48,44,32
-,115,116,100,105,110,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32,97,114,103,41
-,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116
-,105,99,32,105,110,108,105,110,101,32,105,110,116,32,118,115,115,99,97,110,102,40,99,111,110
-,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115
-,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32
-,118,97,95,108,105,115,116,32,97,114,103,41,10,32,32,32,32,32,32,32,32,123,10,32,32
-,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,95,95,115,116,100,105,111,95
-,99,111,109,109,111,110,95,118,115,115,99,97,110,102,40,48,44,32,115,44,32,40,115,105,122
-,101,95,116,41,45,49,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32,97,114,103
-,41,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97
-,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,102,112,114,105,110,116,102,40,70,73
-,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115
-,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32
-,46,46,46,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32
-,32,32,118,97,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32
-,32,32,118,97,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10
-,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,102,112,114,105
-,110,116,102,40,115,116,114,101,97,109,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59
-,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59
-,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32
-,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105
-,110,108,105,110,101,32,105,110,116,32,112,114,105,110,116,102,40,99,111,110,115,116,32,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41
-,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97
-,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97
-,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32,32,32
-,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,112,114,105,110,116,102,40,102
-,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32
-,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32
-,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32
-,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,115,112,114
-,105,110,116,102,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111
+,110,116,102,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115
+,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114
+,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97
+,114,103,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32
+,32,105,110,116,32,114,32,61,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118
+,115,112,114,105,110,116,102,40,95,95,99,97,107,101,95,80,82,73,78,84,70,95,83,84,65
+,78,68,65,82,68,95,83,78,80,82,73,78,84,70,95,66,69,72,65,86,73,79,82,44,32
+,115,44,32,110,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32,97,114,103,41,59
+,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,32,60,32,48
+,32,63,32,45,49,32,58,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32
+,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,118,102
+,115,99,97,110,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101
+,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
+,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,10,32,32,32,32
+,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32
+,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,102,115,99,97,110,102,40,48,44
+,32,115,116,114,101,97,109,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32,97,114
+,103,41,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116
+,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,118,115,99,97,110,102,40,99,111
 ,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116
-,44,32,46,46,46,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32
-,32,32,32,32,118,97,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32
-,32,32,32,32,118,97,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41
-,59,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,115,112
-,114,105,110,116,102,40,115,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32
-,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32
-,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32
-,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105
-,110,101,32,105,110,116,32,115,110,112,114,105,110,116,102,40,99,104,97,114,42,32,95,78,117
-,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116
-,32,110,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
-,102,111,114,109,97,116,44,32,46,46,46,41,10,32,32,32,32,32,32,32,32,123,10,32,32
-,32,32,32,32,32,32,32,32,32,32,118,97,95,108,105,115,116,32,97,114,103,59,10,32,32
-,32,32,32,32,32,32,32,32,32,32,118,97,95,115,116,97,114,116,40,97,114,103,44,32,102
-,111,114,109,97,116,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,114
-,32,61,32,118,115,110,112,114,105,110,116,102,40,115,44,32,110,44,32,102,111,114,109,97,116
-,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110
-,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114
-,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115
-,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,102,115,99,97,110,102,40,70
-,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110
-,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44
-,32,46,46,46,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32
-,32,32,32,118,97,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32
-,32,32,32,118,97,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59
-,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,102,115,99
-,97,110,102,40,115,116,114,101,97,109,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59
-,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59
-,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32
+,44,32,118,97,95,108,105,115,116,32,97,114,103,41,10,32,32,32,32,32,32,32,32,123,10
+,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,95,95,115,116,100,105
+,111,95,99,111,109,109,111,110,95,118,102,115,99,97,110,102,40,48,44,32,115,116,100,105,110
+,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32,97,114,103,41,59,10,32,32,32
+,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110
+,108,105,110,101,32,105,110,116,32,118,115,115,99,97,110,102,40,99,111,110,115,116,32,99,104
+,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99,104,97
+,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105
+,115,116,32,97,114,103,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32
+,32,32,32,32,32,114,101,116,117,114,110,32,95,95,115,116,100,105,111,95,99,111,109,109,111
+,110,95,118,115,115,99,97,110,102,40,48,44,32,115,44,32,40,115,105,122,101,95,116,41,45
+,49,44,32,102,111,114,109,97,116,44,32,78,85,76,76,44,32,97,114,103,41,59,10,32,32
 ,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105
-,110,108,105,110,101,32,105,110,116,32,115,99,97,110,102,40,99,111,110,115,116,32,99,104,97
+,110,108,105,110,101,32,105,110,116,32,102,112,114,105,110,116,102,40,70,73,76,69,42,32,114
+,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97
 ,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,10
 ,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95
 ,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95
 ,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32,32,32,32
-,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,115,99,97,110,102,40,102,111,114
-,109,97,116,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97
-,95,101,110,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101
-,116,117,114,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32
-,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,115,115,99,97,110
+,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,102,112,114,105,110,116,102,40,115
+,116,114,101,97,109,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32,32,32
+,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32,32,32
+,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32,32,32
+,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101
+,32,105,110,116,32,112,114,105,110,116,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114
+,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,10,32,32,32,32
+,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,108,105,115,116
+,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,115,116,97,114
+,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32,32,32,32,32,32,32,32
+,32,32,32,105,110,116,32,114,32,61,32,118,112,114,105,110,116,102,40,102,111,114,109,97,116
+,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110
+,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114
+,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115
+,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,115,112,114,105,110,116,102,40
+,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99
+,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46
+,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,118
+,97,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118
+,97,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32,32
+,32,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,115,112,114,105,110,116,102
+,40,115,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32
+,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32
+,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10
+,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110
+,116,32,115,110,112,114,105,110,116,102,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115
+,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32
+,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46
+,46,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32
+,118,97,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32
+,118,97,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32
+,32,32,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,115,110,112,114,105,110
+,116,102,40,115,44,32,110,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32
+,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32
+,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32
+,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105
+,110,101,32,105,110,116,32,102,115,99,97,110,102,40,70,73,76,69,42,32,114,101,115,116,114
+,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114
+,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,10,32,32,32,32
+,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,108,105,115,116
+,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,115,116,97,114
+,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32,32,32,32,32,32,32,32
+,32,32,32,105,110,116,32,114,32,61,32,118,102,115,99,97,110,102,40,115,116,114,101,97,109
+,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32
+,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32
+,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32
+,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32
+,115,99,97,110,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99
+,116,32,102,111,114,109,97,116,44,32,46,46,46,41,10,32,32,32,32,32,32,32,32,123,10
+,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,108,105,115,116,32,97,114,103,59,10
+,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,115,116,97,114,116,40,97,114,103,44
+,32,102,111,114,109,97,116,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116
+,32,114,32,61,32,118,115,99,97,110,102,40,102,111,114,109,97,116,44,32,97,114,103,41,59
+,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59
+,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32
+,32,32,32,32,32,32,125,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105
+,110,108,105,110,101,32,105,110,116,32,115,115,99,97,110,102,40,99,111,110,115,116,32,99,104
+,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99,104,97
+,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,10
+,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95
+,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95
+,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109,97,116,41,59,10,32,32,32,32,32
+,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32,118,115,115,99,97,110,102,40,115,44
+,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32
+,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10,32,32,32,32,32,32,32,32,32,32
+,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32,32,32,32,32,32,125,10,10,32,32
+,32,32,35,101,108,115,101,10,10,32,32,32,32,32,32,32,32,105,110,116,32,102,112,114,105
+,110,116,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109
+,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111
+,114,109,97,116,44,32,46,46,46,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,102
+,115,99,97,110,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101
+,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
+,102,111,114,109,97,116,44,32,46,46,46,41,59,10,32,32,32,32,32,32,32,32,105,110,116
+,32,112,114,105,110,116,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114
+,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59,10,32,32,32,32,32,32,32
+,32,105,110,116,32,115,99,97,110,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101
+,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59,10,32,32,32,32
+,32,32,32,32,105,110,116,32,115,110,112,114,105,110,116,102,40,99,104,97,114,42,32,95,79
+,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32
+,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109
+,97,116,44,32,46,46,46,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,112,114
+,105,110,116,102,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111
+,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116
+,44,32,46,46,46,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,115,99,97,110
 ,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44
 ,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114
-,109,97,116,44,32,46,46,46,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32
-,32,32,32,32,32,32,32,118,97,95,108,105,115,116,32,97,114,103,59,10,32,32,32,32,32
-,32,32,32,32,32,32,32,118,97,95,115,116,97,114,116,40,97,114,103,44,32,102,111,114,109
-,97,116,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,114,32,61,32
-,118,115,115,99,97,110,102,40,115,44,32,102,111,114,109,97,116,44,32,97,114,103,41,59,10
-,32,32,32,32,32,32,32,32,32,32,32,32,118,97,95,101,110,100,40,97,114,103,41,59,10
-,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,114,59,10,32,32,32
-,32,32,32,32,32,125,10,10,32,32,32,32,35,101,108,115,101,10,10,32,32,32,32,32,32
-,32,32,105,110,116,32,102,112,114,105,110,116,102,40,70,73,76,69,42,32,114,101,115,116,114
-,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114
-,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59,10,32,32,32
-,32,32,32,32,32,105,110,116,32,102,115,99,97,110,102,40,70,73,76,69,42,32,114,101,115
-,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42
-,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59,10,32
-,32,32,32,32,32,32,32,105,110,116,32,112,114,105,110,116,102,40,99,111,110,115,116,32,99
-,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46
-,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,99,97,110,102,40,99,111,110,115
-,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32
-,46,46,46,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,110,112,114,105,110,116
-,102,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99
-,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104,97,114
-,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59,10
-,32,32,32,32,32,32,32,32,105,110,116,32,115,112,114,105,110,116,102,40,99,104,97,114,42
-,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99,104,97,114,42,32
-,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59,10,32,32
-,32,32,32,32,32,32,105,110,116,32,115,115,99,97,110,102,40,99,111,110,115,116,32,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99,104,97
-,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,46,46,46,41,59
-,10,32,32,32,32,32,32,32,32,105,110,116,32,118,102,112,114,105,110,116,102,40,70,73,76
-,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116
-,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118
-,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32
-,118,102,115,99,97,110,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116
-,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99
-,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32
-,32,32,32,32,32,32,32,105,110,116,32,118,112,114,105,110,116,102,40,99,111,110,115,116,32
-,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97
-,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118
-,115,99,97,110,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99
-,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32
-,32,32,32,32,32,32,32,105,110,116,32,118,115,110,112,114,105,110,116,102,40,99,104,97,114
-,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,115
-,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116
-,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41
-,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118,115,112,114,105,110,116,102,40,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99,104,97
+,109,97,116,44,32,46,46,46,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118,102
+,112,114,105,110,116,102,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114
+,101,97,109,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116
+,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32
+,32,32,32,32,32,32,105,110,116,32,118,102,115,99,97,110,102,40,70,73,76,69,42,32,114
+,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,99,104,97
 ,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105
-,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118,115,115,99
-,97,110,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
-,115,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102
-,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,10,32,32,32
-,32,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10
-,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,95,118,115,99,112,114,105,110,116
-,102,40,99,111,110,115,116,32,99,104,97,114,42,32,102,111,114,109,97,116,44,32,118,97,95
-,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,35,101,110,100,105,102
-,10,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42,32,99,104,97,114
-,97,99,116,101,114,32,105,110,112,117,116,47,111,117,116,112,117,116,32,42,47,10,32,32,32
-,32,105,110,116,32,102,103,101,116,99,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59
-,10,32,32,32,32,99,104,97,114,42,32,102,103,101,116,115,40,99,104,97,114,42,32,114,101
-,115,116,114,105,99,116,32,115,44,32,105,110,116,32,110,44,32,70,73,76,69,42,32,114,101
-,115,116,114,105,99,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32,105,110,116,32,102
-,112,117,116,99,40,105,110,116,32,99,44,32,70,73,76,69,42,32,115,116,114,101,97,109,41
-,59,10,32,32,32,32,105,110,116,32,102,112,117,116,115,40,99,111,110,115,116,32,99,104,97
-,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,70,73,76,69,42,32,114,101,115,116
-,114,105,99,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32,105,110,116,32,103,101,116
-,99,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,32,32,32,32,105,110,116,32
-,103,101,116,99,104,97,114,40,118,111,105,100,41,59,10,32,32,32,32,105,110,116,32,112,117
-,116,99,40,105,110,116,32,99,44,32,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10
-,32,32,32,32,105,110,116,32,112,117,116,99,104,97,114,40,105,110,116,32,99,41,59,10,32
-,32,32,32,105,110,116,32,112,117,116,115,40,99,111,110,115,116,32,99,104,97,114,42,32,115
-,41,59,10,32,32,32,32,105,110,116,32,117,110,103,101,116,99,40,105,110,116,32,99,44,32
-,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,10,32,32,32,32,47,42,32,100,105
-,114,101,99,116,32,105,110,112,117,116,47,111,117,116,112,117,116,32,42,47,10,32,32,32,32
-,115,105,122,101,95,116,32,102,114,101,97,100,40,118,111,105,100,42,32,114,101,115,116,114,105
+,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118,112,114,105
+,110,116,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
+,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32
+,32,32,32,32,32,105,110,116,32,118,115,99,97,110,102,40,99,111,110,115,116,32,99,104,97
+,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105
+,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118,115,110,112
+,114,105,110,116,102,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116
+,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,99,104,97,114,42
+,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116
+,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,118,115,112,114,105,110
+,116,102,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115
+,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32
+,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116
+,32,118,115,115,99,97,110,102,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116
+,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114
+,105,99,116,32,102,111,114,109,97,116,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59
+,10,10,32,32,32,32,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73
+,78,51,50,41,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,95,118,115,99
+,112,114,105,110,116,102,40,99,111,110,115,116,32,99,104,97,114,42,32,102,111,114,109,97,116
+,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,35
+,101,110,100,105,102,10,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42
+,32,99,104,97,114,97,99,116,101,114,32,105,110,112,117,116,47,111,117,116,112,117,116,32,42
+,47,10,32,32,32,32,105,110,116,32,102,103,101,116,99,40,70,73,76,69,42,32,115,116,114
+,101,97,109,41,59,10,32,32,32,32,99,104,97,114,42,32,102,103,101,116,115,40,99,104,97
+,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,105,110,116,32,110,44,32,70,73,76
+,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32
+,105,110,116,32,102,112,117,116,99,40,105,110,116,32,99,44,32,70,73,76,69,42,32,115,116
+,114,101,97,109,41,59,10,32,32,32,32,105,110,116,32,102,112,117,116,115,40,99,111,110,115
+,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,70,73,76,69,42
+,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32,105,110
+,116,32,103,101,116,99,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,32,32,32
+,32,105,110,116,32,103,101,116,99,104,97,114,40,118,111,105,100,41,59,10,32,32,32,32,105
+,110,116,32,112,117,116,99,40,105,110,116,32,99,44,32,70,73,76,69,42,32,115,116,114,101
+,97,109,41,59,10,32,32,32,32,105,110,116,32,112,117,116,99,104,97,114,40,105,110,116,32
+,99,41,59,10,32,32,32,32,105,110,116,32,112,117,116,115,40,99,111,110,115,116,32,99,104
+,97,114,42,32,115,41,59,10,32,32,32,32,105,110,116,32,117,110,103,101,116,99,40,105,110
+,116,32,99,44,32,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,10,32,32,32,32
+,47,42,32,100,105,114,101,99,116,32,105,110,112,117,116,47,111,117,116,112,117,116,32,42,47
+,10,32,32,32,32,115,105,122,101,95,116,32,102,114,101,97,100,40,118,111,105,100,42,32,114
+,101,115,116,114,105,99,116,32,112,116,114,44,32,115,105,122,101,95,116,32,115,105,122,101,44
+,32,115,105,122,101,95,116,32,110,109,101,109,98,44,32,70,73,76,69,42,32,114,101,115,116
+,114,105,99,116,32,115,116,114,101,97,109,41,59,10,32,32,32,32,115,105,122,101,95,116,32
+,102,119,114,105,116,101,40,99,111,110,115,116,32,118,111,105,100,42,32,114,101,115,116,114,105
 ,99,116,32,112,116,114,44,32,115,105,122,101,95,116,32,115,105,122,101,44,32,115,105,122,101
 ,95,116,32,110,109,101,109,98,44,32,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32
-,115,116,114,101,97,109,41,59,10,32,32,32,32,115,105,122,101,95,116,32,102,119,114,105,116
-,101,40,99,111,110,115,116,32,118,111,105,100,42,32,114,101,115,116,114,105,99,116,32,112,116
-,114,44,32,115,105,122,101,95,116,32,115,105,122,101,44,32,115,105,122,101,95,116,32,110,109
-,101,109,98,44,32,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97
-,109,41,59,10,10,32,32,32,32,47,42,32,102,105,108,101,32,112,111,115,105,116,105,111,110
-,105,110,103,32,42,47,10,32,32,32,32,105,110,116,32,102,103,101,116,112,111,115,40,70,73
-,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44,32,102,112,111,115
-,95,116,42,32,114,101,115,116,114,105,99,116,32,112,111,115,41,59,10,32,32,32,32,105,110
-,116,32,102,115,101,101,107,40,70,73,76,69,42,32,115,116,114,101,97,109,44,32,108,111,110
-,103,32,105,110,116,32,111,102,102,115,101,116,44,32,105,110,116,32,119,104,101,110,99,101,41
-,59,10,32,32,32,32,105,110,116,32,102,115,101,116,112,111,115,40,70,73,76,69,42,32,115
-,116,114,101,97,109,44,32,99,111,110,115,116,32,102,112,111,115,95,116,42,32,112,111,115,41
-,59,10,32,32,32,32,108,111,110,103,32,105,110,116,32,102,116,101,108,108,40,70,73,76,69
-,42,32,115,116,114,101,97,109,41,59,10,32,32,32,32,118,111,105,100,32,114,101,119,105,110
-,100,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,10,32,32,32,32,47,42,32
-,101,114,114,111,114,32,104,97,110,100,108,105,110,103,32,42,47,10,32,32,32,32,118,111,105
-,100,32,99,108,101,97,114,101,114,114,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59
-,10,32,32,32,32,105,110,116,32,102,101,111,102,40,70,73,76,69,42,32,115,116,114,101,97
-,109,41,59,10,32,32,32,32,105,110,116,32,102,101,114,114,111,114,40,70,73,76,69,42,32
-,115,116,114,101,97,109,41,59,10,32,32,32,32,118,111,105,100,32,112,101,114,114,111,114,40
-,99,111,110,115,116,32,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,115,41,59
+,115,116,114,101,97,109,41,59,10,10,32,32,32,32,47,42,32,102,105,108,101,32,112,111,115
+,105,116,105,111,110,105,110,103,32,42,47,10,32,32,32,32,105,110,116,32,102,103,101,116,112
+,111,115,40,70,73,76,69,42,32,114,101,115,116,114,105,99,116,32,115,116,114,101,97,109,44
+,32,102,112,111,115,95,116,42,32,114,101,115,116,114,105,99,116,32,112,111,115,41,59,10,32
+,32,32,32,105,110,116,32,102,115,101,101,107,40,70,73,76,69,42,32,115,116,114,101,97,109
+,44,32,108,111,110,103,32,105,110,116,32,111,102,102,115,101,116,44,32,105,110,116,32,119,104
+,101,110,99,101,41,59,10,32,32,32,32,105,110,116,32,102,115,101,116,112,111,115,40,70,73
+,76,69,42,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,102,112,111,115,95,116,42
+,32,112,111,115,41,59,10,32,32,32,32,108,111,110,103,32,105,110,116,32,102,116,101,108,108
+,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,32,32,32,32,118,111,105,100,32
+,114,101,119,105,110,100,40,70,73,76,69,42,32,115,116,114,101,97,109,41,59,10,10,32,32
+,32,32,47,42,32,101,114,114,111,114,32,104,97,110,100,108,105,110,103,32,42,47,10,32,32
+,32,32,118,111,105,100,32,99,108,101,97,114,101,114,114,40,70,73,76,69,42,32,115,116,114
+,101,97,109,41,59,10,32,32,32,32,105,110,116,32,102,101,111,102,40,70,73,76,69,42,32
+,115,116,114,101,97,109,41,59,10,32,32,32,32,105,110,116,32,102,101,114,114,111,114,40,70
+,73,76,69,42,32,115,116,114,101,97,109,41,59,10,32,32,32,32,118,111,105,100,32,112,101
+,114,114,111,114,40,99,111,110,115,116,32,99,104,97,114,42,32,95,79,112,116,32,115,41,59
 ,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120
 ,95,95,41,32,124,124,32,100,101,102,105,110,101,100,40,95,95,65,80,80,76,69,95,95,41
 ,10,32,32,32,32,32,32,32,32,47,42,32,80,79,83,73,88,32,42,47,10,32,32,32,32
@@ -21177,116 +21176,111 @@ static const char file_stdlib_h[] = {
 ,116,111,108,108,40,99,111,110,115,116,32,99,104,97,114,42,32,110,112,116,114,41,59,10,32
 ,32,32,32,100,111,117,98,108,101,32,115,116,114,116,111,100,40,99,111,110,115,116,32,99,104
 ,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,32
-,95,79,117,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32
-,101,110,100,112,116,114,41,59,10,32,32,32,32,102,108,111,97,116,32,115,116,114,116,111,102
-,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116
-,114,44,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114
-,105,99,116,32,101,110,100,112,116,114,41,59,10,32,32,32,32,108,111,110,103,32,100,111,117
-,98,108,101,32,115,116,114,116,111,108,100,40,99,111,110,115,116,32,99,104,97,114,42,32,114
-,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42,32,95,78,117,108
-,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,41,59,10,32
-,32,32,32,108,111,110,103,32,105,110,116,32,115,116,114,116,111,108,40,99,111,110,115,116,32
-,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114
-,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100
-,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,108,111,110,103,32
-,108,111,110,103,32,105,110,116,32,115,116,114,116,111,108,108,40,99,111,110,115,116,32,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42
-,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116
+,95,79,117,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116
+,114,41,59,10,32,32,32,32,102,108,111,97,116,32,115,116,114,116,111,102,40,99,111,110,115
+,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104
+,97,114,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114
+,41,59,10,32,32,32,32,108,111,110,103,32,100,111,117,98,108,101,32,115,116,114,116,111,108
+,100,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112
+,116,114,44,32,99,104,97,114,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32
+,101,110,100,112,116,114,41,59,10,32,32,32,32,108,111,110,103,32,105,110,116,32,115,116,114
+,116,111,108,40,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
+,110,112,116,114,44,32,99,104,97,114,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99
+,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32
+,108,111,110,103,32,108,111,110,103,32,105,110,116,32,115,116,114,116,111,108,108,40,99,111,110
+,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99
+,104,97,114,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116
 ,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,117,110,115,105,103,110,101
 ,100,32,108,111,110,103,32,105,110,116,32,115,116,114,116,111,117,108,40,99,111,110,115,116,32
 ,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114
-,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100
-,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,10,32,32,32,32,35,105,102,32
-,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,32,38,38,32,100,101,102,105,110,101
-,100,40,95,95,84,73,78,89,67,95,95,41,10,32,32,32,32,32,32,32,32,47,42,32,109
-,115,118,99,114,116,46,100,108,108,32,104,97,115,32,110,111,32,115,116,114,116,111,117,108,108
-,32,42,47,10,32,32,32,32,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103
-,32,108,111,110,103,32,95,115,116,114,116,111,117,105,54,52,40,99,111,110,115,116,32,99,104
-,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42
-,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116
-,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,32,32,32,32,35,100,101
-,102,105,110,101,32,115,116,114,116,111,117,108,108,32,95,115,116,114,116,111,117,105,54,52,10
-,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32,32,117,110,115,105,103,110,101
-,100,32,108,111,110,103,32,108,111,110,103,32,105,110,116,32,115,116,114,116,111,117,108,108,40
-,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114
-,44,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105
-,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32
-,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42,32,112,115,101,117,100,111,32,114,97
-,110,100,111,109,32,42,47,10,32,32,32,32,105,110,116,32,114,97,110,100,40,118,111,105,100
-,41,59,10,32,32,32,32,118,111,105,100,32,115,114,97,110,100,40,117,110,115,105,103,110,101
-,100,32,105,110,116,32,115,101,101,100,41,59,10,10,32,32,32,32,47,42,32,109,101,109,111
-,114,121,32,109,97,110,97,103,101,109,101,110,116,32,42,47,10,32,32,32,32,35,105,102,32
-,33,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32
-,91,91,110,111,100,105,115,99,97,114,100,93,93,32,95,85,110,105,110,105,116,105,97,108,105
-,122,101,100,32,118,111,105,100,42,32,95,79,119,110,101,114,32,95,78,117,108,108,97,98,108
-,101,32,97,108,105,103,110,101,100,95,97,108,108,111,99,40,115,105,122,101,95,116,32,97,108
+,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32
+,105,110,116,32,98,97,115,101,41,59,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110
+,101,100,40,95,87,73,78,51,50,41,32,38,38,32,100,101,102,105,110,101,100,40,95,95,84
+,73,78,89,67,95,95,41,10,32,32,32,32,32,32,32,32,47,42,32,109,115,118,99,114,116
+,46,100,108,108,32,104,97,115,32,110,111,32,115,116,114,116,111,117,108,108,32,42,47,10,32
+,32,32,32,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103
+,32,95,115,116,114,116,111,117,105,54,52,40,99,111,110,115,116,32,99,104,97,114,42,32,114
+,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42,32,95,79,112,116
+,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115
+,101,41,59,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,115,116,114,116,111
+,117,108,108,32,95,115,116,114,116,111,117,105,54,52,10,32,32,32,32,35,101,108,115,101,10
+,32,32,32,32,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110
+,103,32,105,110,116,32,115,116,114,116,111,117,108,108,40,99,111,110,115,116,32,99,104,97,114
+,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,99,104,97,114,42,42,32,95
+,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32
+,98,97,115,101,41,59,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42
+,32,112,115,101,117,100,111,32,114,97,110,100,111,109,32,42,47,10,32,32,32,32,105,110,116
+,32,114,97,110,100,40,118,111,105,100,41,59,10,32,32,32,32,118,111,105,100,32,115,114,97
+,110,100,40,117,110,115,105,103,110,101,100,32,105,110,116,32,115,101,101,100,41,59,10,10,32
+,32,32,32,47,42,32,109,101,109,111,114,121,32,109,97,110,97,103,101,109,101,110,116,32,42
+,47,10,32,32,32,32,35,105,102,32,33,100,101,102,105,110,101,100,40,95,87,73,78,51,50
+,41,10,32,32,32,32,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,95
+,85,110,105,110,105,116,105,97,108,105,122,101,100,32,118,111,105,100,42,32,95,79,119,110,101
+,114,32,97,108,105,103,110,101,100,95,97,108,108,111,99,40,115,105,122,101,95,116,32,97,108
 ,105,103,110,109,101,110,116,44,32,115,105,122,101,95,116,32,115,105,122,101,41,59,10,32,32
 ,32,32,35,101,110,100,105,102,10,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100
-,93,93,32,95,67,108,101,97,114,32,118,111,105,100,42,32,95,79,119,110,101,114,32,95,78
-,117,108,108,97,98,108,101,32,99,97,108,108,111,99,40,115,105,122,101,95,116,32,110,109,101
-,109,98,44,32,115,105,122,101,95,116,32,115,105,122,101,41,59,10,32,32,32,32,118,111,105
-,100,32,102,114,101,101,40,118,111,105,100,42,32,95,79,119,110,101,114,32,95,78,117,108,108
-,97,98,108,101,32,112,116,114,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114
-,100,93,93,32,95,85,110,105,110,105,116,105,97,108,105,122,101,100,32,118,111,105,100,42,32
-,95,79,119,110,101,114,32,95,78,117,108,108,97,98,108,101,32,109,97,108,108,111,99,40,115
+,93,93,32,95,67,108,101,97,114,32,118,111,105,100,42,32,95,79,119,110,101,114,32,99,97
+,108,108,111,99,40,115,105,122,101,95,116,32,110,109,101,109,98,44,32,115,105,122,101,95,116
+,32,115,105,122,101,41,59,10,32,32,32,32,118,111,105,100,32,102,114,101,101,40,118,111,105
+,100,42,32,95,79,119,110,101,114,32,95,79,112,116,32,112,116,114,41,59,10,32,32,32,32
+,91,91,110,111,100,105,115,99,97,114,100,93,93,32,95,85,110,105,110,105,116,105,97,108,105
+,122,101,100,32,118,111,105,100,42,32,95,79,119,110,101,114,32,109,97,108,108,111,99,40,115
 ,105,122,101,95,116,32,115,105,122,101,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99
-,97,114,100,93,93,32,118,111,105,100,42,32,95,79,119,110,101,114,32,95,78,117,108,108,97
-,98,108,101,32,114,101,97,108,108,111,99,40,118,111,105,100,42,32,95,78,117,108,108,97,98
-,108,101,32,112,116,114,44,32,115,105,122,101,95,116,32,115,105,122,101,41,59,10,10,32,32
-,32,32,47,42,32,99,111,109,109,117,110,105,99,97,116,105,111,110,32,119,105,116,104,32,116
-,104,101,32,101,110,118,105,114,111,110,109,101,110,116,32,42,47,10,32,32,32,32,91,91,110
-,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,97,98,111,114,116,40,118,111,105,100
-,41,59,10,32,32,32,32,105,110,116,32,97,116,101,120,105,116,40,118,111,105,100,32,40,42
-,102,117,110,99,41,40,118,111,105,100,41,41,59,10,32,32,32,32,105,110,116,32,97,116,95
-,113,117,105,99,107,95,101,120,105,116,40,118,111,105,100,32,40,42,102,117,110,99,41,40,118
-,111,105,100,41,41,59,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118
-,111,105,100,32,101,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41,59,10,32,32,32
-,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,95,69,120,105,116,40
-,105,110,116,32,115,116,97,116,117,115,41,59,10,32,32,32,32,99,104,97,114,42,32,103,101
-,116,101,110,118,40,99,111,110,115,116,32,99,104,97,114,42,32,110,97,109,101,41,59,10,32
-,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,113,117,105,99
-,107,95,101,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41,59,10,32,32,32,32,105
-,110,116,32,115,121,115,116,101,109,40,99,111,110,115,116,32,99,104,97,114,42,32,95,78,117
-,108,108,97,98,108,101,32,115,116,114,105,110,103,41,59,10,10,32,32,32,32,47,42,32,115
-,101,97,114,99,104,105,110,103,32,97,110,100,32,115,111,114,116,105,110,103,32,42,47,10,32
-,32,32,32,118,111,105,100,42,32,98,115,101,97,114,99,104,40,99,111,110,115,116,32,118,111
-,105,100,42,32,107,101,121,44,32,99,111,110,115,116,32,118,111,105,100,42,32,98,97,115,101
-,44,32,115,105,122,101,95,116,32,110,109,101,109,98,44,32,115,105,122,101,95,116,32,115,105
-,122,101,44,32,105,110,116,32,40,42,99,111,109,112,97,114,41,40,99,111,110,115,116,32,118
-,111,105,100,42,44,32,99,111,110,115,116,32,118,111,105,100,42,41,41,59,10,32,32,32,32
-,118,111,105,100,32,113,115,111,114,116,40,118,111,105,100,42,32,98,97,115,101,44,32,115,105
-,122,101,95,116,32,110,109,101,109,98,44,32,115,105,122,101,95,116,32,115,105,122,101,44,32
-,105,110,116,32,40,42,99,111,109,112,97,114,41,40,99,111,110,115,116,32,118,111,105,100,42
-,44,32,99,111,110,115,116,32,118,111,105,100,42,41,41,59,10,10,32,32,32,32,47,42,32
-,105,110,116,101,103,101,114,32,97,114,105,116,104,109,101,116,105,99,32,42,47,10,32,32,32
-,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,105,110,116,32,97,98,115,40,105,110
+,97,114,100,93,93,32,118,111,105,100,42,32,95,79,119,110,101,114,32,114,101,97,108,108,111
+,99,40,118,111,105,100,42,32,95,79,112,116,32,112,116,114,44,32,115,105,122,101,95,116,32
+,115,105,122,101,41,59,10,10,32,32,32,32,47,42,32,99,111,109,109,117,110,105,99,97,116
+,105,111,110,32,119,105,116,104,32,116,104,101,32,101,110,118,105,114,111,110,109,101,110,116,32
+,42,47,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32
+,97,98,111,114,116,40,118,111,105,100,41,59,10,32,32,32,32,105,110,116,32,97,116,101,120
+,105,116,40,118,111,105,100,32,40,42,102,117,110,99,41,40,118,111,105,100,41,41,59,10,32
+,32,32,32,105,110,116,32,97,116,95,113,117,105,99,107,95,101,120,105,116,40,118,111,105,100
+,32,40,42,102,117,110,99,41,40,118,111,105,100,41,41,59,10,32,32,32,32,91,91,110,111
+,114,101,116,117,114,110,93,93,32,118,111,105,100,32,101,120,105,116,40,105,110,116,32,115,116
+,97,116,117,115,41,59,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118
+,111,105,100,32,95,69,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41,59,10,32,32
+,32,32,99,104,97,114,42,32,103,101,116,101,110,118,40,99,111,110,115,116,32,99,104,97,114
+,42,32,110,97,109,101,41,59,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93
+,32,118,111,105,100,32,113,117,105,99,107,95,101,120,105,116,40,105,110,116,32,115,116,97,116
+,117,115,41,59,10,32,32,32,32,105,110,116,32,115,121,115,116,101,109,40,99,111,110,115,116
+,32,99,104,97,114,42,32,95,79,112,116,32,115,116,114,105,110,103,41,59,10,10,32,32,32
+,32,47,42,32,115,101,97,114,99,104,105,110,103,32,97,110,100,32,115,111,114,116,105,110,103
+,32,42,47,10,32,32,32,32,118,111,105,100,42,32,98,115,101,97,114,99,104,40,99,111,110
+,115,116,32,118,111,105,100,42,32,107,101,121,44,32,99,111,110,115,116,32,118,111,105,100,42
+,32,98,97,115,101,44,32,115,105,122,101,95,116,32,110,109,101,109,98,44,32,115,105,122,101
+,95,116,32,115,105,122,101,44,32,105,110,116,32,40,42,99,111,109,112,97,114,41,40,99,111
+,110,115,116,32,118,111,105,100,42,44,32,99,111,110,115,116,32,118,111,105,100,42,41,41,59
+,10,32,32,32,32,118,111,105,100,32,113,115,111,114,116,40,118,111,105,100,42,32,98,97,115
+,101,44,32,115,105,122,101,95,116,32,110,109,101,109,98,44,32,115,105,122,101,95,116,32,115
+,105,122,101,44,32,105,110,116,32,40,42,99,111,109,112,97,114,41,40,99,111,110,115,116,32
+,118,111,105,100,42,44,32,99,111,110,115,116,32,118,111,105,100,42,41,41,59,10,10,32,32
+,32,32,47,42,32,105,110,116,101,103,101,114,32,97,114,105,116,104,109,101,116,105,99,32,42
+,47,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,105,110,116,32,97
+,98,115,40,105,110,116,32,106,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114
+,100,93,93,32,108,111,110,103,32,105,110,116,32,108,97,98,115,40,108,111,110,103,32,105,110
 ,116,32,106,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,108
-,111,110,103,32,105,110,116,32,108,97,98,115,40,108,111,110,103,32,105,110,116,32,106,41,59
-,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,108,111,110,103,32,108
-,111,110,103,32,105,110,116,32,108,108,97,98,115,40,108,111,110,103,32,108,111,110,103,32,105
-,110,116,32,106,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32
-,100,105,118,95,116,32,100,105,118,40,105,110,116,32,110,117,109,101,114,44,32,105,110,116,32
-,100,101,110,111,109,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93
-,32,108,100,105,118,95,116,32,108,100,105,118,40,108,111,110,103,32,105,110,116,32,110,117,109
-,101,114,44,32,108,111,110,103,32,105,110,116,32,100,101,110,111,109,41,59,10,32,32,32,32
-,91,91,110,111,100,105,115,99,97,114,100,93,93,32,108,108,100,105,118,95,116,32,108,108,100
-,105,118,40,108,111,110,103,32,108,111,110,103,32,105,110,116,32,110,117,109,101,114,44,32,108
-,111,110,103,32,108,111,110,103,32,105,110,116,32,100,101,110,111,109,41,59,10,10,32,32,32
-,32,47,42,32,109,117,108,116,105,98,121,116,101,47,119,105,100,101,32,99,104,97,114,97,99
-,116,101,114,32,99,111,110,118,101,114,115,105,111,110,32,42,47,10,32,32,32,32,105,110,116
-,32,109,98,108,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,95,78,117,108,108,97
-,98,108,101,32,115,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,105,110,116
-,32,109,98,116,111,119,99,40,119,99,104,97,114,95,116,42,32,95,78,117,108,108,97,98,108
-,101,32,114,101,115,116,114,105,99,116,32,112,119,99,44,32,99,111,110,115,116,32,99,104,97
-,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32
-,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,105,110,116,32,119,99,116,111,109,98
-,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,115,44,32,119,99,104,97,114
-,95,116,32,119,99,41,59,10,32,32,32,32,115,105,122,101,95,116,32,109,98,115,116,111,119
-,99,115,40,119,99,104,97,114,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115
-,116,114,105,99,116,32,112,119,99,115,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114
-,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32
-,32,115,105,122,101,95,116,32,119,99,115,116,111,109,98,115,40,99,104,97,114,42,32,95,78
-,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116
+,111,110,103,32,108,111,110,103,32,105,110,116,32,108,108,97,98,115,40,108,111,110,103,32,108
+,111,110,103,32,105,110,116,32,106,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99,97
+,114,100,93,93,32,100,105,118,95,116,32,100,105,118,40,105,110,116,32,110,117,109,101,114,44
+,32,105,110,116,32,100,101,110,111,109,41,59,10,32,32,32,32,91,91,110,111,100,105,115,99
+,97,114,100,93,93,32,108,100,105,118,95,116,32,108,100,105,118,40,108,111,110,103,32,105,110
+,116,32,110,117,109,101,114,44,32,108,111,110,103,32,105,110,116,32,100,101,110,111,109,41,59
+,10,32,32,32,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,108,108,100,105,118,95
+,116,32,108,108,100,105,118,40,108,111,110,103,32,108,111,110,103,32,105,110,116,32,110,117,109
+,101,114,44,32,108,111,110,103,32,108,111,110,103,32,105,110,116,32,100,101,110,111,109,41,59
+,10,10,32,32,32,32,47,42,32,109,117,108,116,105,98,121,116,101,47,119,105,100,101,32,99
+,104,97,114,97,99,116,101,114,32,99,111,110,118,101,114,115,105,111,110,32,42,47,10,32,32
+,32,32,105,110,116,32,109,98,108,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,95
+,79,112,116,32,115,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,105,110,116
+,32,109,98,116,111,119,99,40,119,99,104,97,114,95,116,42,32,95,79,112,116,32,114,101,115
+,116,114,105,99,116,32,112,119,99,44,32,99,111,110,115,116,32,99,104,97,114,42,32,95,79
+,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,41,59
+,10,32,32,32,32,105,110,116,32,119,99,116,111,109,98,40,99,104,97,114,42,32,95,79,112
+,116,32,115,44,32,119,99,104,97,114,95,116,32,119,99,41,59,10,32,32,32,32,115,105,122
+,101,95,116,32,109,98,115,116,111,119,99,115,40,119,99,104,97,114,95,116,42,32,95,79,112
+,116,32,114,101,115,116,114,105,99,116,32,112,119,99,115,44,32,99,111,110,115,116,32,99,104
+,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,41
+,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115,116,111,109,98,115,40,99,104,97
+,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116
 ,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,112,119,99,115,44,32
 ,115,105,122,101,95,116,32,110,41,59,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110
 ,101,100,40,95,95,108,105,110,117,120,95,95,41,32,124,124,32,100,101,102,105,110,101,100,40
@@ -21299,22 +21293,21 @@ static const char file_stdlib_h[] = {
 ,32,105,110,116,32,112,117,116,101,110,118,40,99,104,97,114,42,32,115,116,114,105,110,103,41
 ,59,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32,114,101,97,108,112,97,116,104,40
 ,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,112,97,116,104
-,44,32,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99
-,116,32,114,101,115,111,108,118,101,100,95,112,97,116,104,41,59,10,32,32,32,32,35,101,110
-,100,105,102,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78
-,51,50,41,10,32,32,32,32,32,32,32,32,105,110,116,32,112,117,116,101,110,118,40,99,104
-,97,114,42,32,115,116,114,105,110,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32
-,95,112,117,116,101,110,118,40,99,111,110,115,116,32,99,104,97,114,42,32,115,116,114,105,110
-,103,41,59,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32,95,102,117,108,108,112,97
-,116,104,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,97,98,115,80,97,116
-,104,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,108,80,97,116,104,44,32,115
-,105,122,101,95,116,32,109,97,120,76,101,110,103,116,104,41,59,10,32,32,32,32,32,32,32
-,32,91,91,110,111,100,105,115,99,97,114,100,93,93,32,95,85,110,105,110,105,116,105,97,108
-,105,122,101,100,32,118,111,105,100,42,32,95,79,119,110,101,114,32,95,78,117,108,108,97,98
-,108,101,32,95,97,108,105,103,110,101,100,95,109,97,108,108,111,99,40,115,105,122,101,95,116
-,32,115,105,122,101,44,32,115,105,122,101,95,116,32,97,108,105,103,110,109,101,110,116,41,59
-,10,32,32,32,32,32,32,32,32,118,111,105,100,32,95,97,108,105,103,110,101,100,95,102,114
-,101,101,40,118,111,105,100,42,32,95,79,119,110,101,114,32,95,78,117,108,108,97,98,108,101
+,44,32,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,114,101,115
+,111,108,118,101,100,95,112,97,116,104,41,59,10,32,32,32,32,35,101,110,100,105,102,10,10
+,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32
+,32,32,32,32,32,32,32,105,110,116,32,112,117,116,101,110,118,40,99,104,97,114,42,32,115
+,116,114,105,110,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,112,117,116,101
+,110,118,40,99,111,110,115,116,32,99,104,97,114,42,32,115,116,114,105,110,103,41,59,10,32
+,32,32,32,32,32,32,32,99,104,97,114,42,32,95,102,117,108,108,112,97,116,104,40,99,104
+,97,114,42,32,95,79,112,116,32,97,98,115,80,97,116,104,44,32,99,111,110,115,116,32,99
+,104,97,114,42,32,114,101,108,80,97,116,104,44,32,115,105,122,101,95,116,32,109,97,120,76
+,101,110,103,116,104,41,59,10,32,32,32,32,32,32,32,32,91,91,110,111,100,105,115,99,97
+,114,100,93,93,32,95,85,110,105,110,105,116,105,97,108,105,122,101,100,32,118,111,105,100,42
+,32,95,79,119,110,101,114,32,95,97,108,105,103,110,101,100,95,109,97,108,108,111,99,40,115
+,105,122,101,95,116,32,115,105,122,101,44,32,115,105,122,101,95,116,32,97,108,105,103,110,109
+,101,110,116,41,59,10,32,32,32,32,32,32,32,32,118,111,105,100,32,95,97,108,105,103,110
+,101,100,95,102,114,101,101,40,118,111,105,100,42,32,95,79,119,110,101,114,32,95,79,112,116
 ,32,112,116,114,41,59,10,32,32,32,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10
 ,10,32,32,32,32,35,105,102,100,101,102,32,95,95,67,65,84,65,76,73,78,65,95,95,10
 ,32,32,32,32,32,32,32,32,116,121,112,101,100,101,102,32,117,110,115,105,103,110,101,100,32
@@ -21334,43 +21327,41 @@ static const char file_stdlib_h[] = {
 ,108,101,97,114,32,118,111,105,100,42,32,95,79,119,110,101,114,32,99,97,108,108,111,99,40
 ,115,105,122,101,95,116,32,110,109,101,109,98,44,32,115,105,122,101,95,116,32,115,105,122,101
 ,41,59,10,32,32,32,32,118,111,105,100,32,102,114,101,101,40,118,111,105,100,42,32,95,79
-,119,110,101,114,32,95,78,117,108,108,97,98,108,101,32,112,116,114,41,59,10,32,32,32,32
-,95,85,110,105,110,105,116,105,97,108,105,122,101,100,32,118,111,105,100,42,32,95,79,119,110
-,101,114,32,109,97,108,108,111,99,40,115,105,122,101,95,116,32,115,105,122,101,41,59,10,32
-,32,32,32,118,111,105,100,42,32,95,79,119,110,101,114,32,114,101,97,108,108,111,99,40,118
-,111,105,100,42,32,95,78,117,108,108,97,98,108,101,32,112,116,114,44,32,115,105,122,101,95
-,116,32,115,105,122,101,41,59,10,10,10,32,32,32,32,108,111,110,103,32,115,116,114,116,111
-,108,40,99,104,97,114,32,99,111,110,115,116,42,32,95,83,116,114,105,110,103,44,32,99,104
-,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,95,69,110,100,80,116,114,44,32,105
-,110,116,32,95,82,97,100,105,120,41,59,10,32,32,32,32,108,111,110,103,32,108,111,110,103
-,32,115,116,114,116,111,108,108,40,99,104,97,114,32,99,111,110,115,116,42,32,95,83,116,114
-,105,110,103,44,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,95,69,110
-,100,80,116,114,44,32,105,110,116,32,95,82,97,100,105,120,41,59,10,32,32,32,32,100,111
-,117,98,108,101,32,115,116,114,116,111,100,40,99,104,97,114,32,99,111,110,115,116,42,32,95
-,83,116,114,105,110,103,44,32,99,104,97,114,42,32,95,79,117,116,42,32,95,78,117,108,108
-,97,98,108,101,32,95,69,110,100,80,116,114,41,59,10,32,32,32,32,108,111,110,103,32,100
+,119,110,101,114,32,95,79,112,116,32,112,116,114,41,59,10,32,32,32,32,95,85,110,105,110
+,105,116,105,97,108,105,122,101,100,32,118,111,105,100,42,32,95,79,119,110,101,114,32,109,97
+,108,108,111,99,40,115,105,122,101,95,116,32,115,105,122,101,41,59,10,32,32,32,32,118,111
+,105,100,42,32,95,79,119,110,101,114,32,114,101,97,108,108,111,99,40,118,111,105,100,42,32
+,95,79,112,116,32,112,116,114,44,32,115,105,122,101,95,116,32,115,105,122,101,41,59,10,10
+,10,32,32,32,32,108,111,110,103,32,115,116,114,116,111,108,40,99,104,97,114,32,99,111,110
+,115,116,42,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,79,112,116,32
+,95,69,110,100,80,116,114,44,32,105,110,116,32,95,82,97,100,105,120,41,59,10,32,32,32
+,32,108,111,110,103,32,108,111,110,103,32,115,116,114,116,111,108,108,40,99,104,97,114,32,99
+,111,110,115,116,42,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,79,112
+,116,32,95,69,110,100,80,116,114,44,32,105,110,116,32,95,82,97,100,105,120,41,59,10,32
+,32,32,32,100,111,117,98,108,101,32,115,116,114,116,111,100,40,99,104,97,114,32,99,111,110
+,115,116,42,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,32,95,79,117,116,42,32
+,95,79,112,116,32,95,69,110,100,80,116,114,41,59,10,32,32,32,32,108,111,110,103,32,100
 ,111,117,98,108,101,32,115,116,114,116,111,108,100,40,99,104,97,114,32,99,111,110,115,116,42
-,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108
-,101,32,95,69,110,100,80,116,114,41,59,10,32,32,32,32,117,110,115,105,103,110,101,100,32
-,108,111,110,103,32,115,116,114,116,111,117,108,40,99,104,97,114,32,99,111,110,115,116,42,32
-,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108,101
-,32,95,69,110,100,80,116,114,44,32,105,110,116,32,95,82,97,100,105,120,41,59,10,32,32
-,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32,115,116,114,116
-,111,117,108,108,40,99,104,97,114,32,99,111,110,115,116,42,32,95,83,116,114,105,110,103,44
-,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,95,69,110,100,80,116,114
-,44,32,105,110,116,32,95,82,97,100,105,120,41,59,10,32,32,32,32,102,108,111,97,116,32
-,115,116,114,116,111,102,40,99,104,97,114,32,99,111,110,115,116,42,32,95,83,116,114,105,110
-,103,44,32,99,104,97,114,42,42,32,95,78,117,108,108,97,98,108,101,32,95,69,110,100,80
-,116,114,41,59,10,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111
-,105,100,32,97,98,111,114,116,40,118,111,105,100,41,59,10,32,32,32,32,91,91,110,111,114
-,101,116,117,114,110,93,93,32,118,111,105,100,32,101,120,105,116,40,105,110,116,32,115,116,97
-,116,117,115,41,59,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111
-,105,100,32,95,69,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41,59,10,32,32,32
-,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,113,117,105,99,107,95
-,101,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41,59,10,10,32,32,32,32,35,105
-,102,100,101,102,32,95,87,73,78,51,50,10,32,32,32,32,32,32,32,32,99,104,97,114,42
-,32,95,102,117,108,108,112,97,116,104,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108
-,101,32,97,98,115,80,97,116,104,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101
+,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,79,112,116,32,95,69,110
+,100,80,116,114,41,59,10,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103,32
+,115,116,114,116,111,117,108,40,99,104,97,114,32,99,111,110,115,116,42,32,95,83,116,114,105
+,110,103,44,32,99,104,97,114,42,42,32,95,79,112,116,32,95,69,110,100,80,116,114,44,32
+,105,110,116,32,95,82,97,100,105,120,41,59,10,32,32,32,32,117,110,115,105,103,110,101,100
+,32,108,111,110,103,32,108,111,110,103,32,115,116,114,116,111,117,108,108,40,99,104,97,114,32
+,99,111,110,115,116,42,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,79
+,112,116,32,95,69,110,100,80,116,114,44,32,105,110,116,32,95,82,97,100,105,120,41,59,10
+,32,32,32,32,102,108,111,97,116,32,115,116,114,116,111,102,40,99,104,97,114,32,99,111,110
+,115,116,42,32,95,83,116,114,105,110,103,44,32,99,104,97,114,42,42,32,95,79,112,116,32
+,95,69,110,100,80,116,114,41,59,10,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110
+,93,93,32,118,111,105,100,32,97,98,111,114,116,40,118,111,105,100,41,59,10,32,32,32,32
+,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,101,120,105,116,40,105,110
+,116,32,115,116,97,116,117,115,41,59,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110
+,93,93,32,118,111,105,100,32,95,69,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41
+,59,10,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,113
+,117,105,99,107,95,101,120,105,116,40,105,110,116,32,115,116,97,116,117,115,41,59,10,10,32
+,32,32,32,35,105,102,100,101,102,32,95,87,73,78,51,50,10,32,32,32,32,32,32,32,32
+,99,104,97,114,42,32,95,102,117,108,108,112,97,116,104,40,99,104,97,114,42,32,95,79,112
+,116,32,97,98,115,80,97,116,104,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101
 ,108,80,97,116,104,44,32,115,105,122,101,95,116,32,109,97,120,76,101,110,103,116,104,41,59
 ,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42,32,46,46,116,104,101
 ,110,32,108,101,116,115,32,105,110,99,108,117,100,101,32,116,104,101,32,115,121,115,116,101,109
@@ -21449,113 +21440,112 @@ static const char file_string_h[] = {
 ,115,116,114,110,99,109,112,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99
 ,111,110,115,116,32,99,104,97,114,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59
 ,10,32,32,32,32,115,105,122,101,95,116,32,115,116,114,120,102,114,109,40,99,104,97,114,42
-,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99
-,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115
-,105,122,101,95,116,32,110,41,59,10,10,32,32,32,32,47,42,32,115,101,97,114,99,104,32
-,42,47,10,32,32,32,32,118,111,105,100,42,32,109,101,109,99,104,114,40,99,111,110,115,116
-,32,118,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,115,105,122,101,95,116,32,110
-,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,99,104,114,40,99,111,110,115,116
-,32,99,104,97,114,42,32,115,44,32,105,110,116,32,99,41,59,10,32,32,32,32,115,105,122
-,101,95,116,32,115,116,114,99,115,112,110,40,99,111,110,115,116,32,99,104,97,114,42,32,115
-,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32,99
-,104,97,114,42,32,115,116,114,112,98,114,107,40,99,111,110,115,116,32,99,104,97,114,42,32
-,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32
-,99,104,97,114,42,32,115,116,114,114,99,104,114,40,99,111,110,115,116,32,99,104,97,114,42
-,32,115,44,32,105,110,116,32,99,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115,116
-,114,115,112,110,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115
-,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116
-,114,115,116,114,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115
-,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116
-,114,116,111,107,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116
-,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116
-,114,105,99,116,32,115,50,41,59,10,10,32,32,32,32,47,42,32,109,105,115,99,101,108,108
-,97,110,101,111,117,115,32,42,47,10,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110
-,117,108,108,32,109,101,109,115,101,116,40,95,79,117,116,32,118,111,105,100,42,32,115,44,32
-,105,110,116,32,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,35,105,102
-,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95,41,10,32,32,32,32,32
-,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108,108,32,109,101,109,115,101,116,95
-,101,120,112,108,105,99,105,116,40,118,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32
-,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,35,101,110,100,105,102,10,32,32,32
-,32,99,104,97,114,42,32,95,78,111,110,110,117,108,108,32,115,116,114,101,114,114,111,114,40
-,105,110,116,32,101,114,114,110,117,109,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115
-,116,114,108,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,115,41,59,10,32,32,32
-,32,115,105,122,101,95,116,32,115,116,114,110,108,101,110,40,99,111,110,115,116,32,99,104,97
-,114,42,32,115,44,32,115,105,122,101,95,116,32,109,97,120,108,101,110,41,59,10,10,32,32
-,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95,41,32
-,124,124,32,100,101,102,105,110,101,100,40,95,95,65,80,80,76,69,95,95,41,10,32,32,32
-,32,32,32,32,32,47,42,32,80,79,83,73,88,32,42,47,10,32,32,32,32,32,32,32,32
-,99,104,97,114,42,32,115,116,114,116,111,107,95,114,40,99,104,97,114,42,32,95,78,117,108
-,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,99,111,110,115,116,32,99
-,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,101,112,44,32,99,104,97,114,42,42
-,32,114,101,115,116,114,105,99,116,32,108,97,115,116,115,41,59,10,32,32,32,32,32,32,32
-,32,105,110,116,32,115,116,114,99,97,115,101,99,109,112,40,99,111,110,115,116,32,99,104,97
-,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10,32
-,32,32,32,32,32,32,32,105,110,116,32,115,116,114,110,99,97,115,101,99,109,112,40,99,111
-,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42
-,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,35,101,110,100,105
-,102,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50
-,41,10,32,32,32,32,32,32,32,32,116,121,112,101,100,101,102,32,105,110,116,32,101,114,114
-,110,111,95,116,59,10,32,32,32,32,32,32,32,32,116,121,112,101,100,101,102,32,115,105,122
-,101,95,116,32,114,115,105,122,101,95,116,59,10,32,32,32,32,32,32,32,32,101,114,114,110
-,111,95,116,32,109,101,109,99,112,121,95,115,40,118,111,105,100,42,32,114,101,115,116,114,105
-,99,116,32,115,49,44,32,114,115,105,122,101,95,116,32,115,49,109,97,120,44,32,99,111,110
-,115,116,32,118,111,105,100,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,114,115,105
-,122,101,95,116,32,110,41,59,10,32,32,32,32,32,32,32,32,101,114,114,110,111,95,116,32
-,109,101,109,109,111,118,101,95,115,40,118,111,105,100,42,32,115,49,44,32,114,115,105,122,101
-,95,116,32,115,49,109,97,120,44,32,99,111,110,115,116,32,118,111,105,100,42,32,115,50,44
-,32,114,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,32,32,32,32,101,114,114,110
-,111,95,116,32,115,116,114,99,112,121,95,115,40,99,104,97,114,42,32,114,101,115,116,114,105
-,99,116,32,115,49,44,32,114,115,105,122,101,95,116,32,115,49,109,97,120,44,32,99,111,110
-,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10,32,32
-,32,32,32,32,32,32,101,114,114,110,111,95,116,32,115,116,114,99,97,116,95,115,40,99,104
+,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32
+,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116
+,32,110,41,59,10,10,32,32,32,32,47,42,32,115,101,97,114,99,104,32,42,47,10,32,32
+,32,32,118,111,105,100,42,32,109,101,109,99,104,114,40,99,111,110,115,116,32,118,111,105,100
+,42,32,115,44,32,105,110,116,32,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32
+,32,32,99,104,97,114,42,32,115,116,114,99,104,114,40,99,111,110,115,116,32,99,104,97,114
+,42,32,115,44,32,105,110,116,32,99,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115
+,116,114,99,115,112,110,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111
+,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32
+,115,116,114,112,98,114,107,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99
+,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42
+,32,115,116,114,114,99,104,114,40,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32,105
+,110,116,32,99,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115,116,114,115,112,110,40
+,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97
+,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,115,116,114,40
+,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97
+,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,116,111,107,40
+,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99
+,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10
+,10,32,32,32,32,47,42,32,109,105,115,99,101,108,108,97,110,101,111,117,115,32,42,47,10
+,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108,108,32,109,101,109,115,101,116
+,40,95,79,117,116,32,118,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,115,105,122
+,101,95,116,32,110,41,59,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95
+,95,108,105,110,117,120,95,95,41,10,32,32,32,32,32,32,32,32,118,111,105,100,42,32,95
+,78,111,110,110,117,108,108,32,109,101,109,115,101,116,95,101,120,112,108,105,99,105,116,40,118
+,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,115,105,122,101,95,116,32,110,41,59
+,10,32,32,32,32,35,101,110,100,105,102,10,32,32,32,32,99,104,97,114,42,32,95,78,111
+,110,110,117,108,108,32,115,116,114,101,114,114,111,114,40,105,110,116,32,101,114,114,110,117,109
+,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115,116,114,108,101,110,40,99,111,110,115
+,116,32,99,104,97,114,42,32,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115,116
+,114,110,108,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32,115,105,122,101
+,95,116,32,109,97,120,108,101,110,41,59,10,10,32,32,32,32,35,105,102,32,100,101,102,105
+,110,101,100,40,95,95,108,105,110,117,120,95,95,41,32,124,124,32,100,101,102,105,110,101,100
+,40,95,95,65,80,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,47,42,32,80,79
+,83,73,88,32,42,47,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32,115,116,114,116
+,111,107,95,114,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32
+,115,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115
+,101,112,44,32,99,104,97,114,42,42,32,114,101,115,116,114,105,99,116,32,108,97,115,116,115
+,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,116,114,99,97,115,101,99,109,112
+,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104
+,97,114,42,32,115,50,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,116,114,110
+,99,97,115,101,99,109,112,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99
+,111,110,115,116,32,99,104,97,114,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59
+,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,35,105,102,32,100,101,102,105
+,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32,116,121,112,101,100
+,101,102,32,105,110,116,32,101,114,114,110,111,95,116,59,10,32,32,32,32,32,32,32,32,116
+,121,112,101,100,101,102,32,115,105,122,101,95,116,32,114,115,105,122,101,95,116,59,10,32,32
+,32,32,32,32,32,32,101,114,114,110,111,95,116,32,109,101,109,99,112,121,95,115,40,118,111
+,105,100,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,114,115,105,122,101,95,116,32
+,115,49,109,97,120,44,32,99,111,110,115,116,32,118,111,105,100,42,32,114,101,115,116,114,105
+,99,116,32,115,50,44,32,114,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,32,32
+,32,32,101,114,114,110,111,95,116,32,109,101,109,109,111,118,101,95,115,40,118,111,105,100,42
+,32,115,49,44,32,114,115,105,122,101,95,116,32,115,49,109,97,120,44,32,99,111,110,115,116
+,32,118,111,105,100,42,32,115,50,44,32,114,115,105,122,101,95,116,32,110,41,59,10,32,32
+,32,32,32,32,32,32,101,114,114,110,111,95,116,32,115,116,114,99,112,121,95,115,40,99,104
 ,97,114,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,114,115,105,122,101,95,116,32
 ,115,49,109,97,120,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105
 ,99,116,32,115,50,41,59,10,32,32,32,32,32,32,32,32,101,114,114,110,111,95,116,32,115
-,116,114,110,99,112,121,95,115,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115
-,49,44,32,114,115,105,122,101,95,116,32,115,49,109,97,120,44,32,99,111,110,115,116,32,99
-,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,114,115,105,122,101,95,116
-,32,110,41,59,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32,115,116,114,116,111,107
-,95,115,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105
-,99,116,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105
-,99,116,32,115,50,44,32,99,104,97,114,42,42,32,114,101,115,116,114,105,99,116,32,112,116
-,114,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,115,116,114,105,99,109,112,40
-,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97
-,114,42,32,115,50,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,115,116,114,110
+,116,114,99,97,116,95,115,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,49
+,44,32,114,115,105,122,101,95,116,32,115,49,109,97,120,44,32,99,111,110,115,116,32,99,104
+,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10,32,32,32,32,32,32,32
+,32,101,114,114,110,111,95,116,32,115,116,114,110,99,112,121,95,115,40,99,104,97,114,42,32
+,114,101,115,116,114,105,99,116,32,115,49,44,32,114,115,105,122,101,95,116,32,115,49,109,97
+,120,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115
+,50,44,32,114,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,32,32,32,32,99,104
+,97,114,42,32,115,116,114,116,111,107,95,115,40,99,104,97,114,42,32,95,79,112,116,32,114
+,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114
+,101,115,116,114,105,99,116,32,115,50,44,32,99,104,97,114,42,42,32,114,101,115,116,114,105
+,99,116,32,112,116,114,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,115,116,114
 ,105,99,109,112,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115
-,116,32,99,104,97,114,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32
-,32,32,32,32,32,32,105,110,116,32,115,116,114,105,99,109,112,40,99,111,110,115,116,32,99
-,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59
-,10,32,32,32,32,32,32,32,32,105,110,116,32,115,116,114,110,105,99,109,112,40,99,111,110
-,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32
-,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,32,32,32,32,47,42
-,32,116,104,101,32,109,115,118,99,32,115,116,114,105,110,103,46,104,32,97,108,115,111,32,100
-,101,99,108,97,114,101,115,32,116,104,101,32,119,105,100,101,32,115,116,114,105,110,103,32,102
-,117,110,99,116,105,111,110,115,32,40,99,111,114,101,99,114,116,95,119,115,116,114,105,110,103
-,46,104,41,44,10,32,32,32,32,32,32,32,32,32,32,32,116,104,101,32,119,105,110,100,111
-,119,115,32,115,100,107,32,104,101,97,100,101,114,115,32,40,115,116,114,97,108,105,103,110,46
-,104,41,32,99,111,117,110,116,32,111,110,32,116,104,97,116,32,42,47,10,32,32,32,32,32
-,32,32,32,35,105,110,99,108,117,100,101,32,60,119,99,104,97,114,46,104,62,10,32,32,32
-,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10,10,32,32,32,32,99,104,97,114,42
-,32,95,79,119,110,101,114,32,115,116,114,100,117,112,40,99,111,110,115,116,32,99,104,97,114
-,42,32,115,114,99,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108
-,108,32,109,101,109,115,101,116,40,95,79,117,116,32,118,111,105,100,42,32,115,44,32,105,110
-,116,32,99,44,32,95,95,67,65,75,69,95,83,73,90,69,95,84,89,80,69,95,95,32,110
-,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108,108,32,109,101,109
-,99,112,121,40,95,79,117,116,32,118,111,105,100,42,32,114,101,115,116,114,105,99,116,32,115
-,49,44,32,99,111,110,115,116,32,118,111,105,100,42,32,114,101,115,116,114,105,99,116,32,115
-,50,44,32,95,95,67,65,75,69,95,83,73,90,69,95,84,89,80,69,95,95,32,110,41,59
-,10,32,32,32,32,118,111,105,100,42,32,109,101,109,99,104,114,40,99,111,110,115,116,32,118
-,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,95,95,67,65,75,69,95,83,73,90
-,69,95,84,89,80,69,95,95,32,110,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116
-,114,99,104,114,40,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32,105,110,116,32,99
-,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,112,98,114,107,40,99,111,110,115
-,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115
-,50,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,114,99,104,114,40,99,111,110
-,115,116,32,99,104,97,114,42,32,115,44,32,105,110,116,32,99,41,59,10,32,32,32,32,99
-,104,97,114,42,32,115,116,114,115,116,114,40,99,111,110,115,116,32,99,104,97,114,42,32,115
-,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10,10,32,32,32,32
-,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,115,116,114,105,110,103,46,104,62,10
-,35,101,110,100,105,102,10
+,116,32,99,104,97,114,42,32,115,50,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32
+,95,115,116,114,110,105,99,109,112,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44
+,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,44,32,115,105,122,101,95,116,32,110
+,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,116,114,105,99,109,112,40,99,111
+,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42
+,32,115,50,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,115,116,114,110,105,99,109
+,112,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99
+,104,97,114,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,32
+,32,32,32,47,42,32,116,104,101,32,109,115,118,99,32,115,116,114,105,110,103,46,104,32,97
+,108,115,111,32,100,101,99,108,97,114,101,115,32,116,104,101,32,119,105,100,101,32,115,116,114
+,105,110,103,32,102,117,110,99,116,105,111,110,115,32,40,99,111,114,101,99,114,116,95,119,115
+,116,114,105,110,103,46,104,41,44,10,32,32,32,32,32,32,32,32,32,32,32,116,104,101,32
+,119,105,110,100,111,119,115,32,115,100,107,32,104,101,97,100,101,114,115,32,40,115,116,114,97
+,108,105,103,110,46,104,41,32,99,111,117,110,116,32,111,110,32,116,104,97,116,32,42,47,10
+,32,32,32,32,32,32,32,32,35,105,110,99,108,117,100,101,32,60,119,99,104,97,114,46,104
+,62,10,32,32,32,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10,10,32,32,32,32
+,99,104,97,114,42,32,95,79,119,110,101,114,32,115,116,114,100,117,112,40,99,111,110,115,116
+,32,99,104,97,114,42,32,115,114,99,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78
+,111,110,110,117,108,108,32,109,101,109,115,101,116,40,95,79,117,116,32,118,111,105,100,42,32
+,115,44,32,105,110,116,32,99,44,32,95,95,67,65,75,69,95,83,73,90,69,95,84,89,80
+,69,95,95,32,110,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108
+,108,32,109,101,109,99,112,121,40,95,79,117,116,32,118,111,105,100,42,32,114,101,115,116,114
+,105,99,116,32,115,49,44,32,99,111,110,115,116,32,118,111,105,100,42,32,114,101,115,116,114
+,105,99,116,32,115,50,44,32,95,95,67,65,75,69,95,83,73,90,69,95,84,89,80,69,95
+,95,32,110,41,59,10,32,32,32,32,118,111,105,100,42,32,109,101,109,99,104,114,40,99,111
+,110,115,116,32,118,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,95,95,67,65,75
+,69,95,83,73,90,69,95,84,89,80,69,95,95,32,110,41,59,10,32,32,32,32,99,104,97
+,114,42,32,115,116,114,99,104,114,40,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32
+,105,110,116,32,99,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,112,98,114,107
+,40,99,111,110,115,116,32,99,104,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104
+,97,114,42,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,115,116,114,114,99,104
+,114,40,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32,105,110,116,32,99,41,59,10
+,32,32,32,32,99,104,97,114,42,32,115,116,114,115,116,114,40,99,111,110,115,116,32,99,104
+,97,114,42,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,115,50,41,59,10
+,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,115,116,114,105,110
+,103,46,104,62,10,35,101,110,100,105,102,10
 #line 777 "fs.c"
 , 0 };
 static const char file_tgmath_h[] = {
@@ -21646,29 +21636,28 @@ static const char file_threads_h[] = {
 ,109,116,120,41,59,10,10,32,32,32,32,47,42,32,116,104,114,101,97,100,32,102,117,110,99
 ,116,105,111,110,115,32,42,47,10,32,32,32,32,105,110,116,32,116,104,114,100,95,99,114,101
 ,97,116,101,40,116,104,114,100,95,116,42,32,116,104,114,44,32,116,104,114,100,95,115,116,97
-,114,116,95,116,32,102,117,110,99,44,32,118,111,105,100,42,32,95,78,117,108,108,97,98,108
-,101,32,97,114,103,41,59,10,32,32,32,32,116,104,114,100,95,116,32,116,104,114,100,95,99
-,117,114,114,101,110,116,40,118,111,105,100,41,59,10,32,32,32,32,105,110,116,32,116,104,114
-,100,95,100,101,116,97,99,104,40,116,104,114,100,95,116,32,116,104,114,41,59,10,32,32,32
-,32,105,110,116,32,116,104,114,100,95,101,113,117,97,108,40,116,104,114,100,95,116,32,116,104
-,114,48,44,32,116,104,114,100,95,116,32,116,104,114,49,41,59,10,32,32,32,32,91,91,110
-,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,116,104,114,100,95,101,120,105,116,40
-,105,110,116,32,114,101,115,41,59,10,32,32,32,32,105,110,116,32,116,104,114,100,95,106,111
-,105,110,40,116,104,114,100,95,116,32,116,104,114,44,32,105,110,116,42,32,95,78,117,108,108
-,97,98,108,101,32,114,101,115,41,59,10,32,32,32,32,105,110,116,32,116,104,114,100,95,115
-,108,101,101,112,40,99,111,110,115,116,32,115,116,114,117,99,116,32,116,105,109,101,115,112,101
-,99,42,32,100,117,114,97,116,105,111,110,44,32,115,116,114,117,99,116,32,116,105,109,101,115
-,112,101,99,42,32,95,78,117,108,108,97,98,108,101,32,114,101,109,97,105,110,105,110,103,41
-,59,10,32,32,32,32,118,111,105,100,32,116,104,114,100,95,121,105,101,108,100,40,118,111,105
-,100,41,59,10,10,32,32,32,32,47,42,32,116,104,114,101,97,100,45,115,112,101,99,105,102
-,105,99,32,115,116,111,114,97,103,101,32,102,117,110,99,116,105,111,110,115,32,42,47,10,32
-,32,32,32,105,110,116,32,116,115,115,95,99,114,101,97,116,101,40,116,115,115,95,116,42,32
-,107,101,121,44,32,116,115,115,95,100,116,111,114,95,116,32,95,78,117,108,108,97,98,108,101
-,32,100,116,111,114,41,59,10,32,32,32,32,118,111,105,100,32,116,115,115,95,100,101,108,101
-,116,101,40,116,115,115,95,116,32,107,101,121,41,59,10,32,32,32,32,118,111,105,100,42,32
-,116,115,115,95,103,101,116,40,116,115,115,95,116,32,107,101,121,41,59,10,32,32,32,32,105
-,110,116,32,116,115,115,95,115,101,116,40,116,115,115,95,116,32,107,101,121,44,32,118,111,105
-,100,42,32,95,78,117,108,108,97,98,108,101,32,118,97,108,41,59,10,10,35,101,108,115,101
+,114,116,95,116,32,102,117,110,99,44,32,118,111,105,100,42,32,95,79,112,116,32,97,114,103
+,41,59,10,32,32,32,32,116,104,114,100,95,116,32,116,104,114,100,95,99,117,114,114,101,110
+,116,40,118,111,105,100,41,59,10,32,32,32,32,105,110,116,32,116,104,114,100,95,100,101,116
+,97,99,104,40,116,104,114,100,95,116,32,116,104,114,41,59,10,32,32,32,32,105,110,116,32
+,116,104,114,100,95,101,113,117,97,108,40,116,104,114,100,95,116,32,116,104,114,48,44,32,116
+,104,114,100,95,116,32,116,104,114,49,41,59,10,32,32,32,32,91,91,110,111,114,101,116,117
+,114,110,93,93,32,118,111,105,100,32,116,104,114,100,95,101,120,105,116,40,105,110,116,32,114
+,101,115,41,59,10,32,32,32,32,105,110,116,32,116,104,114,100,95,106,111,105,110,40,116,104
+,114,100,95,116,32,116,104,114,44,32,105,110,116,42,32,95,79,112,116,32,114,101,115,41,59
+,10,32,32,32,32,105,110,116,32,116,104,114,100,95,115,108,101,101,112,40,99,111,110,115,116
+,32,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42,32,100,117,114,97,116,105,111
+,110,44,32,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42,32,95,79,112,116,32
+,114,101,109,97,105,110,105,110,103,41,59,10,32,32,32,32,118,111,105,100,32,116,104,114,100
+,95,121,105,101,108,100,40,118,111,105,100,41,59,10,10,32,32,32,32,47,42,32,116,104,114
+,101,97,100,45,115,112,101,99,105,102,105,99,32,115,116,111,114,97,103,101,32,102,117,110,99
+,116,105,111,110,115,32,42,47,10,32,32,32,32,105,110,116,32,116,115,115,95,99,114,101,97
+,116,101,40,116,115,115,95,116,42,32,107,101,121,44,32,116,115,115,95,100,116,111,114,95,116
+,32,95,79,112,116,32,100,116,111,114,41,59,10,32,32,32,32,118,111,105,100,32,116,115,115
+,95,100,101,108,101,116,101,40,116,115,115,95,116,32,107,101,121,41,59,10,32,32,32,32,118
+,111,105,100,42,32,116,115,115,95,103,101,116,40,116,115,115,95,116,32,107,101,121,41,59,10
+,32,32,32,32,105,110,116,32,116,115,115,95,115,101,116,40,116,115,115,95,116,32,107,101,121
+,44,32,118,111,105,100,42,32,95,79,112,116,32,118,97,108,41,59,10,10,35,101,108,115,101
 ,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,116,104,114,101,97
 ,100,115,46,104,62,10,35,101,110,100,105,102,10
 #line 783 "fs.c"
@@ -21748,99 +21737,98 @@ static const char file_time_h[] = {
 ,105,109,101,112,116,114,41,59,10,32,32,32,32,32,32,32,32,116,105,109,101,95,116,32,95
 ,109,107,103,109,116,105,109,101,54,52,40,115,116,114,117,99,116,32,116,109,42,32,116,105,109
 ,101,112,116,114,41,59,10,32,32,32,32,32,32,32,32,116,105,109,101,95,116,32,95,116,105
-,109,101,54,52,40,116,105,109,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,116,105
-,109,101,114,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,116,105,109,101,115,112
-,101,99,54,52,95,103,101,116,40,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42
-,32,116,115,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,32,32,32,32,99
-,104,97,114,42,32,95,99,116,105,109,101,54,52,40,99,111,110,115,116,32,116,105,109,101,95
-,116,42,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,115,116,114,117,99,116
-,32,116,109,42,32,95,103,109,116,105,109,101,54,52,40,99,111,110,115,116,32,116,105,109,101
-,95,116,42,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,115,116,114,117,99
-,116,32,116,109,42,32,95,108,111,99,97,108,116,105,109,101,54,52,40,99,111,110,115,116,32
-,116,105,109,101,95,116,42,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,99
-,104,97,114,42,32,97,115,99,116,105,109,101,40,99,111,110,115,116,32,115,116,114,117,99,116
-,32,116,109,42,32,116,105,109,101,112,116,114,41,59,10,32,32,32,32,32,32,32,32,115,105
-,122,101,95,116,32,115,116,114,102,116,105,109,101,40,99,104,97,114,42,32,114,101,115,116,114
-,105,99,116,32,115,44,32,115,105,122,101,95,116,32,109,97,120,115,105,122,101,44,32,99,111
-,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116
-,44,32,99,111,110,115,116,32,115,116,114,117,99,116,32,116,109,42,32,114,101,115,116,114,105
-,99,116,32,116,105,109,101,112,116,114,41,59,10,10,32,32,32,32,32,32,32,32,35,100,101
-,102,105,110,101,32,100,105,102,102,116,105,109,101,32,32,32,32,32,95,100,105,102,102,116,105
-,109,101,54,52,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,109,107,116,105
-,109,101,32,32,32,32,32,32,32,95,109,107,116,105,109,101,54,52,10,32,32,32,32,32,32
-,32,32,35,100,101,102,105,110,101,32,116,105,109,101,103,109,32,32,32,32,32,32,32,95,109
-,107,103,109,116,105,109,101,54,52,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101
-,32,116,105,109,101,32,32,32,32,32,32,32,32,32,95,116,105,109,101,54,52,10,32,32,32
-,32,32,32,32,32,35,100,101,102,105,110,101,32,116,105,109,101,115,112,101,99,95,103,101,116
-,32,95,116,105,109,101,115,112,101,99,54,52,95,103,101,116,10,32,32,32,32,32,32,32,32
-,35,100,101,102,105,110,101,32,99,116,105,109,101,32,32,32,32,32,32,32,32,95,99,116,105
-,109,101,54,52,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,103,109,116,105
-,109,101,32,32,32,32,32,32,32,95,103,109,116,105,109,101,54,52,10,32,32,32,32,32,32
-,32,32,35,100,101,102,105,110,101,32,108,111,99,97,108,116,105,109,101,32,32,32,32,95,108
-,111,99,97,108,116,105,109,101,54,52,10,10,32,32,32,32,35,101,108,115,101,10,10,32,32
-,32,32,32,32,32,32,47,42,32,116,105,109,101,32,109,97,110,105,112,117,108,97,116,105,111
-,110,32,42,47,10,32,32,32,32,32,32,32,32,99,108,111,99,107,95,116,32,99,108,111,99
-,107,40,118,111,105,100,41,59,10,32,32,32,32,32,32,32,32,100,111,117,98,108,101,32,100
-,105,102,102,116,105,109,101,40,116,105,109,101,95,116,32,116,105,109,101,49,44,32,116,105,109
-,101,95,116,32,116,105,109,101,48,41,59,10,32,32,32,32,32,32,32,32,116,105,109,101,95
-,116,32,109,107,116,105,109,101,40,115,116,114,117,99,116,32,116,109,42,32,116,105,109,101,112
-,116,114,41,59,10,32,32,32,32,32,32,32,32,116,105,109,101,95,116,32,116,105,109,101,103
-,109,40,115,116,114,117,99,116,32,116,109,42,32,116,105,109,101,112,116,114,41,59,10,32,32
-,32,32,32,32,32,32,116,105,109,101,95,116,32,116,105,109,101,40,116,105,109,101,95,116,42
-,32,95,78,117,108,108,97,98,108,101,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32
-,32,32,105,110,116,32,116,105,109,101,115,112,101,99,95,103,101,116,40,115,116,114,117,99,116
-,32,116,105,109,101,115,112,101,99,42,32,116,115,44,32,105,110,116,32,98,97,115,101,41,59
-,10,32,32,32,32,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105
-,110,117,120,95,95,41,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,116,105
-,109,101,115,112,101,99,95,103,101,116,114,101,115,40,115,116,114,117,99,116,32,116,105,109,101
-,115,112,101,99,42,32,116,115,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32
-,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,32,32,32,32,47,42,32,116,105
-,109,101,32,99,111,110,118,101,114,115,105,111,110,32,42,47,10,32,32,32,32,32,32,32,32
-,99,104,97,114,42,32,97,115,99,116,105,109,101,40,99,111,110,115,116,32,115,116,114,117,99
-,116,32,116,109,42,32,116,105,109,101,112,116,114,41,59,10,32,32,32,32,32,32,32,32,99
-,104,97,114,42,32,99,116,105,109,101,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32
-,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,115,116,114,117,99,116,32,116,109
-,42,32,103,109,116,105,109,101,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105
+,109,101,54,52,40,116,105,109,101,95,116,42,32,95,79,112,116,32,116,105,109,101,114,41,59
+,10,32,32,32,32,32,32,32,32,105,110,116,32,95,116,105,109,101,115,112,101,99,54,52,95
+,103,101,116,40,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42,32,116,115,44,32
+,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32
+,95,99,116,105,109,101,54,52,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105
 ,109,101,114,41,59,10,32,32,32,32,32,32,32,32,115,116,114,117,99,116,32,116,109,42,32
-,108,111,99,97,108,116,105,109,101,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116
-,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,115,105,122,101,95,116,32,115,116,114
-,102,116,105,109,101,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,44,32,115
-,105,122,101,95,116,32,109,97,120,115,105,122,101,44,32,99,111,110,115,116,32,99,104,97,114
-,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,99,111,110,115,116,32
-,115,116,114,117,99,116,32,116,109,42,32,114,101,115,116,114,105,99,116,32,116,105,109,101,112
-,116,114,41,59,10,10,32,32,32,32,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100
-,40,95,95,108,105,110,117,120,95,95,41,32,124,124,32,100,101,102,105,110,101,100,40,95,95
-,65,80,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,32,32,32,32,47,42,32,80
-,79,83,73,88,32,42,47,10,32,32,32,32,32,32,32,32,32,32,32,32,115,116,114,117,99
-,116,32,116,109,42,32,103,109,116,105,109,101,95,114,40,99,111,110,115,116,32,116,105,109,101
-,95,116,42,32,116,105,109,101,114,44,32,115,116,114,117,99,116,32,116,109,42,32,98,117,102
-,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,115,116,114,117,99,116,32,116,109,42
-,32,108,111,99,97,108,116,105,109,101,95,114,40,99,111,110,115,116,32,116,105,109,101,95,116
-,42,32,116,105,109,101,114,44,32,115,116,114,117,99,116,32,116,109,42,32,98,117,102,41,59
-,10,32,32,32,32,32,32,32,32,32,32,32,32,99,104,97,114,42,32,97,115,99,116,105,109
-,101,95,114,40,99,111,110,115,116,32,115,116,114,117,99,116,32,116,109,42,32,114,101,115,116
-,114,105,99,116,32,116,109,44,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,98
-,117,102,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,99,104,97,114,42,32,99,116
-,105,109,101,95,114,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,99,108,111,99,107
-,44,32,99,104,97,114,42,32,98,117,102,41,59,10,32,32,32,32,32,32,32,32,32,32,32
-,32,105,110,116,32,110,97,110,111,115,108,101,101,112,40,99,111,110,115,116,32,115,116,114,117
-,99,116,32,116,105,109,101,115,112,101,99,42,32,114,101,113,44,32,115,116,114,117,99,116,32
-,116,105,109,101,115,112,101,99,42,32,95,78,117,108,108,97,98,108,101,32,114,101,109,41,59
-,10,32,32,32,32,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,35,101,110,100
-,105,102,10,10,35,101,108,115,101,10,10,32,32,32,32,47,42,32,116,105,109,101,40,41,32
-,109,117,115,116,32,98,101,32,100,101,99,108,97,114,101,100,32,98,101,102,111,114,101,32,116
-,104,101,32,115,121,115,116,101,109,32,104,101,97,100,101,114,59,32,116,104,101,32,102,105,114
-,115,116,32,100,101,99,108,97,114,97,116,105,111,110,32,119,105,110,115,32,42,47,10,32,32
-,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,95,65,80,80,76,69,95,95,41,10
-,32,32,32,32,32,32,32,32,35,105,110,99,108,117,100,101,32,60,115,121,115,47,95,116,121
-,112,101,115,46,104,62,10,32,32,32,32,32,32,32,32,35,105,110,99,108,117,100,101,32,60
-,115,121,115,47,95,116,121,112,101,115,47,95,116,105,109,101,95,116,46,104,62,10,32,32,32
-,32,32,32,32,32,116,105,109,101,95,116,32,116,105,109,101,40,116,105,109,101,95,116,42,32
-,95,78,117,108,108,97,98,108,101,32,116,105,109,101,114,41,59,10,32,32,32,32,35,101,108
+,95,103,109,116,105,109,101,54,52,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116
+,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,115,116,114,117,99,116,32,116,109,42
+,32,95,108,111,99,97,108,116,105,109,101,54,52,40,99,111,110,115,116,32,116,105,109,101,95
+,116,42,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32
+,97,115,99,116,105,109,101,40,99,111,110,115,116,32,115,116,114,117,99,116,32,116,109,42,32
+,116,105,109,101,112,116,114,41,59,10,32,32,32,32,32,32,32,32,115,105,122,101,95,116,32
+,115,116,114,102,116,105,109,101,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115
+,44,32,115,105,122,101,95,116,32,109,97,120,115,105,122,101,44,32,99,111,110,115,116,32,99
+,104,97,114,42,32,114,101,115,116,114,105,99,116,32,102,111,114,109,97,116,44,32,99,111,110
+,115,116,32,115,116,114,117,99,116,32,116,109,42,32,114,101,115,116,114,105,99,116,32,116,105
+,109,101,112,116,114,41,59,10,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32
+,100,105,102,102,116,105,109,101,32,32,32,32,32,95,100,105,102,102,116,105,109,101,54,52,10
+,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,109,107,116,105,109,101,32,32,32
+,32,32,32,32,95,109,107,116,105,109,101,54,52,10,32,32,32,32,32,32,32,32,35,100,101
+,102,105,110,101,32,116,105,109,101,103,109,32,32,32,32,32,32,32,95,109,107,103,109,116,105
+,109,101,54,52,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,116,105,109,101
+,32,32,32,32,32,32,32,32,32,95,116,105,109,101,54,52,10,32,32,32,32,32,32,32,32
+,35,100,101,102,105,110,101,32,116,105,109,101,115,112,101,99,95,103,101,116,32,95,116,105,109
+,101,115,112,101,99,54,52,95,103,101,116,10,32,32,32,32,32,32,32,32,35,100,101,102,105
+,110,101,32,99,116,105,109,101,32,32,32,32,32,32,32,32,95,99,116,105,109,101,54,52,10
+,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,103,109,116,105,109,101,32,32,32
+,32,32,32,32,95,103,109,116,105,109,101,54,52,10,32,32,32,32,32,32,32,32,35,100,101
+,102,105,110,101,32,108,111,99,97,108,116,105,109,101,32,32,32,32,95,108,111,99,97,108,116
+,105,109,101,54,52,10,10,32,32,32,32,35,101,108,115,101,10,10,32,32,32,32,32,32,32
+,32,47,42,32,116,105,109,101,32,109,97,110,105,112,117,108,97,116,105,111,110,32,42,47,10
+,32,32,32,32,32,32,32,32,99,108,111,99,107,95,116,32,99,108,111,99,107,40,118,111,105
+,100,41,59,10,32,32,32,32,32,32,32,32,100,111,117,98,108,101,32,100,105,102,102,116,105
+,109,101,40,116,105,109,101,95,116,32,116,105,109,101,49,44,32,116,105,109,101,95,116,32,116
+,105,109,101,48,41,59,10,32,32,32,32,32,32,32,32,116,105,109,101,95,116,32,109,107,116
+,105,109,101,40,115,116,114,117,99,116,32,116,109,42,32,116,105,109,101,112,116,114,41,59,10
+,32,32,32,32,32,32,32,32,116,105,109,101,95,116,32,116,105,109,101,103,109,40,115,116,114
+,117,99,116,32,116,109,42,32,116,105,109,101,112,116,114,41,59,10,32,32,32,32,32,32,32
+,32,116,105,109,101,95,116,32,116,105,109,101,40,116,105,109,101,95,116,42,32,95,79,112,116
+,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,116,105,109,101
+,115,112,101,99,95,103,101,116,40,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42
+,32,116,115,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,32,32,32,32,35
 ,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95,41,10,32,32,32
-,32,32,32,32,32,35,105,110,99,108,117,100,101,32,60,98,105,116,115,47,116,121,112,101,115
-,47,116,105,109,101,95,116,46,104,62,10,32,32,32,32,32,32,32,32,116,105,109,101,95,116
-,32,116,105,109,101,40,116,105,109,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,116
+,32,32,32,32,32,32,32,32,32,105,110,116,32,116,105,109,101,115,112,101,99,95,103,101,116
+,114,101,115,40,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42,32,116,115,44,32
+,105,110,116,32,98,97,115,101,41,59,10,32,32,32,32,32,32,32,32,35,101,110,100,105,102
+,10,10,32,32,32,32,32,32,32,32,47,42,32,116,105,109,101,32,99,111,110,118,101,114,115
+,105,111,110,32,42,47,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32,97,115,99,116
+,105,109,101,40,99,111,110,115,116,32,115,116,114,117,99,116,32,116,109,42,32,116,105,109,101
+,112,116,114,41,59,10,32,32,32,32,32,32,32,32,99,104,97,114,42,32,99,116,105,109,101
+,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105,109,101,114,41,59,10,32,32
+,32,32,32,32,32,32,115,116,114,117,99,116,32,116,109,42,32,103,109,116,105,109,101,40,99
+,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105,109,101,114,41,59,10,32,32,32,32
+,32,32,32,32,115,116,114,117,99,116,32,116,109,42,32,108,111,99,97,108,116,105,109,101,40
+,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105,109,101,114,41,59,10,32,32,32
+,32,32,32,32,32,115,105,122,101,95,116,32,115,116,114,102,116,105,109,101,40,99,104,97,114
+,42,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,109,97,120,115
+,105,122,101,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116
+,32,102,111,114,109,97,116,44,32,99,111,110,115,116,32,115,116,114,117,99,116,32,116,109,42
+,32,114,101,115,116,114,105,99,116,32,116,105,109,101,112,116,114,41,59,10,10,32,32,32,32
+,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95
+,41,32,124,124,32,100,101,102,105,110,101,100,40,95,95,65,80,80,76,69,95,95,41,10,32
+,32,32,32,32,32,32,32,32,32,32,32,47,42,32,80,79,83,73,88,32,42,47,10,32,32
+,32,32,32,32,32,32,32,32,32,32,115,116,114,117,99,116,32,116,109,42,32,103,109,116,105
+,109,101,95,114,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105,109,101,114,44
+,32,115,116,114,117,99,116,32,116,109,42,32,98,117,102,41,59,10,32,32,32,32,32,32,32
+,32,32,32,32,32,115,116,114,117,99,116,32,116,109,42,32,108,111,99,97,108,116,105,109,101
+,95,114,40,99,111,110,115,116,32,116,105,109,101,95,116,42,32,116,105,109,101,114,44,32,115
+,116,114,117,99,116,32,116,109,42,32,98,117,102,41,59,10,32,32,32,32,32,32,32,32,32
+,32,32,32,99,104,97,114,42,32,97,115,99,116,105,109,101,95,114,40,99,111,110,115,116,32
+,115,116,114,117,99,116,32,116,109,42,32,114,101,115,116,114,105,99,116,32,116,109,44,32,99
+,104,97,114,42,32,114,101,115,116,114,105,99,116,32,98,117,102,41,59,10,32,32,32,32,32
+,32,32,32,32,32,32,32,99,104,97,114,42,32,99,116,105,109,101,95,114,40,99,111,110,115
+,116,32,116,105,109,101,95,116,42,32,99,108,111,99,107,44,32,99,104,97,114,42,32,98,117
+,102,41,59,10,32,32,32,32,32,32,32,32,32,32,32,32,105,110,116,32,110,97,110,111,115
+,108,101,101,112,40,99,111,110,115,116,32,115,116,114,117,99,116,32,116,105,109,101,115,112,101
+,99,42,32,114,101,113,44,32,115,116,114,117,99,116,32,116,105,109,101,115,112,101,99,42,32
+,95,79,112,116,32,114,101,109,41,59,10,32,32,32,32,32,32,32,32,35,101,110,100,105,102
+,10,10,32,32,32,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10,10,32,32,32,32
+,47,42,32,116,105,109,101,40,41,32,109,117,115,116,32,98,101,32,100,101,99,108,97,114,101
+,100,32,98,101,102,111,114,101,32,116,104,101,32,115,121,115,116,101,109,32,104,101,97,100,101
+,114,59,32,116,104,101,32,102,105,114,115,116,32,100,101,99,108,97,114,97,116,105,111,110,32
+,119,105,110,115,32,42,47,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95
+,95,65,80,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,35,105,110,99,108,117,100
+,101,32,60,115,121,115,47,95,116,121,112,101,115,46,104,62,10,32,32,32,32,32,32,32,32
+,35,105,110,99,108,117,100,101,32,60,115,121,115,47,95,116,121,112,101,115,47,95,116,105,109
+,101,95,116,46,104,62,10,32,32,32,32,32,32,32,32,116,105,109,101,95,116,32,116,105,109
+,101,40,116,105,109,101,95,116,42,32,95,79,112,116,32,116,105,109,101,114,41,59,10,32,32
+,32,32,35,101,108,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95
+,41,10,32,32,32,32,32,32,32,32,35,105,110,99,108,117,100,101,32,60,98,105,116,115,47
+,116,121,112,101,115,47,116,105,109,101,95,116,46,104,62,10,32,32,32,32,32,32,32,32,116
+,105,109,101,95,116,32,116,105,109,101,40,116,105,109,101,95,116,42,32,95,79,112,116,32,116
 ,105,109,101,114,41,59,10,32,32,32,32,35,101,108,105,102,32,100,101,102,105,110,101,100,40
 ,95,77,83,67,95,86,69,82,41,10,32,32,32,32,32,32,32,32,47,42,32,116,104,101,32
 ,85,67,82,84,39,115,32,116,105,109,101,40,41,32,105,115,32,97,110,32,105,110,108,105,110
@@ -21857,13 +21845,13 @@ static const char file_time_h[] = {
 ,95,78,79,78,83,84,65,78,68,65,82,68,95,83,84,65,84,73,67,10,32,32,32,32,32
 ,32,32,32,32,32,32,32,95,67,82,84,95,78,79,78,83,84,65,78,68,65,82,68,95,83
 ,84,65,84,73,67,32,116,105,109,101,95,116,32,95,95,67,82,84,68,69,67,76,32,116,105
-,109,101,40,116,105,109,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,116,105,109,101
-,114,41,59,10,32,32,32,32,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32
-,32,32,32,32,32,115,116,97,116,105,99,32,116,105,109,101,95,116,32,95,95,67,82,84,68
-,69,67,76,32,116,105,109,101,40,116,105,109,101,95,116,42,32,95,78,117,108,108,97,98,108
-,101,32,116,105,109,101,114,41,59,10,32,32,32,32,32,32,32,32,35,101,110,100,105,102,10
-,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,35,105,110,99,108,117,100,101,95
-,110,101,120,116,32,60,116,105,109,101,46,104,62,10,35,101,110,100,105,102,10
+,109,101,40,116,105,109,101,95,116,42,32,95,79,112,116,32,116,105,109,101,114,41,59,10,32
+,32,32,32,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32,32,32,32,32,32
+,115,116,97,116,105,99,32,116,105,109,101,95,116,32,95,95,67,82,84,68,69,67,76,32,116
+,105,109,101,40,116,105,109,101,95,116,42,32,95,79,112,116,32,116,105,109,101,114,41,59,10
+,32,32,32,32,32,32,32,32,35,101,110,100,105,102,10,32,32,32,32,35,101,110,100,105,102
+,10,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,116,105,109,101
+,46,104,62,10,35,101,110,100,105,102,10
 #line 786 "fs.c"
 , 0 };
 static const char file_uchar_h[] = {
@@ -21887,34 +21875,31 @@ static const char file_uchar_h[] = {
 ,32,32,116,121,112,101,100,101,102,32,117,110,115,105,103,110,101,100,32,105,110,116,32,32,32
 ,99,104,97,114,51,50,95,116,59,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101
 ,100,40,95,95,108,105,110,117,120,95,95,41,10,32,32,32,32,32,32,32,32,115,105,122,101
-,95,116,32,109,98,114,116,111,99,56,40,99,104,97,114,56,95,116,42,32,95,78,117,108,108
-,97,98,108,101,32,114,101,115,116,114,105,99,116,32,112,99,56,44,32,99,111,110,115,116,32
-,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32
-,115,44,32,115,105,122,101,95,116,32,110,44,32,109,98,115,116,97,116,101,95,116,42,32,95
-,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32
-,32,32,32,32,32,32,115,105,122,101,95,116,32,99,56,114,116,111,109,98,40,99,104,97,114
-,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,99
-,104,97,114,56,95,116,32,99,56,44,32,109,98,115,116,97,116,101,95,116,42,32,95,78,117
-,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32
+,95,116,32,109,98,114,116,111,99,56,40,99,104,97,114,56,95,116,42,32,95,79,112,116,32
+,114,101,115,116,114,105,99,116,32,112,99,56,44,32,99,111,110,115,116,32,99,104,97,114,42
+,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32
+,110,44,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105
+,99,116,32,112,115,41,59,10,32,32,32,32,32,32,32,32,115,105,122,101,95,116,32,99,56
+,114,116,111,109,98,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116
+,32,115,44,32,99,104,97,114,56,95,116,32,99,56,44,32,109,98,115,116,97,116,101,95,116
+,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32
 ,35,101,110,100,105,102,10,32,32,32,32,115,105,122,101,95,116,32,109,98,114,116,111,99,49
-,54,40,99,104,97,114,49,54,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115
-,116,114,105,99,116,32,112,99,49,54,44,32,99,111,110,115,116,32,99,104,97,114,42,32,95
-,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101
-,95,116,32,110,44,32,109,98,115,116,97,116,101,95,116,42,32,95,78,117,108,108,97,98,108
-,101,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95
-,116,32,99,49,54,114,116,111,109,98,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108
-,101,32,114,101,115,116,114,105,99,116,32,115,44,32,99,104,97,114,49,54,95,116,32,99,49
-,54,44,32,109,98,115,116,97,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114
+,54,40,99,104,97,114,49,54,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116
+,32,112,99,49,54,44,32,99,111,110,115,116,32,99,104,97,114,42,32,95,79,112,116,32,114
+,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32,109,98,115,116
+,97,116,101,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,112,115,41,59
+,10,32,32,32,32,115,105,122,101,95,116,32,99,49,54,114,116,111,109,98,40,99,104,97,114
+,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,99,104,97,114,49,54
+,95,116,32,99,49,54,44,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116,32,114
 ,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,109
-,98,114,116,111,99,51,50,40,99,104,97,114,51,50,95,116,42,32,95,78,117,108,108,97,98
-,108,101,32,114,101,115,116,114,105,99,116,32,112,99,51,50,44,32,99,111,110,115,116,32,99
-,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115
-,44,32,115,105,122,101,95,116,32,110,44,32,109,98,115,116,97,116,101,95,116,42,32,95,78
-,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32
-,32,115,105,122,101,95,116,32,99,51,50,114,116,111,109,98,40,99,104,97,114,42,32,95,78
-,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,99,104,97,114,51
-,50,95,116,32,99,51,50,44,32,109,98,115,116,97,116,101,95,116,42,32,95,78,117,108,108
-,97,98,108,101,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,10,35,101,108,115,101
+,98,114,116,111,99,51,50,40,99,104,97,114,51,50,95,116,42,32,95,79,112,116,32,114,101
+,115,116,114,105,99,116,32,112,99,51,50,44,32,99,111,110,115,116,32,99,104,97,114,42,32
+,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110
+,44,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99
+,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,99,51,50,114,116,111,109
+,98,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32
+,99,104,97,114,51,50,95,116,32,99,51,50,44,32,109,98,115,116,97,116,101,95,116,42,32
+,95,79,112,116,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,10,35,101,108,115,101
 ,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,117,99,104,97,114
 ,46,104,62,10,35,101,110,100,105,102,10
 #line 789 "fs.c"
@@ -21970,26 +21955,25 @@ static const char file_wchar_h[] = {
 ,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,102,119,112,114,105,110,116,102,40,117
 ,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115
 ,44,32,70,73,76,69,42,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,119,99,104
-,97,114,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,78,117,108,108
-,97,98,108,101,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41
-,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,95,115,116,100,105,111,95,99,111,109
-,109,111,110,95,118,115,119,112,114,105,110,116,102,40,117,110,115,105,103,110,101,100,32,108,111
-,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,119,99,104,97,114,95,116,42
-,32,95,78,117,108,108,97,98,108,101,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99
-,111,110,115,116,32,119,99,104,97,114,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105
-,100,42,32,95,78,117,108,108,97,98,108,101,32,108,111,99,97,108,101,44,32,118,97,95,108
-,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,95,115
-,116,100,105,111,95,99,111,109,109,111,110,95,118,102,119,115,99,97,110,102,40,117,110,115,105
-,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,70
-,73,76,69,42,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,119,99,104,97,114,95
-,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,78,117,108,108,97,98,108
-,101,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32
-,32,32,32,32,32,32,32,105,110,116,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110
-,95,118,115,119,115,99,97,110,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108
-,111,110,103,32,111,112,116,105,111,110,115,44,32,99,111,110,115,116,32,119,99,104,97,114,95
-,116,42,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,119,99,104
-,97,114,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,78,117,108,108
-,97,98,108,101,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41
+,97,114,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,79,112,116,32
+,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32
+,32,32,32,32,32,105,110,116,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118
+,115,119,112,114,105,110,116,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111
+,110,103,32,111,112,116,105,111,110,115,44,32,119,99,104,97,114,95,116,42,32,95,79,112,116
+,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115,116,32,119,99,104,97,114
+,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32,95,79,112,116,32,108,111
+,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41,59,10,32,32,32,32,32
+,32,32,32,105,110,116,32,95,95,115,116,100,105,111,95,99,111,109,109,111,110,95,118,102,119
+,115,99,97,110,102,40,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110,103,32
+,111,112,116,105,111,110,115,44,32,70,73,76,69,42,32,115,116,114,101,97,109,44,32,99,111
+,110,115,116,32,119,99,104,97,114,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100
+,42,32,95,79,112,116,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114
+,103,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,95,115,116,100,105,111,95,99
+,111,109,109,111,110,95,118,115,119,115,99,97,110,102,40,117,110,115,105,103,110,101,100,32,108
+,111,110,103,32,108,111,110,103,32,111,112,116,105,111,110,115,44,32,99,111,110,115,116,32,119
+,99,104,97,114,95,116,42,32,115,44,32,115,105,122,101,95,116,32,110,44,32,99,111,110,115
+,116,32,119,99,104,97,114,95,116,42,32,102,111,114,109,97,116,44,32,118,111,105,100,42,32
+,95,79,112,116,32,108,111,99,97,108,101,44,32,118,97,95,108,105,115,116,32,97,114,103,41
 ,59,10,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32
 ,105,110,116,32,118,102,119,112,114,105,110,116,102,40,70,73,76,69,42,32,114,101,115,116,114
 ,105,99,116,32,115,116,114,101,97,109,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116
@@ -22173,189 +22157,185 @@ static const char file_wchar_h[] = {
 ,47,42,32,103,101,110,101,114,97,108,32,119,105,100,101,32,115,116,114,105,110,103,32,117,116
 ,105,108,105,116,105,101,115,32,42,47,10,32,32,32,32,100,111,117,98,108,101,32,119,99,115
 ,116,111,100,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105
-,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,78,117,108,108,97
-,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,41,59,10,32,32,32
-,32,102,108,111,97,116,32,119,99,115,116,111,102,40,99,111,110,115,116,32,119,99,104,97,114
-,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95
-,116,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110
-,100,112,116,114,41,59,10,32,32,32,32,108,111,110,103,32,100,111,117,98,108,101,32,119,99
-,115,116,111,108,100,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116
-,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,78,117,108
-,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,41,59,10,32
-,32,32,32,108,111,110,103,32,105,110,116,32,119,99,115,116,111,108,40,99,111,110,115,116,32
-,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119
-,99,104,97,114,95,116,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105
-,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,32,32,32
-,32,108,111,110,103,32,108,111,110,103,32,105,110,116,32,119,99,115,116,111,108,108,40,99,111
-,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116
-,114,44,32,119,99,104,97,114,95,116,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101
+,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116,32,114
+,101,115,116,114,105,99,116,32,101,110,100,112,116,114,41,59,10,32,32,32,32,102,108,111,97
+,116,32,119,99,115,116,111,102,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114
+,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95
+,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,41,59,10,32,32,32
+,32,108,111,110,103,32,100,111,117,98,108,101,32,119,99,115,116,111,108,100,40,99,111,110,115
+,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44
+,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32
+,101,110,100,112,116,114,41,59,10,32,32,32,32,108,111,110,103,32,105,110,116,32,119,99,115
+,116,111,108,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105
+,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116,32,114
+,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41
+,59,10,32,32,32,32,108,111,110,103,32,108,111,110,103,32,105,110,116,32,119,99,115,116,111
+,108,108,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99
+,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116,32,114,101
 ,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59
 ,10,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103,32,105,110,116,32,119,99
 ,115,116,111,117,108,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116
-,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,78,117,108
-,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110
-,116,32,98,97,115,101,41,59,10,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110
-,103,32,108,111,110,103,32,105,110,116,32,119,99,115,116,111,117,108,108,40,99,111,110,115,116
-,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32
-,119,99,104,97,114,95,116,42,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114
-,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115,101,41,59,10,10,32
-,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,99,115,99
-,112,121,40,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32
-,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115
-,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108
-,32,119,99,115,110,99,112,121,40,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99
-,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116
-,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,119
-,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,109,101,109,99,112,121,40
-,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110
-,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32
-,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95
-,78,111,110,110,117,108,108,32,119,109,101,109,109,111,118,101,40,119,99,104,97,114,95,116,42
-,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115
+,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114,95,116,42,42,32,95,79,112,116
+,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114,44,32,105,110,116,32,98,97,115
+,101,41,59,10,32,32,32,32,117,110,115,105,103,110,101,100,32,108,111,110,103,32,108,111,110
+,103,32,105,110,116,32,119,99,115,116,111,117,108,108,40,99,111,110,115,116,32,119,99,104,97
+,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114
+,95,116,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114
+,44,32,105,110,116,32,98,97,115,101,41,59,10,10,32,32,32,32,119,99,104,97,114,95,116
+,42,32,95,78,111,110,110,117,108,108,32,119,99,115,99,112,121,40,119,99,104,97,114,95,116
+,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97
+,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10,32,32,32,32,119,99
+,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,99,115,110,99,112,121,40,119
+,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115
+,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115
 ,105,122,101,95,116,32,110,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78
-,111,110,110,117,108,108,32,119,99,115,99,97,116,40,119,99,104,97,114,95,116,42,32,114,101
-,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42
-,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95
-,116,42,32,95,78,111,110,110,117,108,108,32,119,99,115,110,99,97,116,40,119,99,104,97,114
-,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99
-,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95
-,116,32,110,41,59,10,32,32,32,32,105,110,116,32,119,99,115,99,109,112,40,99,111,110,115
-,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97
-,114,95,116,42,32,115,50,41,59,10,32,32,32,32,105,110,116,32,119,99,115,99,111,108,108
-,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116
-,32,119,99,104,97,114,95,116,42,32,115,50,41,59,10,32,32,32,32,105,110,116,32,119,99
-,115,110,99,109,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32
-,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95,116
-,32,110,41,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115,120,102,114,109,40,119
-,99,104,97,114,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99
-,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116
-,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,35
-,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32
-,32,32,47,42,32,105,110,108,105,110,101,32,105,110,32,116,104,101,32,109,115,118,99,32,67
-,82,84,32,104,101,97,100,101,114,115,32,42,47,10,32,32,32,32,32,32,32,32,115,116,97
-,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32,119,109,101,109,99,109,112,40,99,111
-,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99
-,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,10,32,32,32,32
-,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32,102,111,114,32,40,115,105
-,122,101,95,116,32,105,32,61,32,48,59,32,105,32,60,32,110,59,32,105,43,43,41,10,32
-,32,32,32,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32
-,32,32,32,32,105,102,32,40,115,49,91,105,93,32,33,61,32,115,50,91,105,93,41,10,32
-,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110
-,32,115,49,91,105,93,32,60,32,115,50,91,105,93,32,63,32,45,49,32,58,32,49,59,10
-,32,32,32,32,32,32,32,32,32,32,32,32,125,10,32,32,32,32,32,32,32,32,32,32,32
-,32,114,101,116,117,114,110,32,48,59,10,32,32,32,32,32,32,32,32,125,10,32,32,32,32
-,35,101,108,115,101,10,32,32,32,32,32,32,32,32,105,110,116,32,119,109,101,109,99,109,112
-,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116
+,111,110,110,117,108,108,32,119,109,101,109,99,112,121,40,119,99,104,97,114,95,116,42,32,114
+,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116
+,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59
+,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,109
+,101,109,109,111,118,101,40,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116
 ,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10
-,32,32,32,32,35,101,110,100,105,102,10,32,32,32,32,119,99,104,97,114,95,116,42,32,119
-,99,115,99,104,114,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,44,32,119
-,99,104,97,114,95,116,32,99,41,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115
-,99,115,112,110,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99
-,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,41,59,10,32,32,32,32,119,99
-,104,97,114,95,116,42,32,119,99,115,112,98,114,107,40,99,111,110,115,116,32,119,99,104,97
-,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115
-,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,119,99,115,114,99,104,114,40
-,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,44,32,119,99,104,97,114,95,116
-,32,99,41,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115,115,112,110,40,99,111
-,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99
-,104,97,114,95,116,42,32,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32
-,119,99,115,115,116,114,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44
-,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,41,59,10,32,32,32,32
-,119,99,104,97,114,95,116,42,32,119,99,115,116,111,107,40,119,99,104,97,114,95,116,42,32
-,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111
-,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,44
-,32,119,99,104,97,114,95,116,42,42,32,114,101,115,116,114,105,99,116,32,112,116,114,41,59
-,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10
-,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,119,99,104
-,97,114,95,116,42,32,119,109,101,109,99,104,114,40,99,111,110,115,116,32,119,99,104,97,114
-,95,116,42,32,115,44,32,119,99,104,97,114,95,116,32,99,44,32,115,105,122,101,95,116,32
-,110,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32,32,32,32
-,102,111,114,32,40,115,105,122,101,95,116,32,105,32,61,32,48,59,32,105,32,60,32,110,59
-,32,105,43,43,41,10,32,32,32,32,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32
-,32,32,32,32,32,32,32,32,32,32,32,105,102,32,40,115,91,105,93,32,61,61,32,99,41
-,10,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117
-,114,110,32,40,119,99,104,97,114,95,116,42,41,38,115,91,105,93,59,10,32,32,32,32,32
-,32,32,32,32,32,32,32,125,10,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117
-,114,110,32,78,85,76,76,59,10,32,32,32,32,32,32,32,32,125,10,32,32,32,32,35,101
-,108,115,101,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,119,109,101,109
-,99,104,114,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,44,32,119,99,104
-,97,114,95,116,32,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,35,101
-,110,100,105,102,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115,108,101,110,40,99,111
-,110,115,116,32,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32,32,115,105,122,101
-,95,116,32,119,99,115,110,108,101,110,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42
-,32,115,44,32,115,105,122,101,95,116,32,109,97,120,108,101,110,41,59,10,32,32,32,32,119
-,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,109,101,109,115,101,116,40
-,119,99,104,97,114,95,116,42,32,115,44,32,119,99,104,97,114,95,116,32,99,44,32,115,105
-,122,101,95,116,32,110,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,79,119
-,110,101,114,32,119,99,115,100,117,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42
-,32,115,41,59,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73
-,78,51,50,41,10,32,32,32,32,32,32,32,32,47,42,32,109,115,118,99,32,101,120,116,101
-,110,115,105,111,110,115,44,32,100,101,99,108,97,114,101,100,32,98,121,32,105,116,115,32,115
-,116,114,105,110,103,46,104,47,119,99,104,97,114,46,104,32,42,47,10,32,32,32,32,32,32
-,32,32,119,99,104,97,114,95,116,42,32,95,79,119,110,101,114,32,95,119,99,115,100,117,112
-,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32,32,32
-,32,32,32,105,110,116,32,95,119,99,115,105,99,109,112,40,99,111,110,115,116,32,119,99,104
+,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,99,115
+,99,97,116,40,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44
+,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32
+,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108
+,108,32,119,99,115,110,99,97,116,40,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105
+,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115
+,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32
+,105,110,116,32,119,99,115,99,109,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42
+,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,41,59,10
+,32,32,32,32,105,110,116,32,119,99,115,99,111,108,108,40,99,111,110,115,116,32,119,99,104
 ,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32
-,115,50,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,119,99,115,110,105,99,109
-,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115
-,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59
-,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108
-,108,32,95,119,99,115,108,119,114,40,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32
-,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,95
-,119,99,115,117,112,114,40,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32,32,32
-,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,95,119,99,115
-,114,101,118,40,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32,32,35,101,110,100
-,105,102,10,10,32,32,32,32,47,42,32,119,105,100,101,32,99,104,97,114,97,99,116,101,114
-,32,116,105,109,101,32,99,111,110,118,101,114,115,105,111,110,32,42,47,10,32,32,32,32,115
-,105,122,101,95,116,32,119,99,115,102,116,105,109,101,40,119,99,104,97,114,95,116,42,32,114
-,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,109,97,120,115,105,122,101
-,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116
-,32,102,111,114,109,97,116,44,32,99,111,110,115,116,32,115,116,114,117,99,116,32,116,109,42
-,32,114,101,115,116,114,105,99,116,32,116,105,109,101,112,116,114,41,59,10,10,32,32,32,32
-,47,42,32,101,120,116,101,110,100,101,100,32,109,117,108,116,105,98,121,116,101,47,119,105,100
-,101,32,99,104,97,114,97,99,116,101,114,32,99,111,110,118,101,114,115,105,111,110,32,42,47
-,10,32,32,32,32,119,105,110,116,95,116,32,98,116,111,119,99,40,105,110,116,32,99,41,59
-,10,32,32,32,32,105,110,116,32,119,99,116,111,98,40,119,105,110,116,95,116,32,99,41,59
-,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10
-,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116
-,32,109,98,115,105,110,105,116,40,99,111,110,115,116,32,109,98,115,116,97,116,101,95,116,42
-,32,95,78,117,108,108,97,98,108,101,32,112,115,41,10,32,32,32,32,32,32,32,32,123,10
+,115,50,41,59,10,32,32,32,32,105,110,116,32,119,99,115,110,99,109,112,40,99,111,110,115
+,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97
+,114,95,116,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,115
+,105,122,101,95,116,32,119,99,115,120,102,114,109,40,119,99,104,97,114,95,116,42,32,95,79
+,112,116,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104
+,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116
+,32,110,41,59,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78
+,51,50,41,10,32,32,32,32,32,32,32,32,47,42,32,105,110,108,105,110,101,32,105,110,32
+,116,104,101,32,109,115,118,99,32,67,82,84,32,104,101,97,100,101,114,115,32,42,47,10,32
+,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110,101,32,105,110,116,32
+,119,109,101,109,99,109,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49
+,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101
+,95,116,32,110,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32,32,32
+,32,32,32,102,111,114,32,40,115,105,122,101,95,116,32,105,32,61,32,48,59,32,105,32,60
+,32,110,59,32,105,43,43,41,10,32,32,32,32,32,32,32,32,32,32,32,32,123,10,32,32
+,32,32,32,32,32,32,32,32,32,32,32,32,32,32,105,102,32,40,115,49,91,105,93,32,33
+,61,32,115,50,91,105,93,41,10,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32
+,32,32,32,32,114,101,116,117,114,110,32,115,49,91,105,93,32,60,32,115,50,91,105,93,32
+,63,32,45,49,32,58,32,49,59,10,32,32,32,32,32,32,32,32,32,32,32,32,125,10,32
+,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,48,59,10,32,32,32,32
+,32,32,32,32,125,10,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32,32,105
+,110,116,32,119,109,101,109,99,109,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42
+,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115
+,105,122,101,95,116,32,110,41,59,10,32,32,32,32,35,101,110,100,105,102,10,32,32,32,32
+,119,99,104,97,114,95,116,42,32,119,99,115,99,104,114,40,99,111,110,115,116,32,119,99,104
+,97,114,95,116,42,32,115,44,32,119,99,104,97,114,95,116,32,99,41,59,10,32,32,32,32
+,115,105,122,101,95,116,32,119,99,115,99,115,112,110,40,99,111,110,115,116,32,119,99,104,97
+,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115
+,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,119,99,115,112,98,114,107,40
+,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32
+,119,99,104,97,114,95,116,42,32,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116
+,42,32,119,99,115,114,99,104,114,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32
+,115,44,32,119,99,104,97,114,95,116,32,99,41,59,10,32,32,32,32,115,105,122,101,95,116
+,32,119,99,115,115,112,110,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49
+,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,41,59,10,32,32,32
+,32,119,99,104,97,114,95,116,42,32,119,99,115,115,116,114,40,99,111,110,115,116,32,119,99
+,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42
+,32,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,119,99,115,116,111,107
+,40,119,99,104,97,114,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115
+,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99
+,116,32,115,50,44,32,119,99,104,97,114,95,116,42,42,32,114,101,115,116,114,105,99,116,32
+,112,116,114,41,59,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73
+,78,51,50,41,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110
+,101,32,119,99,104,97,114,95,116,42,32,119,109,101,109,99,104,114,40,99,111,110,115,116,32
+,119,99,104,97,114,95,116,42,32,115,44,32,119,99,104,97,114,95,116,32,99,44,32,115,105
+,122,101,95,116,32,110,41,10,32,32,32,32,32,32,32,32,123,10,32,32,32,32,32,32,32
+,32,32,32,32,32,102,111,114,32,40,115,105,122,101,95,116,32,105,32,61,32,48,59,32,105
+,32,60,32,110,59,32,105,43,43,41,10,32,32,32,32,32,32,32,32,32,32,32,32,123,10
+,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,105,102,32,40,115,91,105,93,32
+,61,61,32,99,41,10,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32
+,32,114,101,116,117,114,110,32,40,119,99,104,97,114,95,116,42,41,38,115,91,105,93,59,10
+,32,32,32,32,32,32,32,32,32,32,32,32,125,10,32,32,32,32,32,32,32,32,32,32,32
+,32,114,101,116,117,114,110,32,78,85,76,76,59,10,32,32,32,32,32,32,32,32,125,10,32
+,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42
+,32,119,109,101,109,99,104,114,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115
+,44,32,119,99,104,97,114,95,116,32,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32
+,32,32,32,35,101,110,100,105,102,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115,108
+,101,110,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32
+,32,115,105,122,101,95,116,32,119,99,115,110,108,101,110,40,99,111,110,115,116,32,119,99,104
+,97,114,95,116,42,32,115,44,32,115,105,122,101,95,116,32,109,97,120,108,101,110,41,59,10
+,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,109,101
+,109,115,101,116,40,119,99,104,97,114,95,116,42,32,115,44,32,119,99,104,97,114,95,116,32
+,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,119,99,104,97,114,95,116
+,42,32,95,79,119,110,101,114,32,119,99,115,100,117,112,40,99,111,110,115,116,32,119,99,104
+,97,114,95,116,42,32,115,41,59,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101
+,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32,47,42,32,109,115,118,99
+,32,101,120,116,101,110,115,105,111,110,115,44,32,100,101,99,108,97,114,101,100,32,98,121,32
+,105,116,115,32,115,116,114,105,110,103,46,104,47,119,99,104,97,114,46,104,32,42,47,10,32
+,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,79,119,110,101,114,32,95,119
+,99,115,100,117,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,41,59,10
+,32,32,32,32,32,32,32,32,105,110,116,32,95,119,99,115,105,99,109,112,40,99,111,110,115
+,116,32,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97
+,114,95,116,42,32,115,50,41,59,10,32,32,32,32,32,32,32,32,105,110,116,32,95,119,99
+,115,110,105,99,109,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44
+,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95
+,116,32,110,41,59,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78
+,111,110,110,117,108,108,32,95,119,99,115,108,119,114,40,119,99,104,97,114,95,116,42,32,115
+,41,59,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110
+,117,108,108,32,95,119,99,115,117,112,114,40,119,99,104,97,114,95,116,42,32,115,41,59,10
+,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108
+,32,95,119,99,115,114,101,118,40,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32
+,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42,32,119,105,100,101,32,99,104,97,114
+,97,99,116,101,114,32,116,105,109,101,32,99,111,110,118,101,114,115,105,111,110,32,42,47,10
+,32,32,32,32,115,105,122,101,95,116,32,119,99,115,102,116,105,109,101,40,119,99,104,97,114
+,95,116,42,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,109,97
+,120,115,105,122,101,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115
+,116,114,105,99,116,32,102,111,114,109,97,116,44,32,99,111,110,115,116,32,115,116,114,117,99
+,116,32,116,109,42,32,114,101,115,116,114,105,99,116,32,116,105,109,101,112,116,114,41,59,10
+,10,32,32,32,32,47,42,32,101,120,116,101,110,100,101,100,32,109,117,108,116,105,98,121,116
+,101,47,119,105,100,101,32,99,104,97,114,97,99,116,101,114,32,99,111,110,118,101,114,115,105
+,111,110,32,42,47,10,32,32,32,32,119,105,110,116,95,116,32,98,116,111,119,99,40,105,110
+,116,32,99,41,59,10,32,32,32,32,105,110,116,32,119,99,116,111,98,40,119,105,110,116,95
+,116,32,99,41,59,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73
+,78,51,50,41,10,32,32,32,32,32,32,32,32,115,116,97,116,105,99,32,105,110,108,105,110
+,101,32,105,110,116,32,109,98,115,105,110,105,116,40,99,111,110,115,116,32,109,98,115,116,97
+,116,101,95,116,42,32,95,79,112,116,32,112,115,41,10,32,32,32,32,32,32,32,32,123,10
 ,32,32,32,32,32,32,32,32,32,32,32,32,114,101,116,117,114,110,32,112,115,32,61,61,32
 ,78,85,76,76,32,124,124,32,112,115,45,62,95,87,99,104,97,114,32,61,61,32,48,59,10
 ,32,32,32,32,32,32,32,32,125,10,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32
 ,32,32,32,105,110,116,32,109,98,115,105,110,105,116,40,99,111,110,115,116,32,109,98,115,116
-,97,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,112,115,41,59,10,32,32,32
-,32,35,101,110,100,105,102,10,32,32,32,32,115,105,122,101,95,116,32,109,98,114,108,101,110
-,40,99,111,110,115,116,32,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101
-,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44,32,109,98,115,116,97
-,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32
-,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,109,98,114,116,111,119,99,40,119
-,99,104,97,114,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99
-,116,32,112,119,99,44,32,99,111,110,115,116,32,99,104,97,114,42,32,95,78,117,108,108,97
-,98,108,101,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44
-,32,109,98,115,116,97,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115
-,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,114
-,116,111,109,98,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116
-,114,105,99,116,32,115,44,32,119,99,104,97,114,95,116,32,119,99,44,32,109,98,115,116,97
-,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105,99,116,32
-,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,109,98,115,114,116,111,119,99,115
-,40,119,99,104,97,114,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114
-,105,99,116,32,100,115,116,44,32,99,111,110,115,116,32,99,104,97,114,42,42,32,114,101,115
-,116,114,105,99,116,32,115,114,99,44,32,115,105,122,101,95,116,32,108,101,110,44,32,109,98
-,115,116,97,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114,105
+,97,116,101,95,116,42,32,95,79,112,116,32,112,115,41,59,10,32,32,32,32,35,101,110,100
+,105,102,10,32,32,32,32,115,105,122,101,95,116,32,109,98,114,108,101,110,40,99,111,110,115
+,116,32,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32
+,115,105,122,101,95,116,32,110,44,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116
+,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116
+,32,109,98,114,116,111,119,99,40,119,99,104,97,114,95,116,42,32,95,79,112,116,32,114,101
+,115,116,114,105,99,116,32,112,119,99,44,32,99,111,110,115,116,32,99,104,97,114,42,32,95
+,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,115,105,122,101,95,116,32,110,44
+,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116
+,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,114,116,111,109,98,40
+,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,44,32,119,99
+,104,97,114,95,116,32,119,99,44,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116
+,32,114,101,115,116,114,105,99,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116
+,32,109,98,115,114,116,111,119,99,115,40,119,99,104,97,114,95,116,42,32,95,79,112,116,32
+,114,101,115,116,114,105,99,116,32,100,115,116,44,32,99,111,110,115,116,32,99,104,97,114,42
+,42,32,114,101,115,116,114,105,99,116,32,115,114,99,44,32,115,105,122,101,95,116,32,108,101
+,110,44,32,109,98,115,116,97,116,101,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105
 ,99,116,32,112,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,119,99,115,114,116,111
-,109,98,115,40,99,104,97,114,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115,116,114
-,105,99,116,32,100,115,116,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,42,32
-,114,101,115,116,114,105,99,116,32,115,114,99,44,32,115,105,122,101,95,116,32,108,101,110,44
-,32,109,98,115,116,97,116,101,95,116,42,32,95,78,117,108,108,97,98,108,101,32,114,101,115
-,116,114,105,99,116,32,112,115,41,59,10,10,35,101,108,115,101,10,10,32,32,32,32,47,42
-,32,116,104,101,32,109,115,118,99,32,119,99,104,97,114,46,104,32,100,101,99,108,97,114,101
-,115,32,115,116,114,115,116,114,32,101,116,99,46,32,40,118,99,114,117,110,116,105,109,101,95
-,115,116,114,105,110,103,46,104,41,32,119,105,116,104,111,117,116,32,95,78,117,108,108,97,98
-,108,101,59,32,99,97,107,101,32,115,116,114,105,110,103,46,104,32,109,117,115,116,32,99,111
-,109,101,32,102,105,114,115,116,32,42,47,10,32,32,32,32,35,105,110,99,108,117,100,101,32
-,60,115,116,114,105,110,103,46,104,62,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110
-,101,120,116,32,60,119,99,104,97,114,46,104,62,10,35,101,110,100,105,102,10
+,109,98,115,40,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,100
+,115,116,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,42,32,114,101,115,116,114
+,105,99,116,32,115,114,99,44,32,115,105,122,101,95,116,32,108,101,110,44,32,109,98,115,116
+,97,116,101,95,116,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,112,115,41,59
+,10,10,35,101,108,115,101,10,10,32,32,32,32,47,42,32,116,104,101,32,109,115,118,99,32
+,119,99,104,97,114,46,104,32,100,101,99,108,97,114,101,115,32,115,116,114,115,116,114,32,101
+,116,99,46,32,40,118,99,114,117,110,116,105,109,101,95,115,116,114,105,110,103,46,104,41,32
+,119,105,116,104,111,117,116,32,95,79,112,116,59,32,99,97,107,101,32,115,116,114,105,110,103
+,46,104,32,109,117,115,116,32,99,111,109,101,32,102,105,114,115,116,32,42,47,10,32,32,32
+,32,35,105,110,99,108,117,100,101,32,60,115,116,114,105,110,103,46,104,62,10,32,32,32,32
+,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,119,99,104,97,114,46,104,62,10,35
+,101,110,100,105,102,10
 #line 792 "fs.c"
 , 0 };
 static const char file_wctype_h[] = {
@@ -23010,11 +22990,6 @@ void diagnostic_remove(struct diagnostic* d, enum diagnostic_id w)
 }
 
 
-/* pointers without _Nullable are non-null when the contracts are checked */
-bool options_default_nonnull(const struct options* options)
-{
-    return options->safety_enabled;
-}
 
 /* false when the option that emits w is off, so a //lint for it is not unnecessary */
 bool diagnostic_can_happen(const struct options* options, enum diagnostic_id w)
@@ -23026,7 +23001,7 @@ bool diagnostic_can_happen(const struct options* options, enum diagnostic_id w)
     case W_POINTER_TO_OWNER_EXPECTED:
     case W_OWNER_ALIASED_BY_NON_OWNER_POINTER:
     case W_MOVE_FROM_CONST_OWNER:
-        return options->safety_enabled;
+        return options->enable_cake_contracts;
     default:
         break;
     }
@@ -23390,7 +23365,7 @@ int fill_options(struct options* options,
 
         if (strcmp(argv[i], "-safety") == 0)
         {
-            options->safety_enabled = true;
+            options->enable_cake_contracts = true;
             options->flow_analysis = true;
             continue;
         }
@@ -23746,7 +23721,7 @@ void print_help()
     print_option("-Werror", "Treats every enabled warning as an error");
     print_option("-flow", "Runs flow analysis, including null checks (same as #pragma flow enable)");
     print_option("-flow-limit=N", "Objects tracked per function before flow analysis stops (same as #pragma flow limit N)");
-    print_option("-safety", "Checks Cake contracts: _Owner, _Nullable, _Out..., pointers non-null by default; turns on -flow (same as #pragma safety enable)");
+    print_option("-safety", "Checks Cake contracts: _Owner, _Opt, _Out..., parameters non-null by default; turns on -flow (same as #pragma safety enable)");
     print_option("-sarif ", "Generates sarif files");
     print_option("-H", "Print the name of each header file used");
     print_option("-sarif-path", "Set sarif output dir");
@@ -24855,7 +24830,7 @@ enum type_qualifier_flags
 
     TYPE_QUALIFIER_CAKE_OWNER = 1 << 4,
     TYPE_QUALIFIER_CAKE_VIEW = 1 << 5,
-    TYPE_QUALIFIER_CAKE_NULLABLE = 1 << 6,
+    TYPE_QUALIFIER_CAKE_OPT = 1 << 6,
 
     TYPE_QUALIFIER_CAKE_DTOR = 1 << 7,
     TYPE_QUALIFIER_CAKE_OUT = 1 << 8,
@@ -25109,7 +25084,11 @@ bool type_is_pointed_void(const struct type* p_type);
 bool type_is_constexpr(const struct type* p_type);
 bool type_is_const_or_constexpr(const struct type* p_type);
 bool type_has_typedef(const struct type* p_type);
-bool type_is_nullable(const struct type* p_type, bool nullable_enabled);bool type_is_view(const struct type* p_type);
+
+bool type_is_nonnull(const struct type* p_type);
+bool type_is_opt(const struct type* p_type);
+
+bool type_is_view(const struct type* p_type);
 
 bool type_is_owner(const struct type* p_type);
 
@@ -25236,7 +25215,7 @@ enum sizeof_result
 
 enum sizeof_result type_get_sizeof(const struct type* p_type, size_t* size, const struct platform* target);
 
-enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Nullable p_member_type_out, const struct platform* target);
+enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Opt p_member_type_out, const struct platform* target);
 
 void type_get_integer_range(const struct type* p_type, const struct platform* target, long long* min, unsigned long long* max);
 
@@ -25313,7 +25292,7 @@ struct object
 void object_swap(struct object* a, struct object* b);
 void object_print_value_debug(const struct object* a);
 void object_destroy(_Dtor struct object* p);
-void object_delete(_Dtor struct object* _Nullable _Owner p);
+void object_delete(_Dtor struct object* _Opt _Owner p);
 bool object_has_constant_value(const struct object* a);
 bool object_has_known_value(const struct object* a);
 
@@ -25420,7 +25399,7 @@ NODISCARD
 int object_set(
     struct parser_ctx* ctx,
     struct object* to,
-    struct expression* _Nullable init_expression,
+    struct expression* _Opt init_expression,
     const struct object* from,
     bool is_constant,
     bool requires_constant_initialization);
@@ -25710,7 +25689,7 @@ struct generic_association
     struct generic_association* _Owner next;
 };
 
-void generic_association_delete(_Dtor struct generic_association* _Owner _Nullable p);
+void generic_association_delete(_Dtor struct generic_association* _Owner _Opt p);
 
 struct generic_assoc_list
 {
@@ -25751,7 +25730,7 @@ struct generic_selection
     struct token* _Nonnull last_token;
 };
 
-void generic_selection_delete(_Dtor struct generic_selection* _Owner _Nullable p);
+void generic_selection_delete(_Dtor struct generic_selection* _Owner _Opt p);
 
 /*
   offsetof member-designator (n3958):
@@ -25782,7 +25761,7 @@ struct offsetof_designator
     struct offsetof_designator* _Owner next;
 };
 
-void offsetof_designator_delete(_Dtor struct offsetof_designator* _Owner _Nullable p);
+void offsetof_designator_delete(_Dtor struct offsetof_designator* _Owner _Opt p);
 
 struct expression
 {
@@ -25828,7 +25807,7 @@ void check_malloc_size_multiple_of_sizeof(const struct parser_ctx* ctx,
                                           const struct type* p_pointer_type,
                                           const struct expression* p_right_expression);
 
-void expression_delete(_Dtor struct expression* _Owner _Nullable p);
+void expression_delete(_Dtor struct expression* _Owner _Opt p);
 
 /*cake extension*/
 struct expression* _Owner checked_expression(struct parser_ctx* ctx, bool is_discarded);
@@ -25840,7 +25819,7 @@ bool expression_is_subjected_to_lvalue_conversion(const struct expression*);
 
 
 bool expression_is_lvalue(const struct expression* expr);
-void expression_mark_discarded_write(const struct expression* _Nullable p_expression);
+void expression_mark_discarded_write(const struct expression* _Opt p_expression);
 
 bool expression_has_side_effects(const struct expression* expr);
 
@@ -26135,10 +26114,10 @@ void unexpected_end_of_file(const struct parser_ctx* ctx);
 void parser_match(struct parser_ctx* ctx);
 NODISCARD
 int parser_match_tk(struct parser_ctx* ctx, enum token_type type);
-int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token* _Nullable* pp_token_lint);
+int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token** pp_token_lint);
 
 bool find_definition_is_cursor(const struct parser_ctx* ctx, const struct token* p_token);
-void find_definition_set(struct parser_ctx* ctx, const struct token* _Nullable p_definition);
+void find_definition_set(struct parser_ctx* ctx, const struct token* _Opt p_definition);
 void find_definition_set_declarator(struct parser_ctx* ctx, const struct declarator* p_declarator);
 void find_definition_report(const struct parser_ctx* ctx);
 
@@ -26146,7 +26125,7 @@ void find_definition_report(const struct parser_ctx* ctx);
 void ctx_print(const struct parser_ctx* ctx, const char* fmt, ...);
 
 /* -complete: true when p_token is the first token at or after the cursor line:col */
-bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Nullable p_token);
+bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Opt p_token);
 /* -complete: prints the names visible in the current scopes */
 void complete_print_scopes(const struct parser_ctx* ctx);
 /* -complete: prints the members of the struct or union (after '.' or '->') */
@@ -26155,9 +26134,9 @@ void complete_print_members(const struct parser_ctx* ctx, struct struct_or_union
 const struct token* _Nonnull previous_parser_token_const(const struct token* token);
 struct token* _Nonnull previous_parser_token(const struct token* token);
 
-struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt);
-struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt);
-struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt);
+struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
+struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
+struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
 
 struct struct_or_union_specifier* find_struct_or_union_specifier(const struct parser_ctx* ctx, const char* lexeme);
 
@@ -26170,8 +26149,8 @@ char* _Owner CompileText(const char* options, const char* content);
 
 _Bool diagnostic(enum diagnostic_id w,
     const struct parser_ctx* ctx,
-    const struct token* _Nullable p_token,
-    const struct marker* _Nullable p_marker,
+    const struct token* _Opt p_token,
+    const struct marker* _Opt p_marker,
     const char* fmt, ...);
 
 /* diagnostic() without a parser context or token: position only, printed immediately */
@@ -26212,7 +26191,7 @@ struct declaration_specifier
 };
 
 struct declaration_specifier* _Owner declaration_specifier(struct parser_ctx* ctx);
-void declaration_specifier_delete(_Dtor struct declaration_specifier* _Owner _Nullable p);
+void declaration_specifier_delete(_Dtor struct declaration_specifier* _Owner _Opt p);
 
 struct declaration_specifiers
 {
@@ -26252,7 +26231,7 @@ struct declaration_specifiers
 
 void print_declaration_specifiers(struct osstream* ss, const struct declaration_specifiers* p_declaration_specifiers);
 struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* ctx, enum storage_class_specifier_flags default_storage_flag);
-void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Nullable p);
+void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Opt p);
 void declaration_specifiers_add(struct declaration_specifiers* p, struct declaration_specifier* _Owner item);
 
 struct static_assertion
@@ -26289,7 +26268,7 @@ struct static_assertion
     bool uses_result;
 };
 struct static_assertion* _Owner static_assertion(struct parser_ctx* ctx);
-void static_assertion_delete(_Dtor struct static_assertion* _Owner _Nullable p);
+void static_assertion_delete(_Dtor struct static_assertion* _Owner _Opt p);
 
 bool first_of_static_assertion(const struct parser_ctx* ctx);
 
@@ -26304,7 +26283,7 @@ struct pragma_declaration {
 };
 
 struct pragma_declaration* _Nonnull _Owner pragma_declaration(struct parser_ctx* ctx);
-void pragma_declaration_delete(_Dtor struct pragma_declaration* _Owner _Nullable p);
+void pragma_declaration_delete(_Dtor struct pragma_declaration* _Owner _Opt p);
 
 void execute_pragma_declaration(struct parser_ctx* ctx, struct pragma_declaration* p_pragma);
 
@@ -26332,7 +26311,7 @@ struct attribute_specifier_sequence
     struct attribute_specifier* tail;
 };
 struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt(struct parser_ctx* ctx);
-void attribute_specifier_sequence_delete(_Dtor struct attribute_specifier_sequence* _Owner _Nullable p);
+void attribute_specifier_sequence_delete(_Dtor struct attribute_specifier_sequence* _Owner _Opt p);
 void attribute_specifier_sequence_add(struct attribute_specifier_sequence* list, struct attribute_specifier* _Owner p_item);
 
 struct attribute_specifier
@@ -26348,7 +26327,7 @@ struct attribute_specifier
 };
 
 struct attribute_specifier* _Owner attribute_specifier(struct parser_ctx* ctx);
-void attribute_specifier_delete(_Dtor struct attribute_specifier* _Owner _Nullable p);
+void attribute_specifier_delete(_Dtor struct attribute_specifier* _Owner _Opt p);
 
 struct attribute* _Owner attribute(struct parser_ctx* ctx);
 
@@ -26370,7 +26349,7 @@ struct storage_class_specifier
 };
 
 struct storage_class_specifier* _Owner storage_class_specifier(struct parser_ctx* ctx);
-void storage_class_specifier_delete(_Dtor struct storage_class_specifier* _Owner _Nullable p);
+void storage_class_specifier_delete(_Dtor struct storage_class_specifier* _Owner _Opt p);
 
 bool first_of_storage_class_specifier_token(const struct token* p_token);
 
@@ -26380,7 +26359,7 @@ struct storage_class_specifier_node
     struct storage_class_specifier_node* _Owner next;
 };
 
-void storage_class_specifier_node_delete(_Dtor struct storage_class_specifier_node* _Owner _Nullable p);
+void storage_class_specifier_node_delete(_Dtor struct storage_class_specifier_node* _Owner _Opt p);
 
 struct storage_class_specifiers
 {
@@ -26396,7 +26375,7 @@ struct storage_class_specifiers
 };
 
 struct storage_class_specifiers* _Owner storage_class_specifiers(struct parser_ctx* ctx);
-void storage_class_specifiers_delete(_Dtor struct storage_class_specifiers* _Nullable _Owner p);
+void storage_class_specifiers_delete(_Dtor struct storage_class_specifiers* _Opt _Owner p);
 
 struct function_specifier
 {
@@ -26409,7 +26388,7 @@ struct function_specifier
     struct token* _Nonnull token;
 };
 struct function_specifier* _Owner  function_specifier(struct parser_ctx* ctx);
-void function_specifier_delete(_Dtor struct function_specifier* _Owner _Nullable  p);
+void function_specifier_delete(_Dtor struct function_specifier* _Owner _Opt  p);
 
 struct typeof_specifier_argument
 {
@@ -26422,7 +26401,7 @@ struct typeof_specifier_argument
     struct type_name* _Owner type_name;
 };
 
-void typeof_specifier_argument_delete(_Dtor struct typeof_specifier_argument* _Owner _Nullable p);
+void typeof_specifier_argument_delete(_Dtor struct typeof_specifier_argument* _Owner _Opt p);
 
 struct typeof_specifier
 {
@@ -26436,7 +26415,7 @@ struct typeof_specifier
     struct type type;
 };
 
-void typeof_specifier_delete(_Dtor struct typeof_specifier* _Owner _Nullable p);
+void typeof_specifier_delete(_Dtor struct typeof_specifier* _Owner _Opt p);
 
 
 struct type_specifier
@@ -26478,7 +26457,7 @@ struct type_specifier
 };
 
 struct type_specifier* _Owner type_specifier(struct parser_ctx* ctx);
-void type_specifier_delete(_Dtor struct type_specifier* _Owner _Nullable p);
+void type_specifier_delete(_Dtor struct type_specifier* _Owner _Opt p);
 
 struct init_declarator_list
 {
@@ -26503,12 +26482,12 @@ struct declaration
 {
     /*
       declaration:
-        declaration-specifiers init-declarator-list _Nullable ;
+        declaration-specifiers init-declarator-list _Opt ;
         attribute-specifier-sequence declaration-specifiers init-declarator-list ;
         static_assert-declaration
         attribute-declaration
 
-        declaration-specifiers init-declarator-list _Nullable pragma-declaration ; (cake)
+        declaration-specifiers init-declarator-list _Opt pragma-declaration ; (cake)
         attribute-specifier-sequence declaration-specifiers init-declarator-list pragma-declaration ; (cake)
         pragma-declaration (cake)
     */
@@ -26534,7 +26513,7 @@ struct declaration
     struct declaration* _Owner next;
 };
 
-void declaration_delete(_Dtor struct declaration* _Owner _Nullable p);
+void declaration_delete(_Dtor struct declaration* _Owner _Opt p);
 struct declaration* _Owner external_declaration(struct parser_ctx* ctx);
 
 struct simple_declaration
@@ -26543,7 +26522,7 @@ struct simple_declaration
     This is an extension to support C++ 17 if with initialization
 
     simple-declaration:
-      declaration-specifiers init-declarator-list _Nullable ;
+      declaration-specifiers init-declarator-list _Opt ;
       attribute-specifier-sequence declaration-specifiers init-declarator-list ;
     */
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
@@ -26553,11 +26532,11 @@ struct simple_declaration
     struct token* _Nonnull last_token;
 };
 
-void simple_declaration_delete(_Dtor struct simple_declaration* _Owner _Nullable p);
+void simple_declaration_delete(_Dtor struct simple_declaration* _Owner _Opt p);
 
 struct simple_declaration* _Owner simple_declaration(struct parser_ctx* ctx,
     bool ignore_semicolon,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
 
 struct condition
 {
@@ -26584,7 +26563,7 @@ struct condition
     struct token* _Nonnull last_token;
 };
 
-void condition_delete(_Dtor struct condition* _Owner _Nullable p);
+void condition_delete(_Dtor struct condition* _Owner _Opt p);
 struct condition* _Owner condition(struct parser_ctx* ctx);
 
 struct init_statement
@@ -26600,7 +26579,7 @@ struct init_statement
     struct simple_declaration* _Owner p_simple_declaration;
 };
 
-void init_statement_delete(_Dtor struct init_statement* _Owner _Nullable p);
+void init_statement_delete(_Dtor struct init_statement* _Owner _Opt p);
 struct init_statement* _Owner init_statement(struct parser_ctx* ctx, bool ignore_semicolon);
 
 struct atomic_type_specifier
@@ -26615,7 +26594,7 @@ struct atomic_type_specifier
 };
 
 struct atomic_type_specifier* _Owner atomic_type_specifier(struct parser_ctx* ctx);
-void atomic_type_specifier_delete(_Dtor struct atomic_type_specifier* _Owner _Nullable  p);
+void atomic_type_specifier_delete(_Dtor struct atomic_type_specifier* _Owner _Opt  p);
 
 struct enumerator_list
 {
@@ -26630,7 +26609,7 @@ struct enumerator_list
 
 struct enumerator_list enumerator_list(struct parser_ctx* ctx,
     struct enum_specifier* p_enum_specifier,
-    const struct enum_specifier* _Nullable prev_decl_same_scope
+    const struct enum_specifier* _Opt prev_decl_same_scope
 );
 
 void enumerator_list_destroy(_Dtor struct enumerator_list* p_enum_specifier);
@@ -26649,12 +26628,7 @@ struct enum_specifier
        "enum" identifier enum-type-specifier opt
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
     bool has_underlying;
 
     struct type integer_type;
@@ -26675,8 +26649,8 @@ struct enum_specifier
 
 struct enum_specifier* _Owner enum_specifier(struct parser_ctx*);
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_add_ref(struct enum_specifier* p);
-void enum_specifier_delete(_Dtor struct enum_specifier* _Owner _Nullable p);
+struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p);
+void enum_specifier_release(_Dtor struct enum_specifier* _Owner _Opt p);
 const struct enum_specifier* get_complete_enum_specifier(const struct enum_specifier* p_enum_specifier);
 const struct enum_specifier* get_enum_specifier_definition(const struct enum_specifier* p_enum_specifier);
 enum type_specifier_flags get_enum_type_specifier_flags(const struct enum_specifier* p_enum_specifier);
@@ -26706,12 +26680,7 @@ struct member_declarator* find_member_declarator(struct member_declaration_list*
 
 struct struct_or_union_specifier
 {
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
 
     struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt;
     struct member_declaration_list member_declaration_list;
@@ -26770,9 +26739,9 @@ struct struct_or_union_specifier
 };
 
 struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser_ctx* ctx);
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_add_ref(struct struct_or_union_specifier* p);
+struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p);
-void struct_or_union_specifier_delete(_Dtor struct struct_or_union_specifier* _Owner _Nullable  p);
+void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt  p);
 
 struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const struct struct_or_union_specifier* p_struct_or_union_specifier);
 
@@ -26784,12 +26753,7 @@ struct init_declarator
         declarator = initializer
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
 
     struct declarator* _Nonnull _Owner p_declarator;
     struct initializer* _Owner initializer;
@@ -26797,8 +26761,8 @@ struct init_declarator
 };
 
 
-struct init_declarator* _Nonnull _Owner init_declarator_add_ref(struct init_declarator* p);
-void init_declarator_delete(_Dtor struct init_declarator* _Owner _Nullable p);
+struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p);
+void init_declarator_release(_Dtor struct init_declarator* _Owner _Opt p);
 struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
     struct declaration_specifiers* p_declaration_specifiers
 );
@@ -26816,7 +26780,7 @@ struct initializer
 };
 
 struct initializer* _Owner initializer(struct parser_ctx* ctx, bool is_discarded);
-void initializer_delete(_Dtor struct initializer* _Owner _Nullable  p);
+void initializer_delete(_Dtor struct initializer* _Owner _Opt  p);
 
 struct declarator
 {
@@ -26825,12 +26789,7 @@ struct declarator
         pointer opt direct-declarator
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and Map are sharing the ownership
-        - false, only AST OR Map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
     struct token* first_token_opt;
     struct token* last_token_opt; //TODO is this optional??
 
@@ -26854,7 +26813,7 @@ struct declarator
     struct compound_statement* function_body;
 
     /* file scope objects the function body uses: flow may assume a parameter points to one */
-    const struct declarator* _Nullable* _Owner used_globals;
+    const struct declarator** _Owner used_globals;
     int used_globals_count;
     int used_globals_capacity;
 
@@ -26906,13 +26865,13 @@ struct declarator;
 void print_declarator(struct osstream* ss, struct declarator* declarator, bool is_abstract);
 
 struct declarator* _Owner declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable specifier_qualifier_list,
-    struct declaration_specifiers* _Nullable declaration_specifiers,
+    const struct specifier_qualifier_list* _Opt specifier_qualifier_list,
+    struct declaration_specifiers* _Opt declaration_specifiers,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pptokenname);
+    struct token** _Opt pptokenname);
 
-struct declarator* _Nonnull _Owner declarator_add_ref(struct declarator* p);
-void declarator_delete(_Dtor struct declarator* _Owner _Nullable  p);
+struct declarator* _Nonnull _Owner declarator_share(struct declarator* p);
+void declarator_release(_Dtor struct declarator* _Owner _Opt  p);
 
 struct array_declarator
 {
@@ -26932,7 +26891,7 @@ struct array_declarator
     struct token* static_token_opt;
 };
 
-void array_declarator_delete(_Dtor struct array_declarator* _Owner _Nullable p);
+void array_declarator_delete(_Dtor struct array_declarator* _Owner _Opt p);
 
 /*
   Return a value > 0 if it has constant size
@@ -26943,7 +26902,7 @@ struct function_declarator
 {
     /*
      function-declarator:
-       direct-declarator ( parameter-type-list _Nullable )
+       direct-declarator ( parameter-type-list _Opt )
     */
     struct direct_declarator* _Owner direct_declarator;
     struct scope parameters_scope;// used for scope parameters
@@ -26955,7 +26914,7 @@ struct function_declarator
     struct declarator* _Owner p_result_declarator;
 };
 
-void function_declarator_delete(_Dtor struct function_declarator* _Owner _Nullable p);
+void function_declarator_delete(_Dtor struct function_declarator* _Owner _Opt p);
 
 struct direct_declarator
 {
@@ -26974,13 +26933,13 @@ struct direct_declarator
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
 };
 
-void direct_declarator_delete(_Dtor struct direct_declarator* _Owner _Nullable p);
+void direct_declarator_delete(_Dtor struct direct_declarator* _Owner _Opt p);
 
 struct direct_declarator* _Owner direct_declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable specifier_qualifier_list,
-    struct declaration_specifiers* _Nullable declaration_specifiers,
+    const struct specifier_qualifier_list* _Opt specifier_qualifier_list,
+    struct declaration_specifiers* _Opt declaration_specifiers,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pptoken_name
+    struct token** _Opt pptoken_name
 );
 
 struct parameter_type_list
@@ -26997,7 +26956,7 @@ struct parameter_type_list
 };
 
 struct parameter_type_list* _Owner parameter_type_list(struct parser_ctx* ctx);
-void parameter_type_list_delete(_Dtor struct parameter_type_list* _Owner _Nullable  p);
+void parameter_type_list_delete(_Dtor struct parameter_type_list* _Owner _Opt  p);
 
 struct pointer
 {
@@ -27018,7 +26977,7 @@ struct pointer
 };
 
 struct pointer* _Owner  pointer_opt(struct parser_ctx* ctx);
-void pointer_delete(_Dtor struct pointer* _Owner _Nullable p);
+void pointer_delete(_Dtor struct pointer* _Owner _Opt p);
 
 struct parameter_list
 {
@@ -27032,7 +26991,7 @@ struct parameter_list
 };
 
 struct parameter_list* _Owner  parameter_list(struct parser_ctx* ctx);
-void parameter_list_delete(_Dtor struct parameter_list* _Owner _Nullable  p);
+void parameter_list_delete(_Dtor struct parameter_list* _Owner _Opt  p);
 void parameter_list_add(struct parameter_list* list, struct parameter_declaration* _Owner p_item);
 
 struct parameter_declaration
@@ -27051,7 +27010,7 @@ struct parameter_declaration
 };
 
 struct parameter_declaration* _Owner parameter_declaration(struct parser_ctx* ctx);
-void parameter_declaration_delete(_Dtor struct parameter_declaration* _Owner _Nullable  p);
+void parameter_declaration_delete(_Dtor struct parameter_declaration* _Owner _Opt  p);
 
 
 struct type_name
@@ -27069,7 +27028,7 @@ struct type_name
 };
 
 struct type_name* _Owner type_name(struct parser_ctx* ctx);
-void type_name_delete(_Dtor struct type_name* _Owner _Nullable p);
+void type_name_delete(_Dtor struct type_name* _Owner _Opt p);
 
 struct argument_expression
 {
@@ -27078,7 +27037,7 @@ struct argument_expression
     bool set_unkown; //used in flow analysis need to be removed..
 };
 
-void argument_expression_delete(_Dtor struct argument_expression* _Owner _Nullable  p);
+void argument_expression_delete(_Dtor struct argument_expression* _Owner _Opt  p);
 
 struct braced_initializer
 {
@@ -27094,7 +27053,7 @@ struct braced_initializer
 };
 
 struct braced_initializer* _Owner braced_initializer(struct parser_ctx* ctx);
-void braced_initializer_delete(_Dtor struct braced_initializer* _Owner _Nullable p);
+void braced_initializer_delete(_Dtor struct braced_initializer* _Owner _Opt p);
 bool braced_initializer_is_empty(const struct braced_initializer* p_braced_initializer);
 
 struct type_specifier_qualifier
@@ -27113,7 +27072,7 @@ struct type_specifier_qualifier
     struct type_specifier_qualifier* _Owner next;
 };
 struct type_specifier_qualifier* _Owner type_specifier_qualifier(struct parser_ctx* ctx);
-void type_specifier_qualifier_delete(_Dtor struct type_specifier_qualifier* _Owner _Nullable  p);
+void type_specifier_qualifier_delete(_Dtor struct type_specifier_qualifier* _Owner _Opt  p);
 
 struct specifier_qualifier_list
 {
@@ -27148,7 +27107,7 @@ struct specifier_qualifier_list
 };
 
 struct specifier_qualifier_list* _Owner specifier_qualifier_list(struct parser_ctx* ctx);
-void specifier_qualifier_list_delete(_Dtor struct specifier_qualifier_list* _Owner _Nullable p);
+void specifier_qualifier_list_delete(_Dtor struct specifier_qualifier_list* _Owner _Opt p);
 void specifier_qualifier_list_add(struct specifier_qualifier_list* list, struct type_specifier_qualifier* _Owner p_item);
 
 struct alignment_specifier
@@ -27165,7 +27124,7 @@ struct alignment_specifier
 };
 
 struct alignment_specifier* _Owner alignment_specifier(struct parser_ctx* ctx);
-void alignment_specifier_delete(_Dtor struct alignment_specifier* _Owner _Nullable p);
+void alignment_specifier_delete(_Dtor struct alignment_specifier* _Owner _Opt p);
 
 struct type_qualifier
 {
@@ -27208,7 +27167,7 @@ struct member_declaration
 
 struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
     struct struct_or_union_specifier*);
-void member_declaration_delete(_Dtor struct member_declaration* _Owner _Nullable p);
+void member_declaration_delete(_Dtor struct member_declaration* _Owner _Opt p);
 
 struct member_declarator
 {
@@ -27230,7 +27189,7 @@ struct member_declarator
 
     struct member_declarator* _Owner next;
 };
-void member_declarator_delete(_Dtor struct member_declarator* _Owner _Nullable p);
+void member_declarator_delete(_Dtor struct member_declarator* _Owner _Opt p);
 
 struct member_declarator_list
 {
@@ -27250,7 +27209,7 @@ struct member_declarator_list* _Owner member_declarator_list(struct parser_ctx* 
     struct struct_or_union_specifier*, /*not const*/
     const struct specifier_qualifier_list* specifier_qualifier_list
 );
-void member_declarator_list_delete(_Dtor struct member_declarator_list* _Owner _Nullable p);
+void member_declarator_list_delete(_Dtor struct member_declarator_list* _Owner _Opt p);
 void member_declarator_list_add(struct member_declarator_list* list, struct member_declarator* _Owner p_item);
 
 struct block_item_list block_item_list(struct parser_ctx* ctx, bool* error);
@@ -27262,7 +27221,7 @@ struct compound_statement
 {
     /*
      compound-statement:
-       { block-item-list _Nullable }
+       { block-item-list _Opt }
     */
     struct token* first_token; /*{*/
     struct token* last_token; /*}*/
@@ -27281,7 +27240,7 @@ struct compound_statement
   it after the parameter checks have run. See compound_statement's body.
 */
 struct compound_statement* _Owner compound_statement(struct parser_ctx* ctx, bool is_function_body);
-void compound_statement_delete(_Dtor struct compound_statement* _Owner _Nullable p);
+void compound_statement_delete(_Dtor struct compound_statement* _Owner _Opt p);
 bool compound_statement_is_last_item_return(const struct compound_statement* p_compound_statement);
 
 struct defer_statement
@@ -27300,7 +27259,7 @@ struct defer_statement
     struct unlabeled_statement* _Owner unlabeled_statement;
 };
 
-void defer_statement_delete(_Dtor struct defer_statement* _Owner _Nullable p);
+void defer_statement_delete(_Dtor struct defer_statement* _Owner _Opt p);
 
 struct defer_list_item
 {
@@ -27340,7 +27299,7 @@ struct try_statement
 };
 
 struct try_statement* _Owner try_statement(struct parser_ctx* ctx);
-void try_statement_delete(_Dtor struct try_statement* _Owner _Nullable p);
+void try_statement_delete(_Dtor struct try_statement* _Owner _Opt p);
 
 struct asm_statement
 {
@@ -27350,7 +27309,7 @@ struct asm_statement
 
 struct asm_statement* _Owner asm_statement(struct parser_ctx* ctx);
 
-void asm_statement_delete(_Dtor struct asm_statement* _Owner _Nullable p);
+void asm_statement_delete(_Dtor struct asm_statement* _Owner _Opt p);
 
 struct case_label_list
 {
@@ -27417,7 +27376,7 @@ struct selection_statement
 };
 
 struct selection_statement* _Owner selection_statement(struct parser_ctx* ctx);
-void selection_statement_delete(_Dtor struct selection_statement* _Owner _Nullable  p);
+void selection_statement_delete(_Dtor struct selection_statement* _Owner _Opt  p);
 
 struct iteration_statement
 {
@@ -27425,8 +27384,8 @@ struct iteration_statement
       iteration-statement:
         "while" ( expression ) secondary-block
         "do" secondary-block "while" ( expression ) ;
-        "for" ( expression _Nullable ; expression _Nullable ; expression _Nullable ) secondary-block
-        "for" ( declaration expression _Nullable ; expression _Nullable ) secondary-block
+        "for" ( expression _Opt ; expression _Opt ; expression _Opt ) secondary-block
+        "for" ( declaration expression _Opt ; expression _Opt ) secondary-block
     */
 
     struct token* _Nonnull first_token;
@@ -27442,7 +27401,7 @@ struct iteration_statement
 };
 
 struct iteration_statement* _Owner iteration_statement(struct parser_ctx* ctx);
-void iteration_statement_delete(_Dtor struct iteration_statement* _Owner _Nullable p);
+void iteration_statement_delete(_Dtor struct iteration_statement* _Owner _Opt p);
 
 struct jump_statement
 {
@@ -27451,7 +27410,7 @@ struct jump_statement
        "goto" identifier ;
        "continue" ;
        "break" ;
-       "return" expression _Nullable ;
+       "return" expression _Opt ;
     */
 
     struct token* label;
@@ -27466,13 +27425,13 @@ struct jump_statement
 };
 
 struct jump_statement* _Owner jump_statement(struct parser_ctx* ctx);
-void jump_statement_delete(_Dtor struct jump_statement* _Owner _Nullable p);
+void jump_statement_delete(_Dtor struct jump_statement* _Owner _Opt p);
 
 struct expression_statement
 {
     /*
      expression-statement:
-       expression _Nullable;
+       expression _Opt;
        attribute-specifier-sequence expression ;
     */
 
@@ -27481,8 +27440,8 @@ struct expression_statement
     struct token* p_lint_token;
 };
 
-struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void expression_statement_delete(_Dtor struct expression_statement* _Owner _Nullable  p);
+struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void expression_statement_delete(_Dtor struct expression_statement* _Owner _Opt  p);
 
 struct block_item
 {
@@ -27503,10 +27462,10 @@ struct block_item
 };
 
 struct block_item* _Owner block_item(struct parser_ctx* ctx);
-void block_item_delete(_Dtor struct block_item* _Owner _Nullable p);
+void block_item_delete(_Dtor struct block_item* _Owner _Opt p);
 
 struct compound_statement* _Owner function_body(struct parser_ctx* ctx);
-void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Nullable p_function_declarator);
+void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Opt p_function_declarator);
 void check_compiler_dianostic_suppression(struct parser_ctx* ctx, const struct token* p_token);
 
 struct designator
@@ -27522,7 +27481,7 @@ struct designator
 };
 
 struct designator* _Owner designator(struct parser_ctx* ctx);
-void designator_delete(_Dtor struct designator* _Owner _Nullable p);
+void designator_delete(_Dtor struct designator* _Owner _Opt p);
 
 struct initializer_list_item
 {
@@ -27547,7 +27506,7 @@ struct initializer_list_item
     struct initializer_list_item* _Owner next;
 };
 
-void initializer_list_item_delete(_Dtor struct initializer_list_item* _Owner _Nullable p);
+void initializer_list_item_delete(_Dtor struct initializer_list_item* _Owner _Opt p);
 
 struct initializer_list
 {
@@ -27563,7 +27522,7 @@ struct initializer_list
 };
 
 struct initializer_list* _Owner initializer_list(struct parser_ctx* ctx, bool is_discarded);
-void initializer_list_delete(_Dtor struct initializer_list* _Owner _Nullable p);
+void initializer_list_delete(_Dtor struct initializer_list* _Owner _Opt p);
 void initializer_list_add(struct initializer_list* list, struct initializer_list_item* _Owner p_item);
 
 struct primary_block
@@ -27584,7 +27543,7 @@ struct primary_block
     struct asm_statement* _Owner asm_statement;
 };
 
-void primary_block_delete(_Dtor struct primary_block* _Owner _Nullable p);
+void primary_block_delete(_Dtor struct primary_block* _Owner _Opt p);
 
 struct secondary_block
 {
@@ -27597,8 +27556,8 @@ struct secondary_block
     struct statement* _Nonnull _Owner statement;
 };
 
-void secondary_block_delete(_Dtor struct secondary_block* _Owner _Nullable p);
-bool secondary_block_ends_with_jump(const struct secondary_block* _Nullable p_secondary_block);
+void secondary_block_delete(_Dtor struct secondary_block* _Owner _Opt p);
+bool secondary_block_ends_with_jump(const struct secondary_block* _Opt p_secondary_block);
 
 struct unlabeled_statement
 {
@@ -27615,8 +27574,8 @@ struct unlabeled_statement
     struct defer_statement* _Owner defer_statement;
 };
 
-struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void unlabeled_statement_delete(_Dtor struct unlabeled_statement* _Owner _Nullable p);
+struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void unlabeled_statement_delete(_Dtor struct unlabeled_statement* _Owner _Opt p);
 
 struct labeled_statement
 {
@@ -27628,8 +27587,8 @@ struct labeled_statement
     struct statement* _Nonnull _Owner statement;
 };
 
-struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void labeled_statement_delete(_Dtor struct labeled_statement* _Owner _Nullable p);
+struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void labeled_statement_delete(_Dtor struct labeled_statement* _Owner _Opt p);
 
 struct statement
 {
@@ -27642,8 +27601,8 @@ struct statement
     struct unlabeled_statement* _Owner unlabeled_statement;
 };
 
-struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void statement_delete(_Dtor struct statement* _Owner _Nullable  p);
+struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void statement_delete(_Dtor struct statement* _Owner _Opt  p);
 
 struct designator_list
 {
@@ -27657,7 +27616,7 @@ struct designator_list
 };
 
 struct designator_list* _Owner designator_list(struct parser_ctx* ctx);
-void designator_list_delete(_Dtor struct designator_list* _Owner _Nullable p);
+void designator_list_delete(_Dtor struct designator_list* _Owner _Opt p);
 void designator_list_add(struct designator_list* list, struct designator* _Owner p_item);
 
 struct designation
@@ -27670,7 +27629,7 @@ struct designation
 };
 
 struct designation* _Owner designation(struct parser_ctx* ctx);
-void designation_delete(_Dtor struct designation* _Owner _Nullable p);
+void designation_delete(_Dtor struct designation* _Owner _Opt p);
 
 struct type_qualifier_list
 {
@@ -27685,7 +27644,7 @@ struct type_qualifier_list
 };
 
 struct type_qualifier_list* _Owner type_qualifier_list(struct parser_ctx* ctx);
-void type_qualifier_list_delete(_Dtor struct type_qualifier_list* _Owner _Nullable p);
+void type_qualifier_list_delete(_Dtor struct type_qualifier_list* _Owner _Opt p);
 void type_qualifier_list_add(struct type_qualifier_list* list, struct type_qualifier* _Owner p_item);
 
 
@@ -27719,7 +27678,7 @@ struct attribute
     struct attribute* _Owner next;
 };
 
-void attribute_delete(_Dtor struct attribute* _Owner _Nullable p);
+void attribute_delete(_Dtor struct attribute* _Owner _Opt p);
 
 struct attribute_list
 {
@@ -27730,7 +27689,7 @@ struct attribute_list
 
 struct attribute_list* _Owner attribute_list(struct parser_ctx* ctx);
 void attribute_list_destroy(_Dtor struct attribute_list* p);
-void attribute_list_delete(_Dtor struct attribute_list* _Owner _Nullable p);
+void attribute_list_delete(_Dtor struct attribute_list* _Owner _Opt p);
 
 void attribute_list_add(struct attribute_list* list, struct attribute* _Owner p_item);
 
@@ -27745,12 +27704,7 @@ struct enumerator
         enumeration-constant attribute-specifier-sequence opt = constant-expression
     */
 
-    /*
-       If has_shared_ownership is
-        - true,  both AST and some map are sharing the ownership
-        - false, only AST OR and some map have the ownership
-    */
-    bool has_shared_ownership;
+    int ref_count; /* shared ownership */
     bool used; /* -unused-extern-report */
 
     struct token* _Nonnull token;
@@ -27767,9 +27721,9 @@ struct enumerator
     struct object value;
 };
 
-struct enumerator* _Owner enumerator(struct parser_ctx* ctx, const struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Nullable prev_decl_same_scope, struct object* p_enumerator_value, struct integer128* min_value, struct integer128* max_value, bool* next_ovf);
-struct enumerator* _Nonnull _Owner enumerator_add_ref(struct enumerator* p);
-void enumerator_delete(_Dtor struct enumerator* _Owner _Nullable  p);
+struct enumerator* _Owner enumerator(struct parser_ctx* ctx, const struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Opt prev_decl_same_scope, struct object* p_enumerator_value, struct integer128* min_value, struct integer128* max_value, bool* next_ovf);
+struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p);
+void enumerator_release(_Dtor struct enumerator* _Owner _Opt  p);
 
 struct attribute_argument_clause
 {
@@ -27782,7 +27736,7 @@ struct attribute_argument_clause
 };
 
 struct attribute_argument_clause* _Owner attribute_argument_clause(struct parser_ctx* ctx);
-void attribute_argument_clause_delete(_Dtor struct attribute_argument_clause* _Owner _Nullable p);
+void attribute_argument_clause_delete(_Dtor struct attribute_argument_clause* _Owner _Opt p);
 
 bool first_of_attribute(const struct parser_ctx* ctx);
 
@@ -27799,7 +27753,7 @@ struct balanced_token_sequence
 };
 
 struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser_ctx* ctx);
-void balanced_token_sequence_delete(_Dtor struct balanced_token_sequence* _Owner _Nullable  p);
+void balanced_token_sequence_delete(_Dtor struct balanced_token_sequence* _Owner _Opt  p);
 
 bool first_of_type_name(const struct parser_ctx* ctx);
 bool first_of_type_name_ahead(const struct parser_ctx* ctx);
@@ -27839,8 +27793,8 @@ struct label
     int label_id; //unique id inside the function scope
 };
 
-struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence);
-void label_delete(_Dtor struct label* _Owner _Nullable p);
+struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
+void label_delete(_Dtor struct label* _Owner _Opt p);
 
 struct ast
 {
@@ -27861,7 +27815,7 @@ void ast_destroy(_Dtor struct ast* ast);
 
 struct type make_type_using_declarator(struct parser_ctx* ctx, struct declarator* pdeclarator);
 
-struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Nullable p_file_scope_out, bool* berror);
+struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Opt p_file_scope_out, bool* berror);
 
 int initializer_init_new(struct parser_ctx* ctx,
                          struct type* p_current_object_type,
@@ -27873,7 +27827,7 @@ int initializer_init_new(struct parser_ctx* ctx,
 struct object* find_object_declarator_by_index(const struct object* p_object, struct member_declaration_list* list, int member_index);
 
 void check_dianostic_suppression_phase(struct parser_ctx* ctx, const struct token* p_token, int phase);
-const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Nullable p);
+const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Opt p);
 
 
 #line 18 "object.c"
@@ -28210,7 +28164,7 @@ void object_destroy(_Dtor struct object* p)
     }
 } //lint 29 assert line 484
 
-void object_delete(struct object* _Nullable _Owner p)
+void object_delete(struct object* _Opt _Owner p)
 {
     if (p)
     {
@@ -28930,7 +28884,7 @@ const struct object* object_get_array_of_element(const struct object* p_object, 
 int object_set(
     struct parser_ctx* ctx,
     struct object* to,
-    struct expression* _Nullable p_init_expression,
+    struct expression* _Opt p_init_expression,
     const struct object* from,
     bool is_constant,
     bool requires_constant_initialization)
@@ -30859,7 +30813,7 @@ void defer_visit_ctx_destroy(_Dtor struct defer_visit_ctx* p);
 void defer_start_visit_declaration(struct defer_visit_ctx* ctx, struct declaration* p_declaration);
 void defer_start_visit_compound_statement(struct defer_visit_ctx* ctx,
                                            struct compound_statement* p_compound_statement,
-                                           struct parameter_list* _Nullable p_parameter_list);
+                                           struct parameter_list* _Opt p_parameter_list);
 
 #line 19 "expressions.c"
 #include <math.h>
@@ -30952,8 +30906,8 @@ struct marker expression_to_marker(const struct expression* p_expression)
     return m;
 }
 
-static struct declarator* expression_pointee_owner(const struct expression* _Nullable e);
-static struct declarator* expression_named_declarator(const struct expression* _Nullable e)
+static struct declarator* expression_pointee_owner(const struct expression* _Opt e);
+static struct declarator* expression_named_declarator(const struct expression* _Opt e)
 {
     if (e == NULL)
     {
@@ -30978,7 +30932,7 @@ static struct declarator* expression_named_declarator(const struct expression* _
     return NULL;
 }
 
-static struct declarator* expression_deref_owner(const struct expression* _Nullable base)
+static struct declarator* expression_deref_owner(const struct expression* _Opt base)
 {
     if (base == NULL)
     {
@@ -30999,7 +30953,7 @@ static struct declarator* expression_deref_owner(const struct expression* _Nulla
     return expression_named_declarator(base); /* *p, p->m, p[i] */
 }
 
-static struct declarator* expression_pointee_owner(const struct expression* _Nullable e)
+static struct declarator* expression_pointee_owner(const struct expression* _Opt e)
 {
     if (e == NULL)
     {
@@ -31035,7 +30989,7 @@ static struct declarator* expression_pointee_owner(const struct expression* _Nul
     The variable an lvalue is reached from and how many indirections are crossed:
     x->p->v is x with 2. A cast stops the walk, as in expression_reached_through_const.
 */
-static struct declarator* expression_reachable_root(const struct expression* _Nullable e, int* derefs)
+static struct declarator* expression_reachable_root(const struct expression* _Opt e, int* derefs)
 {
     while (e != NULL)
     {
@@ -31076,7 +31030,7 @@ static struct declarator* expression_reachable_root(const struct expression* _Nu
 }
 
 /* p->q->v = 1: if p were const, this would break what callers assume (warning 120) */
-static void mark_pointee_reachable_written(const struct expression* _Nullable p, int min_derefs)
+static void mark_pointee_reachable_written(const struct expression* _Opt p, int min_derefs)
 {
     int derefs = 0;
     struct declarator* p_root = expression_reachable_root(p, &derefs);
@@ -31086,7 +31040,7 @@ static void mark_pointee_reachable_written(const struct expression* _Nullable p,
     }
 }
 
-static void mark_pointee_written(const struct expression* _Nullable p_lvalue, bool counts_as_set)
+static void mark_pointee_written(const struct expression* _Opt p_lvalue, bool counts_as_set)
 {
     mark_pointee_reachable_written(p_lvalue, 2);
 
@@ -31106,7 +31060,7 @@ static void mark_pointee_written(const struct expression* _Nullable p_lvalue, bo
     }
 }
 
-void expression_mark_discarded_write(const struct expression* _Nullable p_expression)
+void expression_mark_discarded_write(const struct expression* _Opt p_expression)
 {
     if (p_expression == NULL)
     {
@@ -31159,7 +31113,7 @@ void expression_mark_discarded_write(const struct expression* _Nullable p_expres
     }
 }
 
-static void mark_pointee_used(const struct parser_ctx* ctx, const struct expression* _Nullable p_expression)
+static void mark_pointee_used(const struct parser_ctx* ctx, const struct expression* _Opt p_expression)
 {
     /*
     * Inside sizeof / _Countof / _Alignof / traits the operand names the
@@ -31192,8 +31146,8 @@ static bool dest_pointee_is_const(const struct type* p_type)
     return type_is_pointed_const(p_type);
 }
 
-static void mark_pointee_escaped(const struct type* _Nullable p_dest_type_opt,
-                                 const struct expression* _Nullable p_source)
+static void mark_pointee_escaped(const struct type* _Opt p_dest_type_opt,
+                                 const struct expression* _Opt p_source)
 {
     if (p_source == NULL)
     {
@@ -32258,7 +32212,7 @@ static void check_printf_conversion(const struct parser_ctx* ctx,
 static void check_fmt(const struct parser_ctx* ctx,
                       const struct token* p_fmt_token,
                       const char* fmt,
-                      struct argument_expression* _Nullable p_first_var_arg)
+                      struct argument_expression* _Opt p_first_var_arg)
 {
     struct argument_expression* p_arg = p_first_var_arg;
     int n_specifiers = 0;
@@ -32725,7 +32679,7 @@ static void check_const_reachable_argument(const struct parser_ctx* ctx,
     if (!type_is_pointer(p_param_type) || type_is_pointed_const(p_param_type))
         return;
     /* free(x->p): a move, checked by extended_check_assigment (99/120) */
-    if (ctx->options.safety_enabled && type_is_owner(p_param_type) &&
+    if (ctx->options.enable_cake_contracts && type_is_owner(p_param_type) &&
         (p_argument->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER))
         return;
     if (!type_is_pointer_or_array(&p_argument->object.type))
@@ -33248,7 +33202,7 @@ struct generic_assoc_list generic_association_list(struct parser_ctx* ctx, struc
     return list;
 }
 
-void generic_association_delete(struct generic_association* _Owner _Nullable p)
+void generic_association_delete(struct generic_association* _Owner _Opt p)
 {
     if (p)
     {
@@ -33293,7 +33247,7 @@ void generic_assoc_list_swap(struct generic_assoc_list* a, struct generic_assoc_
     *b = temp;
 }
 
-void generic_selection_delete(struct generic_selection* _Owner _Nullable p)
+void generic_selection_delete(struct generic_selection* _Owner _Opt p)
 {
     if (p)
     {
@@ -34199,7 +34153,7 @@ static bool is_integer_or_floating_constant(enum token_type type)
 }
 
 /* the file scope (or enclosing function static) objects a function uses: its parameters may point to them (see flow_create_parameter_same_objects) */
-static void record_used_global(struct declarator* _Nullable p_function, const struct declarator* _Nullable p_declarator)
+static void record_used_global(struct declarator* _Opt p_function, const struct declarator* _Opt p_declarator)
 {
     if (p_function == NULL)
         return;
@@ -34215,7 +34169,7 @@ static void record_used_global(struct declarator* _Nullable p_function, const st
     if (p_function->used_globals_count == p_function->used_globals_capacity)
     {
         const int new_capacity = p_function->used_globals_capacity == 0 ? 4 : p_function->used_globals_capacity * 2;
-        const struct declarator* _Nullable* _Owner p_new =
+        const struct declarator** _Owner p_new =
             realloc(p_function->used_globals, (size_t)new_capacity * sizeof(p_function->used_globals[0]));
         if (p_new != NULL)
         {
@@ -34869,7 +34823,7 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
     return p_expression_node;
 }
 
-void argument_expression_delete(_Dtor struct argument_expression* _Owner _Nullable p)
+void argument_expression_delete(_Dtor struct argument_expression* _Owner _Opt p)
 {
     if (p)
     {
@@ -34992,17 +34946,6 @@ static void fix_member_type(struct type* p_type, const struct type* struct_type)
         */
         p_type->type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_OWNER;
     }
-
-    if (struct_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-    {
-        /*
-        * struct X { _Owner int i; };
-        * _View struct X x;
-        * x.i ;//is is not _Owner
-        */
-        p_type->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
-
 }
 
 static void fix_arrow_member_type(struct type* p_type, const struct type* left)
@@ -35018,14 +34961,6 @@ static void fix_arrow_member_type(struct type* p_type, const struct type* left)
         p_type->type_qualifier_flags |= TYPE_QUALIFIER_CONST;
     }
 
-    if (t.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-    {
-        /*
-        * const struct X * p;
-        */
-
-        p_type->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
 
     if (t.type_qualifier_flags & TYPE_QUALIFIER_CAKE_VIEW)
     {
@@ -35843,7 +35778,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
 
 struct expression* _Owner postfix_expression_compound_func_literal(struct parser_ctx* ctx,
                                                                         struct type_name* _Owner p_type_name_par,
-                                                                        struct storage_class_specifiers* _Owner _Nullable p_storage_class_specifiers_,
+                                                                        struct storage_class_specifiers* _Owner _Opt p_storage_class_specifiers_,
                                                                         struct token* p_first_token,
                                                                         bool is_discarded)
 {
@@ -38069,7 +38004,7 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                     The written tokens, not the type: inner pointer levels are nullable by
                     default, and a typedef may carry annotations.
                 */
-                for (const struct token* p_cast_token = open_parenthesis_token;
+                for (struct token* p_cast_token = open_parenthesis_token;
                      p_cast_token != NULL && p_cast_token != ctx->current;
                      p_cast_token = p_cast_token->next)
                 {
@@ -38079,11 +38014,19 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         p_cast_token->type == TK_KEYWORD_CAKE_UNINITIALIZED ||
                         p_cast_token->type == TK_KEYWORD_CAKE_CLEAR ||
                         p_cast_token->type == TK_KEYWORD_CAKE_VIEW ||
-                        p_cast_token->type == TK_KEYWORD_CAKE_NULLABLE ||
+                        p_cast_token->type == TK_KEYWORD_CAKE_OPT ||
                         p_cast_token->type == TK_KEYWORD_CAKE_NONNULL)
                     {
                         diagnostic(C_ERROR_ANNOTATION_IN_CAST, ctx, p_cast_token, NULL,
                                    "a cast cannot have ownership or nullability annotations: it keeps those of its operand");
+                        /* already reported here: not again as _Opt outside a parameter */
+                        for (struct token* p_rest = p_cast_token; p_rest != NULL && p_rest != ctx->current; p_rest = p_rest->next)
+                        {
+                            if (p_rest->type == TK_KEYWORD_CAKE_OPT)
+                            {
+                                p_rest->flags |= TK_FLAG_OPT_CHECKED;
+                            }
+                        }
                         break;
                     }
                 }
@@ -38211,7 +38154,7 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         const struct type* p_operand_type = &p_expression_node->left->object.type;
                         p_expression_node->object.type.type_qualifier_flags |=
                             p_operand_type->type_qualifier_flags &
-                            (TYPE_QUALIFIER_CAKE_NULLABLE | TYPE_QUALIFIER_CAKE_NONNULL | TYPE_QUALIFIER_CAKE_OWNER);
+                            (TYPE_QUALIFIER_CAKE_OPT | TYPE_QUALIFIER_CAKE_NONNULL | TYPE_QUALIFIER_CAKE_OWNER);
                         if (p_operand_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER)
                         {
                             /* still a temporary: `int* p = (int*)malloc(1)` loses the ownership */
@@ -39043,6 +38986,18 @@ static void check_comparison(const struct parser_ctx* ctx,
     bool equal_not_equal =
         op_token->type == '!=' ||
         op_token->type == '==';
+
+    /* C23 6.5.8: relational operators do not accept nullptr_t */
+    if (!equal_not_equal &&
+        (type_is_nullptr_t(&p_a_expression->object.type) ||
+         type_is_nullptr_t(&p_b_expression->object.type)))
+    {
+        diagnostic(C_ERROR_NULLPTR_COMPARISON,
+                   ctx,
+                   op_token, NULL,
+                   "relational comparison with operand of type 'nullptr_t'");
+        return;
+    }
 
     /* arrays and functions are compared as pointers */
     struct type a_type = type_lvalue_conversion(&p_a_expression->object.type);
@@ -40629,7 +40584,7 @@ void check_malloc_size_multiple_of_sizeof(const struct parser_ctx* ctx,
     type_destroy(&pointee_type);
 }
 
-void offsetof_designator_delete(struct offsetof_designator* _Owner _Nullable p)
+void offsetof_designator_delete(struct offsetof_designator* _Owner _Opt p)
 {
     struct offsetof_designator* _Owner p_item = p;
     while (p_item)
@@ -40642,7 +40597,7 @@ void offsetof_designator_delete(struct offsetof_designator* _Owner _Nullable p)
     }
 }
 
-void expression_delete(struct expression* _Owner _Nullable p)
+void expression_delete(struct expression* _Owner _Opt p)
 {
     if (p)
     {
@@ -40850,9 +40805,9 @@ static void merge_pointee_qualifiers(struct type* p_result, const struct type* p
 }
 
 /*
-* flow.md A15.8: in `c ? a : b` the _Nullable of the result value is left to
-* flow, but below it a and b share the pointed objects, so _Nullable and _Owner
-* must match at every pointee level.
+* flow.md A15.8: in `c ? a : b` the _Opt of the result value is left to
+* flow, but below it a and b share the pointed objects, so nullability and _Owner
+* must match at every pointee level. A pointee is nullable unless _Nonnull.
 */
 static bool conditional_pointees_are_compatible(const struct type* p_left, const struct type* p_right)
 {
@@ -40862,7 +40817,7 @@ static bool conditional_pointees_are_compatible(const struct type* p_left, const
     {
         const enum type_qualifier_flags mask =
             pa->category == TYPE_CATEGORY_POINTER ?
-            (TYPE_QUALIFIER_CAKE_NULLABLE | TYPE_QUALIFIER_CAKE_OWNER) : TYPE_QUALIFIER_CAKE_OWNER;
+            (TYPE_QUALIFIER_CAKE_NONNULL | TYPE_QUALIFIER_CAKE_OWNER) : TYPE_QUALIFIER_CAKE_OWNER;
         if ((pa->type_qualifier_flags & mask) != (pb->type_qualifier_flags & mask))
             return false;
         pa = pa->next;
@@ -41142,7 +41097,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
                     }
                     else
                     {
-                        if (ctx->options.safety_enabled &&
+                        if (ctx->options.enable_cake_contracts &&
                             !conditional_pointees_are_compatible(&left_type, &right_type))
                         {
                             struct osstream ss_a = { 0 };
@@ -41185,7 +41140,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
                     }
                     else
                     {
-                        if (ctx->options.safety_enabled &&
+                        if (ctx->options.enable_cake_contracts &&
                             !conditional_pointees_are_compatible(&left_type, &right_type))
                         {
                             struct osstream ss_a = { 0 };
@@ -41336,7 +41291,7 @@ bool expression_is_subjected_to_lvalue_conversion(const struct expression* expre
 }
 
 /*
-* Checks that only apply to cake's non-standard extensions (_Owner, _Nullable,
+* Checks that only apply to cake's non-standard extensions (_Owner, _Opt,
 * etc) rather than plain C semantics -- kept in their own function (with an
 * `extended_` prefix, next to check_assigment/check_type and friends) so
 * every diagnostic that mentions _Owner is easy to find in one place.
@@ -41359,13 +41314,13 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
     const struct type* const p_b_type = &p_b_expression->object.type;
 
     /* arguments: check_const_reachable_argument; owner moves: below */
-    const bool is_move = ctx->options.safety_enabled && type_is_owner(p_a_type) &&
+    const bool is_move = ctx->options.enable_cake_contracts && type_is_owner(p_a_type) &&
                          (p_b_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER);
     if (assignment_type != ASSIGMENT_TYPE_PARAMETER && !is_move)
         check_const_reachable_copy(ctx, p_a_type, p_b_expression, assignment_type);
     check_const_reachable_struct_copy(ctx, p_a_type, p_b_expression, assignment_type);
 
-    if (!ctx->options.safety_enabled)
+    if (!ctx->options.enable_cake_contracts)
         return;
 
     if (type_is_owner(p_a_type) && !type_is_owner(p_b_type))
@@ -41495,7 +41450,7 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
         /*
         * The mirror image: SRC's pointee is _Owner but DEST's is not, e.g.
         *
-        * int * _Owner _Nullable p = 0;
+        * int * _Owner _Opt p = 0;
         * int ** q = &p;   // q's type says nothing about owning *q
         * q = p2;         // silently overwrites p's owner value --
         * // check_assigment never sees this write,
@@ -41525,7 +41480,7 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
         }
     }
 
-    /* _Nullable, _Owner and function attributes (flow.md A15) */
+    /* _Opt, _Owner and function attributes (flow.md A15) */
     if (!expression_is_null_pointer_constant(p_b_expression))
     {
         struct type b_type = expression_is_subjected_to_lvalue_conversion(p_b_expression) ?
@@ -41579,6 +41534,37 @@ void check_assigment(const struct parser_ctx* ctx,
                    p_b_expression->first_token,
                    NULL,
                    "void value is not ignored as it ought to be");
+        return;
+    }
+
+    /*
+    * C23 6.5.16.1: nullptr_t converts only to a pointer, bool or nullptr_t,
+    * and a nullptr_t object takes only a null pointer constant or nullptr_t.
+    */
+    if (type_is_nullptr_t(p_b_type) &&
+        !type_is_pointer(p_a_type) &&
+        !type_is_bool(p_a_type) &&
+        !type_is_nullptr_t(p_a_type) &&
+        !type_is_void(p_a_type) &&
+        !(type_is_array(p_a_type) && assignment_type == ASSIGMENT_TYPE_PARAMETER))
+    {
+        struct osstream ss = { 0 };
+        print_type_no_names(&ss, p_a_type, &ctx->options.platform);
+        const struct marker expr_marker = expression_to_marker(p_b_expression);
+        diagnostic(C_ERROR_INCOMPATIBLE_TYPES, ctx, NULL, &expr_marker, "cannot convert 'nullptr_t' to '%s'", ss.c_str ? ss.c_str : "");
+        ss_close(&ss);
+        return;
+    }
+
+    if (type_is_nullptr_t(p_a_type) &&
+        !type_is_nullptr_t(p_b_type) &&
+        !is_null_pointer_constant)
+    {
+        struct osstream ss = { 0 };
+        print_type_no_names(&ss, p_b_type, &ctx->options.platform);
+        const struct marker expr_marker = expression_to_marker(p_b_expression);
+        diagnostic(C_ERROR_INCOMPATIBLE_TYPES, ctx, NULL, &expr_marker, "cannot convert '%s' to 'nullptr_t'", ss.c_str ? ss.c_str : "");
+        ss_close(&ss);
         return;
     }
 
@@ -41761,8 +41747,8 @@ void check_assigment(const struct parser_ctx* ctx,
     }
 
     if (type_is_arithmetic(p_a_type) &&
-        type_is_pointer_or_array(p_b_type)
-    /* && !type_is_nullptr_t(p_b_type) */)
+        type_is_pointer_or_array(p_b_type) &&
+        !type_is_nullptr_t(p_b_type))
     {
         {
             struct osstream ss_a = { 0 };
@@ -41781,9 +41767,9 @@ void check_assigment(const struct parser_ctx* ctx,
 
     if (is_null_pointer_constant && type_is_pointer(p_a_type))
     {
-        // TODO void F(int * [[_Nullable]] p)
+        // TODO void F(int * [[_Opt]] p)
         // F(0) when passing null we will check if the parameter
-        // have the anotation [[_Nullable]]
+        // have the anotation [[_Opt]]
 
         /* can be converted to any type */
 
@@ -41795,8 +41781,8 @@ void check_assigment(const struct parser_ctx* ctx,
     if ((is_null_pointer_constant || type_is_nullptr_t(p_b_type)) &&
         type_is_array(p_a_type) && assignment_type == ASSIGMENT_TYPE_PARAMETER)
     {
-        /* int a[_Nullable 2] is int* _Nullable a: null is fine */
-        if (!(p_a_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE))
+        /* int a[_Opt 2] is int* _Opt a: null is fine */
+        if (!(p_a_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OPT))
         {
             diagnostic(W_PASSING_NULL_AS_ARRAY,
                        ctx,
@@ -43317,11 +43303,11 @@ bool flow_alt_set_interval(struct flow_alternative* alt, long long lo, long long
 bool flow_alt_negate(const struct flow_alternative* in, struct flow_alternative* out);
 bool flow_alternative_can_be_zero(const struct flow_alternative* alt);
 
-void print_object_ptr(struct osstream* ss, const struct object* _Nullable p, bool is_parent);
+void print_object_ptr(struct osstream* ss, const struct object* _Opt p, bool is_parent);
 
 struct flow_alternatives
 {
-    struct flow_alternative* _Owner _Nullable* _Owner data;
+    struct flow_alternative* _Owner* _Owner data;
     int size;
     int capacity;
 };
@@ -43393,7 +43379,7 @@ struct flow_branch_implied_facts
 
 struct flow_branch
 {
-    struct flow_key_alternatives* _Owner _Nullable* _Owner buckets;
+    struct flow_key_alternatives* _Owner* _Owner buckets;
     int num_of_buckets;
     int num_of_entries;
 
@@ -43420,28 +43406,28 @@ struct flow_branch
 
 struct flow_branch_arena
 {
-    struct flow_branch* _Owner _Nullable * _Owner  data;
+    struct flow_branch* _Owner * _Owner  data;
     int size;
     int capacity;
 };
 
 struct flow_allocated_object_arena
 {
-    struct object*  _Owner _Nullable * _Owner data;
+    struct object*  _Owner * _Owner data;
     int size;
     int capacity;
 };
 
 void flow_branch_arena_clear(_Clear struct flow_branch_arena* a);
-struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct flow_branch* _Nullable parent, enum flow_branch_kind kind);
+struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct flow_branch* _Opt parent, enum flow_branch_kind kind);
 struct flow_branch* flow_branch_arena_new_dead(struct flow_branch_arena* a, struct flow_branch* parent, enum flow_branch_kind kind);
 
 void flow_allocated_object_arena_clear(_Clear struct flow_allocated_object_arena* a);
 struct object* flow_allocated_object_arena_new(struct flow_allocated_object_arena* a);
 
-struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Nullable m, const struct object* obj);
-struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Nullable m, const struct object* obj);
-void flow_branch_remove(struct flow_branch* _Nullable m, const struct object* obj);
+struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Opt m, const struct object* obj);
+struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Opt m, const struct object* obj);
+void flow_branch_remove(struct flow_branch* _Opt m, const struct object* obj);
 
 /*
     Every entry of the maps from `first` up the parent chain, stopping before
@@ -43456,21 +43442,21 @@ struct flow_branch_entries
     int bucket;
     const struct flow_key_alternatives* entry;
 };
-struct flow_branch_entries flow_branch_entries_begin(const struct flow_branch* _Nullable first, const struct flow_branch* _Nullable stop);
+struct flow_branch_entries flow_branch_entries_begin(const struct flow_branch* _Opt first, const struct flow_branch* _Opt stop);
 const struct flow_key_alternatives* flow_branch_entries_next(struct flow_branch_entries* it);
 
-void flow_branch_set_object_moved(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token);
-void flow_branch_set_object_zero(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token);
-void flow_branch_set_object_uninitialized(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token);
-void flow_branch_set_object_any_n(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled, bool release_owned_pointees, bool reach_pointees);
-void flow_branch_set_reachable_any_n(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled);
-void flow_branch_set_object_lifetime_ended(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token);
-void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Nullable m, const struct object* obj, bool is_clear, const struct token* _Nullable p_token);
+void flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+void flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+void flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+void flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
+void flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts);
+void flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token);
 
 void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms);
 void flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b);
-void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Nullable p_src,
-                                    const struct flow_branch* _Nullable p_retag_origin,
+void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
+                                    const struct flow_branch* _Opt p_retag_origin,
                                     bool full_state, bool join_reached_before);
 
 /* the objects static_debug(expr) shows */
@@ -43480,14 +43466,14 @@ struct flow_debug_filter
     int count;
 };
 
-void flow_branch_raw_dump(const struct flow_branch* _Nullable map, const struct flow_branch_arena* arena, bool colors, const struct flow_debug_filter* _Nullable p_filter);
+void flow_branch_raw_dump(const struct flow_branch* _Opt map, const struct flow_branch_arena* arena, bool colors, const struct flow_debug_filter* _Opt p_filter);
 
 
-struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a, struct flow_branch* _Nullable parent, bool is_true, const struct expression* _Nullable p_expr);
-const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow_alternative* alt, const struct flow_branch* _Nullable new_origin);
-void flow_branch_set_label(struct flow_branch* _Nullable m, const char* _Nullable label);
+struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a, struct flow_branch* _Opt parent, bool is_true, const struct expression* _Opt p_expr);
+const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow_alternative* alt, const struct flow_branch* _Opt new_origin);
+void flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label);
 bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind);
-bool flow_branch_is_under_same_object(const struct flow_branch* _Nullable p_map);
+bool flow_branch_is_under_same_object(const struct flow_branch* _Opt p_map);
 
 
 struct object_set
@@ -43503,7 +43489,7 @@ struct object_set
         exists purely so object_set_add doesn't have to linearly rescan it.
         See the comment on object_set_add for why this exists.
     */
-    const struct object* _Nullable* _Owner table;
+    const struct object** _Owner table;
     int table_capacity;
 };
 
@@ -43665,8 +43651,8 @@ struct flow_ctx
     int labels_size;
 
     /* pointees of the restrict parameters of the function: the result cannot point into them */
-    const struct object* _Nullable restrict_pointees[16];
-    const struct declarator* _Nullable restrict_parameters[16];
+    const struct object* restrict_pointees[16];
+    const struct declarator* restrict_parameters[16];
     int restrict_pointees_count;
 
     /*
@@ -43759,7 +43745,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.0.2"
+#define CAKE_VERSION "1.1.0"
 
 
  
@@ -43900,7 +43886,7 @@ struct codegen_ctx
 };
 
 /* Reports a construct the target cannot express and sets ctx->error. */
-void codegen_error(struct codegen_ctx* ctx, const struct token* _Nullable p_token, const char* fmt, ...);
+void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...);
 
 /* Returns 0 on success, non-zero if code generation failed (ctx->error). */
 int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss);
@@ -43928,7 +43914,7 @@ int initializer_init_new(struct parser_ctx* ctx,
 
 struct defer_statement* _Owner defer_statement(struct parser_ctx* ctx);
 
-void defer_statement_delete(struct defer_statement* _Owner _Nullable p)
+void defer_statement_delete(struct defer_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -44519,7 +44505,7 @@ static void check_indentation_style(const struct parser_ctx* ctx, const struct t
     }
 }
 
-static void format_refix_preceding_comments(const struct parser_ctx* ctx, const struct token* _Nullable boundary)
+static void format_refix_preceding_comments(const struct parser_ctx* ctx, const struct token* _Opt boundary)
 {
     /*
         -format only: outside it this is pure extra work, and worse than
@@ -44903,7 +44889,7 @@ static void diagnostic_print(const struct diagnostic_item* e, struct parser_ctx*
 }
 
 /* Free one entry and all its children. next must already be detached. */
-static void diagnostic_free(struct diagnostic_item* _Owner _Nullable e)
+static void diagnostic_free(struct diagnostic_item* _Owner _Opt e)
 {
     if (e)
     {
@@ -45115,7 +45101,7 @@ static void stringfy(const char* input, char* json_str_message, int output_size)
     json_str_message[k] = '\0';
 }
 
-static void ss_print_sarif_uri(struct osstream* ss, const char* _Nullable path)
+static void ss_print_sarif_uri(struct osstream* ss, const char* _Opt path)
 {
     static const char* const hex = "0123456789ABCDEF";
 
@@ -45167,8 +45153,8 @@ static void ss_append_indented(struct osstream* dest, const char* text)
 
 _Bool diagnostic(enum diagnostic_id w,
     const struct parser_ctx* ctx,
-    const struct token* _Nullable p_token_opt,
-    const struct marker* _Nullable p_marker_temp,
+    const struct token* _Opt p_token_opt,
+    const struct marker* _Opt p_marker_temp,
     const char* fmt, ...)
 {
     if (options_diagnostic_is_muted(&ctx->options, w))
@@ -45545,7 +45531,7 @@ bool first_of_type_qualifier_token(const struct token* p_token)
         p_token->type == TK_KEYWORD_CAKE_UNINITIALIZED ||
         p_token->type == TK_KEYWORD_CAKE_CLEAR ||
         p_token->type == TK_KEYWORD_CAKE_VIEW ||
-        p_token->type == TK_KEYWORD_CAKE_NULLABLE ||
+        p_token->type == TK_KEYWORD_CAKE_OPT ||
         p_token->type == TK_KEYWORD_CAKE_NONNULL;
 
     // __fastcall
@@ -45560,7 +45546,7 @@ bool first_of_type_qualifier(const struct parser_ctx* ctx)
     return first_of_type_qualifier_token(ctx->current);
 }
 
-struct map_entry* find_tag(struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct map_entry* find_tag(struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     if (ppscope_opt != NULL)
         *ppscope_opt = NULL; // out
@@ -45580,7 +45566,7 @@ struct map_entry* find_tag(struct parser_ctx* ctx, const char* lexeme, struct sc
     return NULL;
 }
 
-struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     if (ppscope_opt != NULL)
         *ppscope_opt = NULL; // out
@@ -45646,7 +45632,7 @@ struct struct_or_union_specifier* find_struct_or_union_specifier(const struct pa
     return p;
 }
 
-struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     struct map_entry* p_entry = find_variables(ctx, lexeme, ppscope_opt);
 
@@ -45667,7 +45653,7 @@ struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lex
     return NULL;
 }
 
-struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     struct map_entry* p_entry = find_variables(ctx, lexeme, ppscope_opt);
 
@@ -46209,8 +46195,8 @@ enum token_type is_keyword(const char* text, const struct platform* target)
         if (strcmp("_Clear", text) == 0)
             return TK_KEYWORD_CAKE_CLEAR; /* extension: param zeroes pointee / return pointee all-zero */
 
-        if (strcmp("_Nullable", text) == 0)
-            return TK_KEYWORD_CAKE_NULLABLE; /* extension */
+        if (strcmp("_Opt", text) == 0)
+            return TK_KEYWORD_CAKE_OPT; /* extension */
 
         if (strcmp("_Nonnull", text) == 0)
             return TK_KEYWORD_CAKE_NONNULL; /* extension: return never null */
@@ -46580,7 +46566,7 @@ static void check_dianostic_suppression_after(struct parser_ctx* ctx, const stru
     check_dianostic_suppression_phase(ctx, p_token, 1);
 }
 
-static void parser_skip_blanks(struct parser_ctx* ctx, struct token* _Nullable* _Nullable pp_token_lint)
+static void parser_skip_blanks(struct parser_ctx* ctx, struct token** _Opt pp_token_lint)
 {
     while (ctx->current && !(ctx->current->flags & TK_FLAG_FINAL))
     {
@@ -46682,7 +46668,7 @@ void find_definition_report(const struct parser_ctx* ctx)
         ctx->p_find_definition->lexeme);
 }
 
-void find_definition_set(struct parser_ctx* ctx, const struct token* _Nullable p_definition)
+void find_definition_set(struct parser_ctx* ctx, const struct token* _Opt p_definition)
 {
     if (ctx->p_find_definition == NULL)
         ctx->p_find_definition = p_definition;
@@ -46731,7 +46717,7 @@ void ctx_print(const struct parser_ctx* ctx, const char* fmt, ...)
     va_end(args);
 }
 
-bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Nullable p_token)
+bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Opt p_token)
 {
     if (ctx->options.request != REQUEST_COMPLETE || p_token == NULL ||
         (p_token->flags & TK_FLAG_MACRO_EXPANDED) ||
@@ -46885,7 +46871,7 @@ void unexpected_end_of_file(const struct parser_ctx* ctx)
 }
 
 NODISCARD
-static int parser_match_tk_core(struct parser_ctx* ctx, enum token_type type, struct token* _Nullable* _Nullable pp_token_lint)
+static int parser_match_tk_core(struct parser_ctx* ctx, enum token_type type, struct token** _Opt pp_token_lint)
 {
     int error = 0;
     if (ctx->current != NULL)
@@ -46922,7 +46908,7 @@ int parser_match_tk(struct parser_ctx* ctx, enum token_type type)
 }
 
 NODISCARD
-int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token* _Nullable* pp_token_lint)
+int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token** pp_token_lint)
 {
     return parser_match_tk_core(ctx, type, pp_token_lint);
 }
@@ -47109,7 +47095,7 @@ int add_specifier(const struct parser_ctx* ctx,
     return 0;
 }
 
-void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Nullable p)
+void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Opt p)
 {
     if (p)
     {
@@ -47142,7 +47128,7 @@ void declaration_specifiers_add(struct declaration_specifiers* list, struct decl
 }
 
 static void apply_gcc_struct_attributes(struct struct_or_union_specifier* p_struct,
-                                        const struct attribute_specifier_sequence* _Nullable p_attributes);
+                                        const struct attribute_specifier_sequence* _Opt p_attributes);
 
 struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* ctx,
     enum storage_class_specifier_flags default_storage_flag)
@@ -47162,7 +47148,7 @@ struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* 
     if (ctx->current == NULL)
         return NULL;
 
-    _Nullable struct declaration_specifiers* _Owner p_declaration_specifiers = calloc(1, sizeof(struct declaration_specifiers));
+    struct declaration_specifiers* _Owner p_declaration_specifiers = calloc(1, sizeof(struct declaration_specifiers));
 
     try
     {
@@ -47407,8 +47393,10 @@ struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* 
     return p_declaration_specifiers;
 }
 
+static void report_misplaced_opt(struct parser_ctx* ctx, struct token* _Opt p_first);
+
 struct declaration* _Owner declaration_core(struct parser_ctx* ctx,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence /* SINK */,
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence /* SINK */,
     bool can_be_function_definition,
     bool* is_function_definition,
     enum storage_class_specifier_flags default_storage_class_specifier_flags,
@@ -47557,6 +47545,8 @@ struct declaration* _Owner declaration_core(struct parser_ctx* ctx,
 
                 p_declaration->last_token = ctx->current;
 
+                report_misplaced_opt(ctx, p_declaration->first_token);
+
                 if (ctx->current->type == '{')
                 {
                     if (can_be_function_definition)
@@ -47637,7 +47627,7 @@ struct declaration* _Owner declaration_core(struct parser_ctx* ctx,
 }
 
 struct declaration* _Owner declaration(struct parser_ctx* ctx,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence,
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence,
     enum storage_class_specifier_flags storage_specifier_flags,
     bool extern_declaration);
 
@@ -47663,7 +47653,7 @@ struct declaration* _Owner function_definition_or_declaration(struct parser_ctx*
 
 struct simple_declaration* _Owner simple_declaration(struct parser_ctx* ctx,
     bool ignore_semicolon,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
 
     if (ctx->current == NULL)
@@ -47676,7 +47666,7 @@ struct simple_declaration* _Owner simple_declaration(struct parser_ctx* ctx,
     enum storage_class_specifier_flags storage_specifier_flags = STORAGE_SPECIFIER_BLOCK_SCOPE;
     /*
     * simple-declaration:
-    * declaration-specifiers init-declarator-list _Nullable ;
+    * declaration-specifiers init-declarator-list _Opt ;
     * attribute-specifier-sequence declaration-specifiers init-declarator-list ;
     */
 
@@ -47764,7 +47754,7 @@ static void check_const_candidate_parameters(const struct parser_ctx* ctx, struc
 static void check_unused_parameters(const struct parser_ctx* ctx, struct parameter_list* parameter_list);
 
 /* the parameter checks of a function body: a function definition, a local function or a function literal */
-void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Nullable p_function_declarator)
+void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Opt p_function_declarator)
 {
     if (p_function_declarator &&
         p_function_declarator->parameter_type_list_opt &&
@@ -47915,7 +47905,7 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
 struct secondary_block* _Owner secondary_block(struct parser_ctx* ctx);
 
 struct declaration* _Owner declaration(struct parser_ctx* ctx,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence,
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence,
     enum storage_class_specifier_flags storage_specifier_flags,
     bool extern_declaration)
 {
@@ -48122,7 +48112,7 @@ struct declaration* _Owner declaration(struct parser_ctx* ctx,
 // declaration-specifier attribute-specifier-sequenceopt
 // declaration-specifier declaration-specifiers
 
-void declaration_specifier_delete(struct declaration_specifier* _Owner _Nullable p)
+void declaration_specifier_delete(struct declaration_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -48177,24 +48167,24 @@ struct declaration_specifier* _Owner declaration_specifier(struct parser_ctx* ct
     return p_declaration_specifier;
 }
 
-struct init_declarator* _Nonnull _Owner init_declarator_add_ref(struct init_declarator* p)
+struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void init_declarator_delete(struct init_declarator* _Owner _Nullable p)
+void init_declarator_release(struct init_declarator* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29
         }
 
         initializer_delete(p->initializer);
-        declarator_delete(p->p_declarator);
+        declarator_release(p->p_declarator);
         assert(p->next == NULL);
         free(p); //lint 29 assert line 4312
     }
@@ -48323,7 +48313,7 @@ static bool trying_to_use_vm_type_from_enclosing_function(const struct type* p_t
 static void check_array_bracket_qualifiers(const struct parser_ctx* ctx,
                                            const struct type* p_type,
                                            bool is_parameter,
-                                           const struct token* _Nullable p_token)
+                                           const struct token* _Opt p_token)
 {
     const struct type* p = p_type;
     bool outermost = true;
@@ -48367,6 +48357,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
         p_init_declarator = calloc(1, sizeof(struct init_declarator));
         if (p_init_declarator == NULL)
             throw;
+        p_init_declarator->ref_count = 1;
 
         struct token* tkname = NULL;
 
@@ -48413,25 +48404,6 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
             type_destroy(&t);
         }
 
-        /*
-            a pointer variable is nullable unless _Nonnull: a local has its value tracked by
-            flow; a file scope or static one was written somewhere else, like a member
-        */
-        if (
-            !(p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_TYPEDEF) &&
-            type_is_pointer(&p_init_declarator->p_declarator->object.type) &&
-            !(p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            if (p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-            {
-                const bool is_local = is_automatic_variable(p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags);
-                if (ctx->options.safety_enabled) diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_init_declarator->p_declarator->first_token_opt ? p_init_declarator->p_declarator->first_token_opt : ctx->current, NULL,
-                           is_local ?
-                           "redundant '_Nullable': a local pointer is always nullable" :
-                           "redundant '_Nullable': a file scope or static pointer is nullable by default");
-            }
-            p_init_declarator->p_declarator->object.type.type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-        }
 
         if ((p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_RESTRICT) &&
             !(p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_ARRAY_BRACKET) /*error 1000*/ &&
@@ -48816,14 +48788,14 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                 * }
                 */
                 struct hash_item_set item = { 0 };
-                item.p_declarator = declarator_add_ref(p_previous_declarator);
+                item.p_declarator = declarator_share(p_previous_declarator);
                 hashmap_set(&ctx->scopes.tail->variables, declarator_name, &item);
                 hash_item_set_destroy(&item);
             }
             else
             {
                 struct hash_item_set item = { 0 };
-                item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+                item.p_init_declarator = init_declarator_share(p_init_declarator);
                 hashmap_set(&ctx->scopes.tail->variables, declarator_name, &item);
                 hash_item_set_destroy(&item);
 
@@ -48856,7 +48828,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
         {
             /* first time we see this declarator */
             struct hash_item_set item = { 0 };
-            item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+            item.p_init_declarator = init_declarator_share(p_init_declarator);
             hashmap_set(&ctx->scopes.tail->variables, declarator_name, &item);
             hash_item_set_destroy(&item);
         }
@@ -49115,12 +49087,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
 
                     type_set_qualifiers_using_declarator(&t, p_init_declarator->p_declarator);
 
-                    /* nothing was written: like any variable, an auto pointer is nullable (only parameters are non-null by default) */
-                    if (type_is_pointer(&t))
-                    {
-                        t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_NONNULL;
-                        t.type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-                    }
+                    t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_NONNULL;
 
                     type_visit_to_mark_anonymous(&t);
                     type_swap(&p_init_declarator->p_declarator->object.type, &t);
@@ -49454,7 +49421,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
     }
     catch
     {
-        init_declarator_delete(p_init_declarator);
+        init_declarator_release(p_init_declarator);
         p_init_declarator = NULL;
     }
 
@@ -49482,7 +49449,7 @@ void init_declarator_list_destroy(_Dtor struct init_declarator_list* p)
     {
         struct init_declarator* _Owner next = item->next;
         item->next = NULL;
-        init_declarator_delete(item);
+        init_declarator_release(item);
         item = next;
     }
 }
@@ -49529,7 +49496,7 @@ struct init_declarator_list init_declarator_list(struct parser_ctx* ctx,
     return init_declarator_list;
 }
 
-void storage_class_specifier_delete(struct storage_class_specifier* _Owner _Nullable p)
+void storage_class_specifier_delete(struct storage_class_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -49634,7 +49601,7 @@ void storage_class_specifiers_push(struct storage_class_specifiers* p,
     }
 
 }
-void storage_class_specifier_node_delete(struct storage_class_specifier_node* _Owner _Nullable p)
+void storage_class_specifier_node_delete(struct storage_class_specifier_node* _Owner _Opt p)
 {
     if (p)
     {
@@ -49643,7 +49610,7 @@ void storage_class_specifier_node_delete(struct storage_class_specifier_node* _O
     }
 }
 
-void storage_class_specifiers_delete(struct storage_class_specifiers* _Nullable _Owner p)
+void storage_class_specifiers_delete(struct storage_class_specifiers* _Opt _Owner p)
 {
     if (p)
     {
@@ -49837,7 +49804,7 @@ struct typeof_specifier* _Owner typeof_specifier(struct parser_ctx* ctx)
     return p_typeof_specifier;
 }
 
-void typeof_specifier_argument_delete(struct typeof_specifier_argument* _Owner _Nullable p)
+void typeof_specifier_argument_delete(struct typeof_specifier_argument* _Owner _Opt p)
 {
     if (p)
     {
@@ -49847,7 +49814,7 @@ void typeof_specifier_argument_delete(struct typeof_specifier_argument* _Owner _
     }
 }
 
-void typeof_specifier_delete(struct typeof_specifier* _Owner _Nullable p)
+void typeof_specifier_delete(struct typeof_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -49857,13 +49824,13 @@ void typeof_specifier_delete(struct typeof_specifier* _Owner _Nullable p)
     }
 }
 
-void type_specifier_delete(struct type_specifier* _Owner _Nullable p)
+void type_specifier_delete(struct type_specifier* _Owner _Opt p)
 {
     if (p)
     {
-        struct_or_union_specifier_delete(p->struct_or_union_specifier);
+        struct_or_union_specifier_release(p->struct_or_union_specifier);
         typeof_specifier_delete(p->typeof_specifier);
-        enum_specifier_delete(p->enum_specifier);
+        enum_specifier_release(p->enum_specifier);
         atomic_type_specifier_delete(p->atomic_type_specifier);
         expression_delete(p->bitint_constant_expression);
         free(p);
@@ -50124,7 +50091,7 @@ enum msvc_declspec_flags msvc_declspec_sequence_opt(struct parser_ctx* ctx)
     return msvc_declspec_flags;
 }
 
-static void gcc_attribute(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Nullable p_out)
+static void gcc_attribute(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Opt p_out)
 {
     /*
     * attribute :
@@ -50230,7 +50197,7 @@ static void gcc_attribute(struct parser_ctx* ctx, struct attribute_specifier_seq
     }
 }
 
-static void gcc_attribute_list(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Nullable p_out)
+static void gcc_attribute_list(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Opt p_out)
 {
     /*
     * attribute-list:
@@ -50265,7 +50232,7 @@ static void gcc_attribute_list(struct parser_ctx* ctx, struct attribute_specifie
     }
 }
 
-void gcc_attribute_specifier_opt(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Nullable p_out)
+void gcc_attribute_specifier_opt(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Opt p_out)
 {
     /*
     * attribute-specifier:
@@ -50678,9 +50645,9 @@ struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const s
     return NULL;
 }
 
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_add_ref(struct struct_or_union_specifier* p)
+struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
@@ -50689,13 +50656,13 @@ bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* 
     return p->first_token->type == TK_KEYWORD_UNION;
 }
 
-void struct_or_union_specifier_delete(struct struct_or_union_specifier* _Owner _Nullable p)
+void struct_or_union_specifier_release(struct struct_or_union_specifier* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29 (not leak)
         }
 
@@ -50712,7 +50679,7 @@ void struct_or_union_specifier_delete(struct struct_or_union_specifier* _Owner _
     declaration, not to the type.
 */
 static void apply_gcc_struct_attributes(struct struct_or_union_specifier* p_struct,
-                                        const struct attribute_specifier_sequence* _Nullable p_attributes)
+                                        const struct attribute_specifier_sequence* _Opt p_attributes)
 {
     if (p_attributes == NULL || p_struct->member_declaration_list.head == NULL)
         return;
@@ -50742,6 +50709,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
         p_struct_or_union_specifier = calloc(1, sizeof * p_struct_or_union_specifier);
         if (p_struct_or_union_specifier == NULL)
             throw;
+        p_struct_or_union_specifier->ref_count = 1;
 
         ctx->unique_tag_id++;
         p_struct_or_union_specifier->unique_id = ctx->unique_tag_id;
@@ -50840,7 +50808,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                     }
 
                     struct hash_item_set item = { 0 };
-                    item.p_struct_or_union_specifier = struct_or_union_specifier_add_ref(p_struct_or_union_specifier);
+                    item.p_struct_or_union_specifier = struct_or_union_specifier_share(p_struct_or_union_specifier);
                     hashmap_set(&ctx->scopes.tail->tags,
                         p_struct_or_union_specifier->tagtoken->lexeme,
                         &item);
@@ -50862,7 +50830,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                         p_struct_or_union_specifier->scope_level = ctx->scopes.tail->scope_level;
 
                         struct hash_item_set item = { 0 };
-                        item.p_struct_or_union_specifier = struct_or_union_specifier_add_ref(p_struct_or_union_specifier);
+                        item.p_struct_or_union_specifier = struct_or_union_specifier_share(p_struct_or_union_specifier);
                         hashmap_set(&ctx->scopes.tail->tags,
                             p_struct_or_union_specifier->tagtoken->lexeme,
                             &item);
@@ -50915,7 +50883,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
             p_struct_or_union_specifier->scope_level = ctx->scopes.tail->scope_level;
 
             struct hash_item_set item = { 0 };
-            item.p_struct_or_union_specifier = struct_or_union_specifier_add_ref(p_struct_or_union_specifier);
+            item.p_struct_or_union_specifier = struct_or_union_specifier_share(p_struct_or_union_specifier);
             hashmap_set(&ctx->scopes.tail->tags, p_struct_or_union_specifier->tag_name, &item);
             hash_item_set_destroy(&item);
         }
@@ -51110,7 +51078,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
     }
     catch
     {
-        struct_or_union_specifier_delete(p_struct_or_union_specifier);
+        struct_or_union_specifier_release(p_struct_or_union_specifier);
         p_struct_or_union_specifier = NULL;
     }
 
@@ -51152,7 +51120,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
             }
 
             /* found: leave the parser like an error */
-            struct_or_union_specifier_delete(p_struct_or_union_specifier);
+            struct_or_union_specifier_release(p_struct_or_union_specifier);
             p_struct_or_union_specifier = NULL;
         }
     }
@@ -51410,13 +51378,13 @@ struct member_declarator* _Owner member_declarator(
     return p_member_declarator;
 }
 
-void member_declarator_delete(struct member_declarator* _Owner _Nullable p)
+void member_declarator_delete(struct member_declarator* _Owner _Opt p)
 {
     if (p)
     {
         expression_delete(p->constant_expression);
         assert(p->next == NULL);
-        declarator_delete(p->declarator);
+        declarator_release(p->declarator);
         free(p); //lint 29 assert line 7459
     }
 }
@@ -51435,7 +51403,7 @@ void member_declarator_list_add(struct member_declarator_list* list, struct memb
     list->tail = p_item;
 }
 
-void member_declarator_list_delete(struct member_declarator_list* _Owner _Nullable p)
+void member_declarator_list_delete(struct member_declarator_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -51534,7 +51502,7 @@ void member_declaration_list_destroy(_Dtor struct member_declaration_list* p)
 
 struct member_declaration_list member_declaration_list(struct parser_ctx* ctx, struct struct_or_union_specifier* p_struct_or_union_specifier)
 {
-    _Nullable struct member_declaration_list list = { 0 };
+    struct member_declaration_list list = { 0 };
     // member_declaration
     // member_declaration_list member_declaration
 
@@ -51573,7 +51541,7 @@ struct member_declaration_list member_declaration_list(struct parser_ctx* ctx, s
     return list;
 }
 
-void member_declaration_delete(struct member_declaration* _Owner _Nullable p)
+void member_declaration_delete(struct member_declaration* _Owner _Opt p)
 {
     if (p)
     {
@@ -51602,6 +51570,8 @@ struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
         p_member_declaration = calloc(1, sizeof(struct member_declaration));
         if (p_member_declaration == NULL)
             throw;
+
+        struct token* const p_member_first_token = ctx->current;
 
         // attribute_specifier_sequence_opt specifier_qualifier_list member_declarator_list_opt ';'
         // static_assertion
@@ -51688,6 +51658,7 @@ struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
                 throw;
             }
 
+            report_misplaced_opt(ctx, p_member_first_token);
             check_no_space_before_semicolon_style(ctx, ctx->current);
             if (parser_match_tk(ctx, ';') != 0)
                 throw;
@@ -51899,7 +51870,7 @@ void specifier_qualifier_list_add(struct specifier_qualifier_list* list, struct 
     list->tail = p_item;
 }
 
-void specifier_qualifier_list_delete(struct specifier_qualifier_list* _Owner _Nullable p)
+void specifier_qualifier_list_delete(struct specifier_qualifier_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -52059,7 +52030,7 @@ struct specifier_qualifier_list* _Owner specifier_qualifier_list(struct parser_c
     return p_specifier_qualifier_list;
 }
 
-void type_specifier_qualifier_delete(struct type_specifier_qualifier* _Owner _Nullable p)
+void type_specifier_qualifier_delete(struct type_specifier_qualifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -52132,19 +52103,19 @@ const struct enumerator* find_enumerator_by_value(const struct parser_ctx* ctx, 
     return NULL;
 }
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_add_ref(struct enum_specifier* p)
+struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void enum_specifier_delete(struct enum_specifier* _Owner _Nullable p)
+void enum_specifier_release(struct enum_specifier* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29
         }
 
@@ -52165,12 +52136,12 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
     /*
     * enum-specifier:
     *
-    * "enum" attribute-specifier-sequence opt identifier _Nullable enum-type-specifier _Nullable
+    * "enum" attribute-specifier-sequence opt identifier _Opt enum-type-specifier _Opt
     * { enumerator-list }
     *
-    * "enum" attribute-specifier-sequence opt identifier _Nullable enum-type-specifier _Nullable
+    * "enum" attribute-specifier-sequence opt identifier _Opt enum-type-specifier _Opt
     * { enumerator-list , }
-    * enum identifier enum-type-specifier _Nullable
+    * enum identifier enum-type-specifier _Opt
     */
 
     struct enum_specifier* _Owner p_enum_specifier = NULL;
@@ -52188,6 +52159,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
         p_enum_specifier = calloc(1, sizeof * p_enum_specifier);
         if (p_enum_specifier == NULL)
             throw;
+        p_enum_specifier->ref_count = 1;
 
         p_enum_specifier->first_token = ctx->current;
         if (parser_match_tk(ctx, TK_KEYWORD_ENUM) != 0)
@@ -52364,7 +52336,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
                 throw;
 
             struct hash_item_set item = { 0 };
-            item.p_enum_specifier = enum_specifier_add_ref(p_enum_specifier);
+            item.p_enum_specifier = enum_specifier_share(p_enum_specifier);
             hashmap_set(&ctx->scopes.tail->tags, p_enum_specifier->tag_name, &item);
             hash_item_set_destroy(&item);
 
@@ -52421,7 +52393,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
                 p_enum_specifier->p_complete_enum_specifier = p_enum_specifier;
                 p_enum_specifier->first_tag_token = p_enum_specifier->tag_token;
                 struct hash_item_set item = { 0 };
-                item.p_enum_specifier = enum_specifier_add_ref(p_enum_specifier);
+                item.p_enum_specifier = enum_specifier_share(p_enum_specifier);
                 hashmap_set(&ctx->scopes.tail->tags, p_enum_specifier->tag_name, &item);
                 hash_item_set_destroy(&item);
             }
@@ -52429,7 +52401,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
     }
     catch
     {
-        enum_specifier_delete(p_enum_specifier);
+        enum_specifier_release(p_enum_specifier);
         p_enum_specifier = NULL;
     }
 
@@ -52474,7 +52446,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
         }
 
         /* found: leave the parser like an error */
-        enum_specifier_delete(p_enum_specifier);
+        enum_specifier_release(p_enum_specifier);
         p_enum_specifier = NULL;
     }
 
@@ -52509,7 +52481,7 @@ void enumerator_list_destroy(_Dtor struct enumerator_list* p)
     {
         struct enumerator* _Owner next = item->next;
         item->next = NULL;
-        enumerator_delete(item);
+        enumerator_release(item);
         item = next;
     }
 }
@@ -52546,7 +52518,7 @@ static void update_enumerator_list_range(const struct enumerator* p_enumerator, 
     }
 }
 
-struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Nullable prev_decl_same_scope)
+struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Opt prev_decl_same_scope)
 {
 
     /*
@@ -52657,19 +52629,19 @@ struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_speci
     return enumeratorlist;
 }
 
-struct enumerator* _Nonnull _Owner enumerator_add_ref(struct enumerator* p)
+struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void enumerator_delete(struct enumerator* _Owner _Nullable p)
+void enumerator_release(struct enumerator* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29 not a leak
         }
 
@@ -52694,7 +52666,7 @@ static bool enumerator_value_fits_underlying(const struct parser_ctx* ctx, const
 
 struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
     const struct enum_specifier* p_enum_specifier,
-    const struct enum_specifier* _Nullable prev_decl_same_scope,
+    const struct enum_specifier* _Opt prev_decl_same_scope,
     struct object* p_next_enumerator_value,
     struct integer128* min_value,
     struct integer128* max_value,
@@ -52712,6 +52684,7 @@ struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
         p_enumerator = calloc(1, sizeof(struct enumerator));
         if (p_enumerator == NULL)
             throw;
+        p_enumerator->ref_count = 1;
 
         p_enumerator->enum_specifier = p_enum_specifier;
         struct token* name = ctx->current;
@@ -52741,7 +52714,7 @@ struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
         }
 
         struct hash_item_set item = { 0 };
-        item.p_enumerator = enumerator_add_ref(p_enumerator);
+        item.p_enumerator = enumerator_share(p_enumerator);
         hashmap_set(&ctx->scopes.tail->variables, p_enumerator->token->lexeme, &item);
         hash_item_set_destroy(&item);
 
@@ -52824,13 +52797,13 @@ struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
     }
     catch
     {
-        enumerator_delete(p_enumerator);
+        enumerator_release(p_enumerator);
         p_enumerator = NULL;
     }
     return p_enumerator;
 }
 
-void alignment_specifier_delete(struct alignment_specifier* _Owner _Nullable p)
+void alignment_specifier_delete(struct alignment_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -52899,7 +52872,7 @@ struct alignment_specifier* _Owner alignment_specifier(struct parser_ctx* ctx)
     return alignment_specifier;
 }
 
-void atomic_type_specifier_delete(struct atomic_type_specifier* _Owner _Nullable p)
+void atomic_type_specifier_delete(struct atomic_type_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -52994,13 +52967,13 @@ struct type_qualifier* _Owner type_qualifier(struct parser_ctx* ctx)
     }
 
     /* nullability is part of the declaration with or without safety: the worst case is the same */
-    if (ctx->current->type == TK_KEYWORD_CAKE_NULLABLE)
-        p_type_qualifier->flags = TYPE_QUALIFIER_CAKE_NULLABLE;
+    if (ctx->current->type == TK_KEYWORD_CAKE_OPT)
+        p_type_qualifier->flags = TYPE_QUALIFIER_CAKE_OPT;
     else if (ctx->current->type == TK_KEYWORD_CAKE_NONNULL)
         p_type_qualifier->flags = TYPE_QUALIFIER_CAKE_NONNULL;
 
     /* without -annotations the others are ignored, like empty macros */
-    if (ctx->options.safety_enabled)
+    if (ctx->options.enable_cake_contracts)
     {
         switch (ctx->current->type)
         {
@@ -53046,7 +53019,7 @@ struct type_qualifier* _Owner type_qualifier(struct parser_ctx* ctx)
 }
 //
 
-void function_specifier_delete(struct function_specifier* _Owner _Nullable p)
+void function_specifier_delete(struct function_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -53092,19 +53065,19 @@ struct function_specifier* _Owner function_specifier(struct parser_ctx* ctx)
     return p_function_specifier;
 }
 
-struct declarator* _Nonnull _Owner declarator_add_ref(struct declarator* p)
+struct declarator* _Nonnull _Owner declarator_share(struct declarator* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void declarator_delete(struct declarator* _Owner _Nullable p)
+void declarator_release(struct declarator* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29 not a leak
         }
 
@@ -53126,7 +53099,7 @@ void declarator_delete(struct declarator* _Owner _Nullable p)
 */
 static int function_compile_asserts(struct parser_ctx* ctx,
     struct declarator* p_declarator,
-    struct declaration_specifiers* _Nullable p_declaration_specifiers_opt)
+    struct declaration_specifiers* _Opt p_declaration_specifiers_opt)
 {
     if (p_declarator->direct_declarator == NULL)
         return 0;
@@ -53150,6 +53123,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
             type_destroy(&return_type);
             return 1;
         }
+        p_result->ref_count = 1;
         type_swap(&p_result->object.type, &return_type);
         make_object(&p_result->object.type, &p_result->object, MAKE_STATE_UNITIALIZED, &ctx->options.platform);
         free(p_result->object.member_designator);
@@ -53157,7 +53131,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
         object_set_any(&p_result->object);
 
         struct hash_item_set item = { 0 };
-        item.p_declarator = declarator_add_ref(p_result);
+        item.p_declarator = declarator_share(p_result);
         hashmap_set(&p_function_declarator->parameters_scope.variables, "_result", &item);
         hash_item_set_destroy(&item);
         p_function_declarator->p_result_declarator = p_result; /* MOVED */ //lint 26
@@ -53190,10 +53164,10 @@ static int function_compile_asserts(struct parser_ctx* ctx,
 }
 
 struct declarator* _Owner declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable p_specifier_qualifier_list_opt,
-    struct declaration_specifiers* _Nullable p_declaration_specifiers_opt,
+    const struct specifier_qualifier_list* _Opt p_specifier_qualifier_list_opt,
+    struct declaration_specifiers* _Opt p_declaration_specifiers_opt,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pp_token_name_opt)
+    struct token** _Opt pp_token_name_opt)
 {
     /*
     * declarator:
@@ -53214,7 +53188,11 @@ struct declarator* _Owner declarator(struct parser_ctx* ctx,
         }
 
         p_declarator = calloc(1, sizeof(struct declarator));
-        if (p_declarator == NULL) throw;
+        if (p_declarator == NULL)
+        {
+            throw;
+        }
+        p_declarator->ref_count = 1;
 
         p_declarator->first_token_opt = ctx->current;
         p_declarator->pointer = pointer_opt(ctx);
@@ -53275,7 +53253,7 @@ struct declarator* _Owner declarator(struct parser_ctx* ctx,
     }
     catch
     {
-        declarator_delete(p_declarator);
+        declarator_release(p_declarator);
         p_declarator = NULL;
     }
 
@@ -53323,7 +53301,7 @@ struct function_declarator* declarator_find_function_declarator(const struct dec
 struct array_declarator* _Owner array_declarator(struct direct_declarator* _Owner p_direct_declarator, struct parser_ctx* ctx);
 struct function_declarator* _Owner function_declarator(struct direct_declarator* _Owner p_direct_declarator, struct parser_ctx* ctx);
 
-void function_declarator_delete(struct function_declarator* _Owner _Nullable p)
+void function_declarator_delete(struct function_declarator* _Owner _Opt p)
 {
     if (p)
     {
@@ -53331,17 +53309,17 @@ void function_declarator_delete(struct function_declarator* _Owner _Nullable p)
         scope_destroy(&p->parameters_scope);
         parameter_type_list_delete(p->parameter_type_list_opt);
         static_assertion_delete(p->p_compile_assert);
-        declarator_delete(p->p_result_declarator);
+        declarator_release(p->p_result_declarator);
 
         free(p);
     }
 }
 
-void direct_declarator_delete(struct direct_declarator* _Owner _Nullable p)
+void direct_declarator_delete(struct direct_declarator* _Owner _Opt p)
 {
     if (p)
     {
-        declarator_delete(p->declarator);
+        declarator_release(p->declarator);
         attribute_specifier_sequence_delete(p->p_attribute_specifier_sequence);
         array_declarator_delete(p->array_declarator);
         function_declarator_delete(p->function_declarator);
@@ -53351,10 +53329,10 @@ void direct_declarator_delete(struct direct_declarator* _Owner _Nullable p)
 }
 
 struct direct_declarator* _Owner direct_declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable p_specifier_qualifier_list,
-    struct declaration_specifiers* _Nullable p_declaration_specifiers,
+    const struct specifier_qualifier_list* _Opt p_specifier_qualifier_list,
+    struct declaration_specifiers* _Opt p_declaration_specifiers,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pp_token_name_opt)
+    struct token** _Opt pp_token_name_opt)
 {
     /*
     * direct-declarator:
@@ -53484,7 +53462,7 @@ struct direct_declarator* _Owner direct_declarator(struct parser_ctx* ctx,
     return p_direct_declarator;
 }
 
-void array_declarator_delete(struct array_declarator* _Owner _Nullable p)
+void array_declarator_delete(struct array_declarator* _Owner _Opt p)
 {
     if (p)
     {
@@ -53522,7 +53500,7 @@ static bool declarator_has_vm_type(const struct declarator* p_declarator)
 {
     /*
         Every caller guards before recursing (`if (dd->declarator) ...`), and the
-        parameter is not _Nullable, so a null check here is dead.
+        parameter is not _Opt, so a null check here is dead.
     */
     const struct direct_declarator* dd = p_declarator->direct_declarator;
     if (dd == NULL)
@@ -53762,7 +53740,7 @@ struct function_declarator* _Owner function_declarator(struct direct_declarator*
     return p_function_declarator;
 }
 
-void pointer_delete(struct pointer* _Owner _Nullable p)
+void pointer_delete(struct pointer* _Owner _Opt p)
 {
     if (p)
     {
@@ -53849,7 +53827,7 @@ struct pointer* _Owner pointer_opt(struct parser_ctx* ctx)
             if (first_of_type_qualifier(ctx))
             {
                 /* without -annotations _View is ignored, like an empty macro */
-                if (ctx->current->type == TK_KEYWORD_CAKE_VIEW && ctx->options.safety_enabled)
+                if (ctx->current->type == TK_KEYWORD_CAKE_VIEW && ctx->options.enable_cake_contracts)
                 {
                     diagnostic(C_ERROR_INVALID_QUALIFIER_FOR_POINTER,
                         ctx,
@@ -53905,7 +53883,7 @@ void type_qualifier_list_add(struct type_qualifier_list* list, struct type_quali
     list->tail = p_item;
 }
 
-void type_qualifier_list_delete(struct type_qualifier_list* _Owner _Nullable p)
+void type_qualifier_list_delete(struct type_qualifier_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -53975,7 +53953,7 @@ struct type_qualifier_list* _Owner type_qualifier_list(struct parser_ctx* ctx)
     return p_type_qualifier_list;
 }
 
-void parameter_type_list_delete(struct parameter_type_list* _Owner _Nullable p)
+void parameter_type_list_delete(struct parameter_type_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -54059,7 +54037,7 @@ void parameter_list_add(struct parameter_list* list, struct parameter_declaratio
     list->tail = p_item;
 }
 
-void parameter_list_delete(struct parameter_list* _Owner _Nullable p)
+void parameter_list_delete(struct parameter_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -54171,15 +54149,153 @@ struct parameter_list* _Owner parameter_list(struct parser_ctx* ctx)
     return p_parameter_list;
 }
 
-void parameter_declaration_delete(struct parameter_declaration* _Owner _Nullable p)
+void parameter_declaration_delete(struct parameter_declaration* _Owner _Opt p)
 {
     if (p)
     {
         attribute_specifier_sequence_delete(p->attribute_specifier_sequence_opt);
         declaration_specifiers_delete(p->declaration_specifiers);
-        declarator_delete(p->declarator);
+        declarator_release(p->declarator);
         assert(p->next == NULL);
         free(p); //lint 29 assert line 10173
+    }
+}
+
+/*
+    Reports every _Opt from p_first up to ctx->current that is not on the top level
+    of a parameter (mark_parameter_opt). Called before the ';' of a declaration, so
+    a //lint on that line sees it.
+*/
+static void report_misplaced_opt(struct parser_ctx* ctx, struct token* _Opt p_first)
+{
+    for (struct token* p_token = p_first; p_token != NULL && p_token != ctx->current; p_token = p_token->next)
+    {
+        if (p_token->type == TK_KEYWORD_CAKE_OPT &&
+            (p_token->flags & TK_FLAG_FINAL) &&
+            !(p_token->flags & TK_FLAG_OPT_CHECKED))
+        {
+            p_token->flags |= TK_FLAG_OPT_CHECKED;
+            diagnostic(C_ERROR_OPT_NOT_ON_PARAMETER, ctx, p_token, NULL,
+                       "'_Opt' is accepted only on a parameter: every other pointer is already nullable");
+        }
+    }
+}
+
+/*
+    _Opt is a state annotation: it removes the contract that the caller passes
+    the parameter non-null. So it is accepted only on the top level of a parameter:
+    the last pointer of `T* _Opt p`, or the brackets of `T a[_Opt N]`.
+    Marks those tokens; translation_unit reports every other _Opt.
+*/
+static void mark_parameter_opt(const struct declarator* _Opt p_declarator)
+{
+    if (p_declarator == NULL)
+    {
+        return;
+    }
+
+    const struct direct_declarator* p_direct = p_declarator->direct_declarator;
+    const struct type_qualifier_list* p_list = NULL;
+
+    /* a parenthesized declarator is the top level: T* (* _Opt p), T* (* _Opt p)(void) */
+    if (p_direct != NULL && p_direct->declarator != NULL)
+    {
+        mark_parameter_opt(p_direct->declarator);
+        return;
+    }
+    if (p_direct != NULL &&
+        p_direct->function_declarator != NULL &&
+        p_direct->function_declarator->direct_declarator != NULL &&
+        p_direct->function_declarator->direct_declarator->declarator != NULL)
+    {
+        mark_parameter_opt(p_direct->function_declarator->direct_declarator->declarator);
+        return;
+    }
+
+    if (p_direct != NULL && (p_direct->function_declarator != NULL || p_direct->array_declarator != NULL))
+    {
+        /* T a[_Opt N], T* a[_Opt N]: the brackets of the outermost array are the adjusted pointer; T* p(void) is not */
+        if (p_direct->array_declarator != NULL &&
+            p_direct->array_declarator->direct_declarator != NULL &&
+            p_direct->array_declarator->direct_declarator->array_declarator == NULL &&
+            p_direct->array_declarator->direct_declarator->function_declarator == NULL &&
+            p_direct->array_declarator->direct_declarator->declarator == NULL)
+        {
+            p_list = p_direct->array_declarator->type_qualifier_list_opt;
+        }
+    }
+    else if (p_declarator->pointer != NULL)
+    {
+        const struct pointer* p_last = p_declarator->pointer;
+        while (p_last->pointer != NULL)
+        {
+            p_last = p_last->pointer;
+        }
+        p_list = p_last->type_qualifier_list_opt;
+    }
+
+    if (p_list == NULL)
+    {
+        return;
+    }
+
+    for (struct type_qualifier* p = p_list->head; p != NULL; p = p->next)
+    {
+        if (p->token->type == TK_KEYWORD_CAKE_OPT)
+        {
+            p->token->flags |= TK_FLAG_OPT_CHECKED;
+        }
+    }
+}
+
+/*
+    _Opt among the specifiers of a parameter (`PINT _Opt p`, `_Opt int* p`):
+    - the declarator adds nothing (no *, [] or ()), so the type is the typedef's:
+      a pointer typedef makes _Opt the parameter's own qualifier, accepted.
+    - the parameter is not a pointer (`int _Opt x`): reported here, with a message
+      that names the real problem.
+    Anything else (`_Opt int* p`) is left to report_misplaced_opt.
+*/
+static void mark_parameter_specifier_opt(struct parser_ctx* ctx, const struct parameter_declaration* p_parameter_declaration)
+{
+    if (p_parameter_declaration->declaration_specifiers == NULL ||
+        p_parameter_declaration->declarator == NULL)
+    {
+        return;
+    }
+
+    const struct declarator* p_declarator = p_parameter_declaration->declarator;
+    const struct type* p_type = &p_declarator->object.type;
+    const bool is_pointer = type_is_pointer(p_type) || type_is_array(p_type);
+    const bool declarator_is_name =
+        p_declarator->pointer == NULL &&
+        (p_declarator->direct_declarator == NULL ||
+         (p_declarator->direct_declarator->declarator == NULL &&
+          p_declarator->direct_declarator->array_declarator == NULL &&
+          p_declarator->direct_declarator->function_declarator == NULL));
+
+    for (const struct declaration_specifier* p = p_parameter_declaration->declaration_specifiers->head; p != NULL; p = p->next)
+    {
+        if (p->type_specifier_qualifier == NULL ||
+            p->type_specifier_qualifier->type_qualifier == NULL)
+        {
+            continue;
+        }
+        struct token* p_token = p->type_specifier_qualifier->type_qualifier->token;
+        if (p_token->type != TK_KEYWORD_CAKE_OPT || (p_token->flags & TK_FLAG_OPT_CHECKED))
+        {
+            continue;
+        }
+        if (!is_pointer)
+        {
+            p_token->flags |= TK_FLAG_OPT_CHECKED;
+            diagnostic(C_ERROR_OPT_NOT_ON_PARAMETER, ctx, p_token, NULL,
+                       "'_Opt' is accepted only on a pointer parameter");
+        }
+        else if (declarator_is_name)
+        {
+            p_token->flags |= TK_FLAG_OPT_CHECKED; /* PINT _Opt p */
+        }
     }
 }
 
@@ -54255,15 +54371,9 @@ struct parameter_declaration* _Owner parameter_declaration(struct parser_ctx* ct
         type_swap(&p_parameter_declaration->declarator->object.type, &t);
         type_destroy(&t);
 
-        if (ctx->options.safety_enabled &&
-            type_is_pointer(&p_parameter_declaration->declarator->object.type) &&
-            (p_parameter_declaration->declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            diagnostic(W_REDUNDANT_NULLABILITY, ctx,
-                       p_parameter_declaration->declarator->first_token_opt ? p_parameter_declaration->declarator->first_token_opt : ctx->current,
-                       NULL,
-                       "redundant '_Nonnull': a pointer parameter is non-null by default");
-        }
+        mark_parameter_opt(p_parameter_declaration->declarator);
+        mark_parameter_specifier_opt(ctx, p_parameter_declaration);
+
 
         check_array_bracket_qualifiers(ctx,
                                        &p_parameter_declaration->declarator->object.type,
@@ -54327,7 +54437,7 @@ struct parameter_declaration* _Owner parameter_declaration(struct parser_ctx* ct
             }
 
             struct hash_item_set item = { 0 };
-            item.p_declarator = declarator_add_ref(p_parameter_declaration->declarator);
+            item.p_declarator = declarator_share(p_parameter_declaration->declarator);
 
             assert(p_parameter_declaration->declarator->name_opt != NULL); // add_ref will not change that
 
@@ -54407,7 +54517,7 @@ void print_direct_declarator(struct osstream* ss, struct direct_declarator* p_di
     }
 }
 
-const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Nullable p)
+const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Opt p)
 {
     if (p == NULL)
         return NULL;
@@ -54516,13 +54626,13 @@ void print_declarator(struct osstream* ss, struct declarator* p_declarator, bool
         print_direct_declarator(ss, p_declarator->direct_declarator, is_abstract);
 }
 
-void type_name_delete(struct type_name* _Owner _Nullable p)
+void type_name_delete(struct type_name* _Owner _Opt p)
 {
     if (p)
     {
         specifier_qualifier_list_delete(p->specifier_qualifier_list);
         type_destroy(&p->type);
-        declarator_delete(p->abstract_declarator);
+        declarator_release(p->abstract_declarator);
         free(p);
     }
 }
@@ -54594,7 +54704,7 @@ struct type_name* _Owner type_name(struct parser_ctx* ctx)
     return p_type_name;
 }
 
-void braced_initializer_delete(struct braced_initializer* _Owner _Nullable p)
+void braced_initializer_delete(struct braced_initializer* _Owner _Opt p)
 {
     if (p)
     {
@@ -54667,7 +54777,7 @@ struct braced_initializer* _Owner braced_initializer(struct parser_ctx* ctx)
     return p_bracket_initializer_list;
 }
 
-void initializer_delete(struct initializer* _Owner _Nullable p)
+void initializer_delete(struct initializer* _Owner _Opt p)
 {
     if (p)
     {
@@ -54762,7 +54872,7 @@ void initializer_list_add(struct initializer_list* list, struct initializer_list
     list->tail = p_item;
 }
 
-void initializer_list_item_delete(struct initializer_list_item* _Owner _Nullable p)
+void initializer_list_item_delete(struct initializer_list_item* _Owner _Opt p)
 {
     if (p)
     {
@@ -54773,7 +54883,7 @@ void initializer_list_item_delete(struct initializer_list_item* _Owner _Nullable
     }
 }
 
-void initializer_list_delete(struct initializer_list* _Owner _Nullable p)
+void initializer_list_delete(struct initializer_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -54792,8 +54902,8 @@ struct initializer_list* _Owner initializer_list(struct parser_ctx* ctx, bool is
 {
     /*
     * initializer-list:
-    * designation _Nullable initializer
-    * initializer-list , designation _Nullable initializer
+    * designation _Opt initializer
+    * initializer-list , designation _Opt initializer
     */
 
     struct initializer_list* _Owner p_initializer_list = NULL;
@@ -54908,7 +55018,7 @@ struct initializer_list* _Owner initializer_list(struct parser_ctx* ctx, bool is
     return p_initializer_list;
 }
 
-void designation_delete(struct designation* _Owner _Nullable p)
+void designation_delete(struct designation* _Owner _Opt p)
 {
     if (p)
     {
@@ -54959,7 +55069,7 @@ void designator_list_add(struct designator_list* list, struct designator* _Owner
     list->tail = p_item;
 }
 
-void designator_list_delete(struct designator_list* _Owner _Nullable p)
+void designator_list_delete(struct designator_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -55011,7 +55121,7 @@ struct designator_list* _Owner designator_list(struct parser_ctx* ctx)
     return p_designator_list;
 }
 
-void designator_delete(struct designator* _Owner _Nullable p)
+void designator_delete(struct designator* _Owner _Opt p)
 {
     if (p)
     {
@@ -55080,7 +55190,7 @@ struct designator* _Owner designator(struct parser_ctx* ctx)
     return p_designator;
 }
 
-void static_assertion_delete(struct static_assertion* _Owner _Nullable p)
+void static_assertion_delete(struct static_assertion* _Owner _Opt p)
 {
     if (p)
     {
@@ -55090,7 +55200,7 @@ void static_assertion_delete(struct static_assertion* _Owner _Nullable p)
     }
 }
 
-void pragma_declaration_delete(struct pragma_declaration* _Owner _Nullable p)
+void pragma_declaration_delete(struct pragma_declaration* _Owner _Opt p)
 {
     if (p)
     {
@@ -55260,7 +55370,7 @@ void execute_pragma_declaration(struct parser_ctx* ctx, struct pragma_declaratio
             p_pragma_token = pragma_declaration_match(p_pragma_token);
 
             /* Cake contracts + flow */
-            ctx->options.safety_enabled = safety_enable;
+            ctx->options.enable_cake_contracts = safety_enable;
             ctx->options.flow_analysis = safety_enable;
         }
         else if (p_pragma_token && strcmp(p_pragma_token->lexeme, "pack") == 0)
@@ -55558,7 +55668,7 @@ void attribute_specifier_sequence_add(struct attribute_specifier_sequence* list,
     list->tail = p_item;
 }
 
-void attribute_specifier_sequence_delete(struct attribute_specifier_sequence* _Owner _Nullable p)
+void attribute_specifier_sequence_delete(struct attribute_specifier_sequence* _Owner _Opt p)
 {
     if (p)
     {
@@ -55677,7 +55787,7 @@ static struct attribute_specifier_sequence* _Owner attribute_specifier_sequence(
     return p_attribute_specifier_sequence;
 }
 
-void attribute_specifier_delete(struct attribute_specifier* _Owner _Nullable p)
+void attribute_specifier_delete(struct attribute_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -55740,7 +55850,7 @@ struct attribute_specifier* _Owner attribute_specifier(struct parser_ctx* ctx)
     return p_attribute_specifier;
 }
 
-void attribute_delete(struct attribute* _Owner _Nullable p)
+void attribute_delete(struct attribute* _Owner _Opt p)
 {
     if (p)
     {
@@ -55776,7 +55886,7 @@ void attribute_list_destroy(_Dtor struct attribute_list* p)
     }
 }
 
-void attribute_list_delete(struct attribute_list* _Owner _Nullable p)
+void attribute_list_delete(struct attribute_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -56026,7 +56136,7 @@ struct attribute* _Owner attribute(struct parser_ctx* ctx)
     return p_attribute;
 }
 
-void attribute_argument_clause_delete(struct attribute_argument_clause* _Owner _Nullable p)
+void attribute_argument_clause_delete(struct attribute_argument_clause* _Owner _Opt p)
 {
     if (p)
     {
@@ -56059,7 +56169,7 @@ struct attribute_argument_clause* _Owner attribute_argument_clause(struct parser
     return p_attribute_argument_clause;
 }
 
-void balanced_token_sequence_delete(struct balanced_token_sequence* _Owner _Nullable p)
+void balanced_token_sequence_delete(struct balanced_token_sequence* _Owner _Opt p)
 {
     if (p)
     {
@@ -56149,7 +56259,7 @@ struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser
     return p_balanced_token_sequence;
 }
 
-void statement_delete(struct statement* _Owner _Nullable p)
+void statement_delete(struct statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -56159,7 +56269,7 @@ void statement_delete(struct statement* _Owner _Nullable p)
     }
 }
 
-struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     struct statement* _Owner p_statement = calloc(1, sizeof(struct statement));
     try
@@ -56364,7 +56474,7 @@ bool unlabeled_statement_ends_with_jump(const struct unlabeled_statement* p_unla
     return false;
 }
 
-bool secondary_block_ends_with_jump(const struct secondary_block* _Nullable p_secondary_block)
+bool secondary_block_ends_with_jump(const struct secondary_block* _Opt p_secondary_block)
 {
     if (p_secondary_block &&
         p_secondary_block->statement->unlabeled_statement)
@@ -56374,7 +56484,7 @@ bool secondary_block_ends_with_jump(const struct secondary_block* _Nullable p_se
     return false;
 }
 
-void secondary_block_delete(struct secondary_block* _Owner _Nullable p)
+void secondary_block_delete(struct secondary_block* _Owner _Opt p)
 {
     if (p)
     {
@@ -56383,7 +56493,7 @@ void secondary_block_delete(struct secondary_block* _Owner _Nullable p)
     }
 }
 
-void primary_block_delete(struct primary_block* _Owner _Nullable p)
+void primary_block_delete(struct primary_block* _Owner _Opt p)
 {
     if (p)
     {
@@ -56414,7 +56524,7 @@ static bool first_of_primary_block(const struct parser_ctx* ctx)
     return false;
 }
 
-void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Nullable p)
+void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -56427,7 +56537,7 @@ void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Nullable p)
     }
 }
 
-struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     /*
       unlabeled-statement:
@@ -56563,7 +56673,7 @@ struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, s
     return p_unlabeled_statement;
 }
 
-void label_delete(struct label* _Owner _Nullable p)
+void label_delete(struct label* _Owner _Opt p)
 {
     if (p)
     {
@@ -56574,7 +56684,7 @@ void label_delete(struct label* _Owner _Nullable p)
     }
 }
 
-struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     if (ctx->current == NULL)
     {
@@ -57016,7 +57126,7 @@ void case_label_list_push(struct case_label_list* list, struct label* pnew)
     }
 }
 
-void labeled_statement_delete(struct labeled_statement* _Owner _Nullable p)
+void labeled_statement_delete(struct labeled_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -57026,7 +57136,7 @@ void labeled_statement_delete(struct labeled_statement* _Owner _Nullable p)
     }
 }
 
-struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     struct labeled_statement* _Owner p_labeled_statement = calloc(1, sizeof(struct labeled_statement));
     try
@@ -57062,7 +57172,7 @@ struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struc
     return p_labeled_statement;
 }
 
-void compound_statement_delete(struct compound_statement* _Owner _Nullable p)
+void compound_statement_delete(struct compound_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -57403,7 +57513,7 @@ struct block_item_list block_item_list(struct parser_ctx* ctx, bool* error)
     return block_item_list;
 }
 
-void block_item_delete(struct block_item* _Owner _Nullable p)
+void block_item_delete(struct block_item* _Owner _Opt p)
 {
     if (p)
     {
@@ -57531,7 +57641,7 @@ struct block_item* _Owner block_item(struct parser_ctx* ctx)
     return p_block_item;
 }
 
-void try_statement_delete(struct try_statement* _Owner _Nullable p)
+void try_statement_delete(struct try_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -57542,7 +57652,7 @@ void try_statement_delete(struct try_statement* _Owner _Nullable p)
     }
 }
 
-void asm_statement_delete(struct asm_statement* _Owner _Nullable p)
+void asm_statement_delete(struct asm_statement* _Owner _Opt p)
 {
     if (p == NULL)
         return;
@@ -57573,7 +57683,7 @@ static struct asm_statement* _Owner msvc_asm_statement(struct parser_ctx* ctx)
         * https://learn.microsoft.com/en-us/cpp/assembler/inline/asm?view=msvc-170
         *
         * asm-block:
-        * __asm assembly-instruction ;_Nullable
+        * __asm assembly-instruction ;_Opt
         * __asm { assembly-instruction-list } ; opt
         *
         * assembly-instruction-list:
@@ -57941,7 +58051,7 @@ struct try_statement* _Owner try_statement(struct parser_ctx* ctx)
     return p_try_statement;
 }
 
-void selection_statement_delete(struct selection_statement* _Owner _Nullable p)
+void selection_statement_delete(struct selection_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -58107,9 +58217,9 @@ struct selection_statement* _Owner selection_statement(struct parser_ctx* ctx)
         Extension
 
         selection-statement: C2Y?
-        "if" ( init-statement _Nullable condition ) secondary-block
-        "if" ( init-statement _Nullable condition ) secondary-block "else" secondary-block
-        switch ( init-statement _Nullable condition ) secondary-block
+        "if" ( init-statement _Opt condition ) secondary-block
+        "if" ( init-statement _Opt condition ) secondary-block "else" secondary-block
+        switch ( init-statement _Opt condition ) secondary-block
 
         C2Y
 
@@ -58561,7 +58671,7 @@ struct defer_statement* _Owner defer_statement(struct parser_ctx* ctx)
     return p_defer_statement;
 }
 
-void iteration_statement_delete(struct iteration_statement* _Owner _Nullable p)
+void iteration_statement_delete(struct iteration_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -58873,7 +58983,7 @@ struct iteration_statement* _Owner iteration_statement(struct parser_ctx* ctx)
     return p_iteration_statement;
 }
 
-void jump_statement_delete(struct jump_statement* _Owner _Nullable p)
+void jump_statement_delete(struct jump_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -59098,7 +59208,7 @@ struct jump_statement* _Owner jump_statement(struct parser_ctx* ctx)
     return p_jump_statement;
 }
 
-void expression_statement_delete(struct expression_statement* _Owner _Nullable p)
+void expression_statement_delete(struct expression_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -59108,14 +59218,14 @@ void expression_statement_delete(struct expression_statement* _Owner _Nullable p
     }
 }
 
-struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     struct expression_statement* _Owner p_expression_statement = calloc(1, sizeof(struct expression_statement));
     try
     {
         /*
         * expression-statement:
-        * expression _Nullable ;
+        * expression _Opt ;
         * attribute-specifier-sequence expression ;
         */
         if (p_expression_statement == NULL)
@@ -59179,7 +59289,7 @@ void declaration_list_add(struct declaration_list* list, struct declaration* _Ow
     list->tail = p_declaration;
 }
 
-void simple_declaration_delete(struct simple_declaration* _Owner _Nullable p_simple_declaration)
+void simple_declaration_delete(struct simple_declaration* _Owner _Opt p_simple_declaration)
 {
     if (p_simple_declaration)
     {
@@ -59191,11 +59301,11 @@ void simple_declaration_delete(struct simple_declaration* _Owner _Nullable p_sim
     }
 }
 
-void condition_delete(struct condition* _Owner _Nullable p_condition)
+void condition_delete(struct condition* _Owner _Opt p_condition)
 {
     if (p_condition)
     {
-        init_declarator_delete(p_condition->p_init_declarator);
+        init_declarator_release(p_condition->p_init_declarator);
         expression_delete(p_condition->expression);
 
         attribute_specifier_sequence_delete(p_condition->p_attribute_specifier_sequence);
@@ -59292,7 +59402,7 @@ struct condition* _Owner condition(struct parser_ctx* ctx)
     return p_condition;
 }
 
-void init_statement_delete(struct init_statement* _Owner _Nullable p_init_statement)
+void init_statement_delete(struct init_statement* _Owner _Opt p_init_statement)
 {
     if (p_init_statement)
     {
@@ -59343,7 +59453,7 @@ struct init_statement* _Owner init_statement(struct parser_ctx* ctx, bool ignore
     return p_init_statement;
 }
 
-void declaration_delete(struct declaration* _Owner _Nullable p)
+void declaration_delete(struct declaration* _Owner _Opt p)
 {
     if (p)
     {
@@ -59799,6 +59909,9 @@ struct declaration_list translation_unit(struct parser_ctx* ctx, bool* berror)
                 break;
         }
 
+        /* what no declaration reported (e.g. a type name in sizeof): _Opt is accepted only on a parameter */
+        report_misplaced_opt(ctx, ctx->p_input_list->head);
+
         /* -find-definition reports nothing else, so these end-of-file checks are not needed */
         if (!options_is_find_request(&ctx->options))
             check_unused_declarators(ctx, &declaration_list);
@@ -59976,7 +60089,7 @@ struct compound_statement* _Owner function_body(struct parser_ctx* ctx)
     return p_compound_statement;
 }
 
-struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Nullable p_file_scope_out, bool* berror)
+struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Opt p_file_scope_out, bool* berror)
 {
     *berror = false;
 
@@ -60022,7 +60135,7 @@ struct ast get_ast(const struct options* options,
 
     struct preprocessor_ctx prectx = { 0 };
 
-    _Nullable struct parser_ctx ctx = { .p_input_list = &ast.token_list };
+    struct parser_ctx ctx = { .p_input_list = &ast.token_list };
     ctx.p_report = report;
 
     try
@@ -60304,7 +60417,7 @@ static bool object_is_unnamed_bitfield(const struct object* p_object)
         (p_object->member_designator == NULL || p_object->member_designator[0] == '\0');
 }
 
-static struct object* find_next_subobject_old(struct object* _Nullable it, struct type* p_type_out, bool* sub_object_of_union);
+static struct object* find_next_subobject_old(struct object* _Opt it, struct type* p_type_out, bool* sub_object_of_union);
 
 static struct object* find_first_subobject(struct object* p_object, struct type* p_type_out, bool* sub_object_of_union)
 {
@@ -60339,7 +60452,7 @@ static struct object* find_last_suboject_of_suboject(struct type* p_type_not_use
 }
 
 static struct object* find_next_subobject_old(
-    struct object* _Nullable it,
+    struct object* _Opt it,
     struct type* p_type_out,
     bool* sub_object_of_union)
 {
@@ -60390,7 +60503,7 @@ static struct object* find_next_subobject_old(
 }
 
 static struct object* find_next_subobject(
-    struct object* _Nullable it,
+    struct object* _Opt it,
     struct type* p_type_out,
     bool* sub_object_of_union)
 {
@@ -61153,7 +61266,7 @@ const char* _Owner compile_source(const char* pszoptions, const char* content, s
     put -format-lines=first:last in pszoptions - same flag as the CLI (see
     options.c), one parsing path instead of a second one just for this.
 */
-const char* _Owner cake_format(const char* pszoptions, const char* _Nullable path, const char* content, struct report* report);
+const char* _Owner cake_format(const char* pszoptions, const char* _Opt path, const char* content, struct report* report);
 
 /*
    This function is called by the web version
@@ -61632,7 +61745,7 @@ int compile_one_file(const char* file_name,
 
     const char* _Owner p_output_string = NULL;
 
-    _Nullable struct parser_ctx ctx = { .p_input_list = &ast.token_list };
+    struct parser_ctx ctx = { .p_input_list = &ast.token_list };
 
     struct tokenizer_ctx tctx = { 0 };
     struct token_list tokens = { 0 };
@@ -62591,7 +62704,7 @@ int compile(int argc, const char** argv, struct report* report)
     int no_files = 0;
 
     /* -find-definition: the files are compiled by find_definition_run() after the loop */
-    const char* _Nullable find_definition_files[256] = { 0 };
+    const char* find_definition_files[256] = { 0 };
     int find_definition_count = 0;
 
     struct global_unused_list unused_functions_state = { 0 };
@@ -62781,7 +62894,7 @@ int compile(int argc, const char** argv, struct report* report)
  * given a string s, produce argv by modifying the input string
  * return argc
  */
-static int strtoargv(char* s, int n, const char* _Nullable argv[ /* n */])
+static int strtoargv(char* s, int n, const char* argv[ /* n */])
 {
     int argvc = 0;
     char* p = s;
@@ -62807,7 +62920,7 @@ static int strtoargv(char* s, int n, const char* _Nullable argv[ /* n */])
 
 const char* _Owner compile_source(const char* pszoptions, const char* content, struct report* report)
 {
-    const char* _Nullable argv[100] = { 0 };
+    const char* argv[100] = { 0 };
     char string[200] = { 0 };
     snprintf(string, sizeof string, "exepath %s", pszoptions);
 
@@ -62885,7 +62998,7 @@ const char* _Owner compile_source(const char* pszoptions, const char* content, s
     return s;
 }
 
-const char* _Owner cake_format(const char* pszoptions, const char* _Nullable path, const char* content, struct report* report)
+const char* _Owner cake_format(const char* pszoptions, const char* _Opt path, const char* content, struct report* report)
 {
     const char* real_filename = (path != NULL && path[0] != '\0') ? path : "c:/main.c";
 
@@ -62898,7 +63011,7 @@ const char* _Owner cake_format(const char* pszoptions, const char* _Nullable pat
      * that trusts report->error_count == 0, like this one used to, would
      * then print that truncated token list instead of bailing out.
      */
-    const char* _Nullable argv[100] = { 0 };
+    const char* argv[100] = { 0 };
     char string[200] = { 0 };
     snprintf(string, sizeof string, "exepath %s", pszoptions);
     const int argc = strtoargv(string, 100, argv);
@@ -62948,7 +63061,7 @@ const char* _Owner cake_format(const char* pszoptions, const char* _Nullable pat
         if (prectx.n_errors > 0)
             throw;
 
-        _Nullable struct parser_ctx ctx = { .p_input_list = &ast.token_list };
+        struct parser_ctx ctx = { .p_input_list = &ast.token_list };
         ctx.options = options;
         ctx.p_report = report;
 
@@ -63034,7 +63147,7 @@ struct defer_scope
     struct defer_scope* _Owner previous;
 };
 
-void defer_scope_delete(struct defer_scope* _Nullable _Owner p)
+void defer_scope_delete(struct defer_scope* _Opt _Owner p)
 {
     if (p)
     {
@@ -63090,7 +63203,7 @@ static struct defer_scope* _Owner defer_visit_ctx_pop_child(struct defer_visit_c
     return p;
 }
 
-static void defer_visit_ctx_pop_until(struct defer_visit_ctx* ctx, struct defer_scope* _Nullable p_defer, struct defer_list* _Nullable p_defer_list)
+static void defer_visit_ctx_pop_until(struct defer_visit_ctx* ctx, struct defer_scope* _Opt p_defer, struct defer_list* _Opt p_defer_list)
 {
     if (ctx->searching_label_mode && ctx->p_label)
     {
@@ -64138,7 +64251,7 @@ void defer_visit_declaration(struct defer_visit_ctx* ctx, struct declaration* p_
 
 void defer_start_visit_compound_statement(struct defer_visit_ctx* ctx,
                                            struct compound_statement* p_compound_statement,
-                                           struct parameter_list* _Nullable p_parameter_list)
+                                           struct parameter_list* _Opt p_parameter_list)
 {
     try
     {
@@ -64263,7 +64376,7 @@ void defer_visit_ctx_destroy(_Dtor struct defer_visit_ctx* p)
 
 #define CAKE_PREFIX_LABEL "__L" /* Prefix used to create labels */
 
-void codegen_error(struct codegen_ctx* ctx, const struct token* _Nullable p_token, const char* fmt, ...)
+void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...)
 {
     ctx->error = true;
     if (ctx->p_report == NULL)
@@ -64280,7 +64393,7 @@ void codegen_error(struct codegen_ctx* ctx, const struct token* _Nullable p_toke
                    file, p_token ? p_token->line : 0, p_token ? p_token->col : 0, "%s", buffer);
 }
 
-static bool codegen_require_int128(struct codegen_ctx* ctx, const struct token* _Nullable p_token, const char* what)
+static bool codegen_require_int128(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* what)
 {
     if (ctx->options.platform.int128_n_bits >= 128)
         return true;
@@ -64291,7 +64404,7 @@ static bool codegen_require_int128(struct codegen_ctx* ctx, const struct token* 
 
 static void emit_line_directive(const struct codegen_ctx* ctx,
                                 struct osstream* oss,
-                                const struct token* _Nullable tk)
+                                const struct token* _Opt tk)
 {
     if (!ctx->options.line_directives)
         return;
@@ -64424,7 +64537,7 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
                     if (it2 == NULL)
                     {
                         struct hash_item_set item = { 0 };
-                        item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+                        item.p_init_declarator = init_declarator_share(p_init_declarator);
                         hashmap_set(&ctx->p_ast->file_scope.variables, new_name, &item);
                         hash_item_set_destroy(&item);
 
@@ -64455,7 +64568,7 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
         }
 
         struct hash_item_set item = { 0 };
-        item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+        item.p_init_declarator = init_declarator_share(p_init_declarator);
         hashmap_set(&ctx->p_ast->file_scope.variables, qualified_name, &item);
         hash_item_set_destroy(&item);
 
@@ -64523,7 +64636,7 @@ struct struct_entry
     struct struct_entry* next;
 };
 
-void struct_entry_delete(struct struct_entry* _Nullable _Owner p)
+void struct_entry_delete(struct struct_entry* _Opt _Owner p)
 {
     if (p)
     {
@@ -64596,7 +64709,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
 static void codegen_visit_secondary_block(struct codegen_ctx* ctx, struct osstream* oss, struct secondary_block* p_secondary_block);
 static void codegen_visit_init_declarator(struct codegen_ctx* ctx, struct osstream* oss, struct init_declarator* p_init_declarator, enum function_specifier_flags function_specifier_flags, enum storage_class_specifier_flags storage_class_specifier_flags);
 static void codegen_visit_init_declarator_list(struct codegen_ctx* ctx, struct osstream* oss, struct init_declarator_list* p_init_declarator_list, enum function_specifier_flags function_specifier_flags, enum storage_class_specifier_flags storage_class_specifier_flags);
-static void codegen_visit_compound_statement(struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement, struct osstream* _Nullable parameters_vars, struct osstream* _Nullable parameters_init);
+static void codegen_visit_compound_statement(struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement, struct osstream* _Opt parameters_vars, struct osstream* _Opt parameters_init);
 static void codegen_visit_statement(struct codegen_ctx* ctx, struct osstream* oss, struct statement* p_statement);
 static void codegen_visit_unlabeled_statement(struct codegen_ctx* ctx, struct osstream* oss, struct unlabeled_statement* p_unlabeled_statement);
 static void assign_each_member_from_initialization(struct codegen_ctx* ctx, struct osstream* ss, struct object* object,
@@ -64608,11 +64721,11 @@ static void codegen_emit_member_assignments_from_constexpr(struct codegen_ctx* c
                                                            const char* dest_prefix, const struct object* dest, const struct object* source, bool* first);
 static bool codegen_expr_takes_postfix_suffix(const struct expression* p_expression);
 
-static void d_print_type_core(struct codegen_ctx* ctx, struct osstream* ss, struct type* p_type0, const char* _Nullable name_opt, bool name_unnamed_parameters);
+static void d_print_type_core(struct codegen_ctx* ctx, struct osstream* ss, struct type* p_type0, const char* _Opt name_opt, bool name_unnamed_parameters);
 static void d_print_type(struct codegen_ctx* ctx,
                          struct osstream* ss,
                          struct type* p_type,
-                         const char* _Nullable name_opt,
+                         const char* _Opt name_opt,
                          bool print_storage_qualifier,
                          bool name_unnamed_parameters);
 
@@ -64898,8 +65011,8 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
 static int find_member_name(const struct type* p_type,
                             int index,
                             char name[100],
-                            struct member_declarator* _Nullable* pp_member,
-                            struct struct_or_union_specifier* _Nullable* pp_owner)
+                            struct member_declarator** pp_member,
+                            struct struct_or_union_specifier** pp_owner)
 {
     if (!type_is_struct_or_union(p_type))
         return 1;
@@ -65268,7 +65381,7 @@ static void codegen_emit_bitfield_store(struct codegen_ctx* ctx,
                                         struct member_declarator* p_member,
                                         const char* value,
                                         bool value_is_floating,
-                                        const struct object* _Nullable p_constant,
+                                        const struct object* _Opt p_constant,
                                         bool yield_value,
                                         bool fresh)
 {
@@ -65479,8 +65592,8 @@ static bool codegen_bitfield_access(struct codegen_ctx* ctx,
 static void codegen_emit_bitfield_assignment(struct codegen_ctx* ctx,
                                              struct osstream* oss,
                                              struct codegen_bitfield_access* p_access,
-                                             const char* _Nullable op,
-                                             struct expression* _Nullable p_right,
+                                             const char* _Opt op,
+                                             struct expression* _Opt p_right,
                                              bool postfix,
                                              bool yield_value)
 {
@@ -65587,7 +65700,7 @@ static struct member_declarator* codegen_member_declarator_of_object_index(struc
   for the root) to p_object, e.g. ".a.__m0.x". An anonymous struct member has
   the designator of its parent; codegen names it __mN (see struct printing).
 */
-static void codegen_print_designator(struct osstream* ss, const struct object* p_object, const struct object* _Nullable p_stop)
+static void codegen_print_designator(struct osstream* ss, const struct object* p_object, const struct object* _Opt p_stop)
 {
     const struct object* p_parent = p_object->parent;
     const char* designator = p_object->member_designator ? p_object->member_designator : "";
@@ -65623,8 +65736,8 @@ static void codegen_print_designator(struct osstream* ss, const struct object* p
 /* p_object is a member object that is a lowered bitfield: its struct and declarator */
 static bool codegen_object_is_lowered_bitfield(const struct codegen_ctx* ctx,
                                                const struct object* p_object,
-                                               struct struct_or_union_specifier* _Nullable* pp_owner,
-                                               struct member_declarator* _Nullable* pp_member)
+                                               struct struct_or_union_specifier** pp_owner,
+                                               struct member_declarator** pp_member)
 {
     /*
        the member declarator says if it is a bitfield: the type of the object
@@ -65672,7 +65785,7 @@ static bool codegen_emit_object_bitfield_store(struct codegen_ctx* ctx,
                                                const struct object* p_object,
                                                const char* value,
                                                bool value_is_floating,
-                                               const struct object* _Nullable p_constant,
+                                               const struct object* _Opt p_constant,
                                                bool yield_value,
                                                bool fresh)
 {
@@ -65811,7 +65924,7 @@ static bool codegen_emit_bitfield_init_statement(struct codegen_ctx* ctx,
                                                  struct osstream* ss,
                                                  const char* prefix,
                                                  const struct object* p_object,
-                                                 struct expression* _Nullable p_init,
+                                                 struct expression* _Opt p_init,
                                                  bool fresh)
 {
     struct struct_or_union_specifier* p_owner = NULL;
@@ -65850,8 +65963,8 @@ static bool codegen_emit_bitfield_init_statement(struct codegen_ctx* ctx,
 static bool codegen_emit_bitfield_operation(struct codegen_ctx* ctx,
                                             struct osstream* oss,
                                             struct expression* p_left,
-                                            const char* _Nullable op,
-                                            struct expression* _Nullable p_right,
+                                            const char* _Opt op,
+                                            struct expression* _Opt p_right,
                                             bool postfix,
                                             bool yield_value)
 {
@@ -66075,7 +66188,7 @@ static const char* _Nonnull get_op_by_expression_type(enum expression_type type)
     return "";
 }
 
-static void codegen_visit_compound_statement_2(const char* _Nullable var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement);
+static void codegen_visit_compound_statement_2(const char* _Opt var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement);
 
 /*
    Emits the runtime value of one VM array dimension.
@@ -66207,7 +66320,7 @@ static void codegen_emit_stable_lvalue(struct codegen_ctx* ctx, struct osstream*
   once by the caller), so an operand with side effects is not evaluated again.
 */
 static void codegen_vm_ptr_advance_text(struct codegen_ctx* ctx, struct osstream* oss,
-                                        struct expression* p_ptr_expr, const char* _Nullable lvalue_text, const char* op, struct expression* _Nullable p_count_expr)
+                                        struct expression* p_ptr_expr, const char* _Opt lvalue_text, const char* op, struct expression* _Opt p_count_expr)
 {
     /* an array operand ("a + 1" with "int a[n][m]") is the pointer it decays to */
     struct type pointer_type = type_lvalue_conversion(&p_ptr_expr->object.type);
@@ -66237,14 +66350,14 @@ static void codegen_vm_ptr_advance_text(struct codegen_ctx* ctx, struct osstream
 }
 
 static void codegen_vm_ptr_advance(struct codegen_ctx* ctx, struct osstream* oss,
-                                   struct expression* p_ptr_expr, const char* op, struct expression* _Nullable p_count_expr)
+                                   struct expression* p_ptr_expr, const char* op, struct expression* _Opt p_count_expr)
 {
     codegen_vm_ptr_advance_text(ctx, oss, p_ptr_expr, NULL, op, p_count_expr);
 }
 
 /* p += n and p -= n: p is written, so it is evaluated once */
 static void codegen_vm_ptr_assign_step(struct codegen_ctx* ctx, struct osstream* oss,
-                                       struct expression* p_ptr_expr, const char* op, struct expression* _Nullable p_count_expr)
+                                       struct expression* p_ptr_expr, const char* op, struct expression* _Opt p_count_expr)
 {
     struct osstream lvalue = { 0 };
     codegen_emit_stable_lvalue(ctx, &lvalue, p_ptr_expr);
@@ -66707,9 +66820,9 @@ static void codegen_emit_converted_compound_assignment(struct codegen_ctx* ctx,
                                                        struct osstream* oss,
                                                        struct expression* p_left,
                                                        const char* op,
-                                                       struct expression* _Nullable p_right,
+                                                       struct expression* _Opt p_right,
                                                        const struct type* p_operation_type,
-                                                       const char* _Nullable left_text)
+                                                       const char* _Opt left_text)
 {
     struct osstream left = { 0 };
     struct osstream operation = { 0 };
@@ -66799,7 +66912,7 @@ static void codegen_emit_converted_postfix(struct codegen_ctx* ctx,
 static void codegen_atomic_helper(struct codegen_ctx* ctx,
                                   const struct type* p_atomic_type,
                                   const char* kind,
-                                  const struct type* _Nullable p_operand_type,
+                                  const struct type* _Opt p_operand_type,
                                   bool return_old,
                                   char helper_name[100])
 {
@@ -68424,7 +68537,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 p_first_argument &&
                 type_is_pointer(&p_first_argument->expression->object.type))
             {
-                struct argument_expression* _Nullable arguments[6] = { 0 };
+                struct argument_expression* arguments[6] = { 0 };
                 int argument_count = 0;
                 for (struct argument_expression* p_argument = p_expression->argument_expression_list.head;
                      p_argument != NULL && argument_count < 6;
@@ -70547,8 +70660,8 @@ static void codegen_visit_block_item_list(struct codegen_ctx* ctx, struct osstre
 static void codegen_visit_compound_statement(struct codegen_ctx* ctx,
                                              struct osstream* oss,
                                              struct compound_statement* p_compound_statement,
-                                             struct osstream* _Nullable parameters_vars,
-                                             struct osstream* _Nullable parameters_init
+                                             struct osstream* _Opt parameters_vars,
+                                             struct osstream* _Opt parameters_init
 )
 {
     bool is_local = ctx->is_local;
@@ -70620,7 +70733,7 @@ static void codegen_visit_compound_statement(struct codegen_ctx* ctx,
     ss_close(&local);
 }
 
-static void codegen_visit_compound_statement_2(const char* _Nullable var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement)
+static void codegen_visit_compound_statement_2(const char* _Opt var_name, struct codegen_ctx* ctx, struct osstream* oss, struct compound_statement* p_compound_statement)
 {
     bool is_local = ctx->is_local;
     ctx->is_local = true;
@@ -70809,7 +70922,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
 
 static void register_struct_types_and_functions(struct codegen_ctx* ctx,
                                                 struct type* p_type0,
-                                                struct struct_entry* _Nullable p_struct_entry0)
+                                                struct struct_entry* _Opt p_struct_entry0)
 {
     try
     {
@@ -70861,7 +70974,7 @@ static void register_struct_types_and_functions(struct codegen_ctx* ctx,
                                 hash_item_set_destroy(&i);
                             }
 
-                            _Nullable struct struct_entry* _Owner p_struct_entry = calloc(1, sizeof * p_struct_entry);
+                            struct struct_entry* _Owner p_struct_entry = calloc(1, sizeof * p_struct_entry);
                             if (p_struct_entry == NULL)
                                 throw;
 
@@ -71066,7 +71179,7 @@ static void d_print_type_qualifier_flags(struct osstream* ss, bool* first, enum 
 static void d_print_type_core(struct codegen_ctx* ctx,
                               struct osstream* ss,
                               struct type* p_type0,
-                              const char* _Nullable name_opt,
+                              const char* _Opt name_opt,
                               bool name_unnamed_parameters)
 {
     struct type* p_type = p_type0;
@@ -71386,7 +71499,7 @@ static void d_print_type_core(struct codegen_ctx* ctx,
 static void d_print_type(struct codegen_ctx* ctx,
                          struct osstream* ss,
                          struct type* p_type,
-                         const char* _Nullable name_opt,
+                         const char* _Opt name_opt,
                          bool print_storage_qualifiers,
                          bool name_unnamed_parameters)
 {
@@ -73115,7 +73228,7 @@ void d_print_structs(struct codegen_ctx* ctx, struct osstream* ss, struct struct
 
 static int parse_line_directive(const char* src,
                                 int* line_num,
-                                const char* _Nullable* filename,
+                                const char** filename,
                                 size_t* fname_len)
 {
     const char* p = src;
@@ -73562,7 +73675,7 @@ union flow_alt_pool_node
 struct flow_alt_pool
 {
     union flow_alt_pool_node* free_list;
-    union flow_alt_pool_node* _Owner _Nullable* _Owner blocks;
+    union flow_alt_pool_node* _Owner* _Owner blocks;
     int blocks_size;
     int blocks_capacity;
     int live_count; /* nodes handed out and not yet returned */
@@ -73582,7 +73695,7 @@ static struct flow_alternative* _Owner flow_alt_pool_alloc(struct flow_alt_pool*
         if (pool->blocks_size == pool->blocks_capacity)
         {
             int new_capacity = pool->blocks_capacity == 0 ? 8 : pool->blocks_capacity * 2;
-            union flow_alt_pool_node* _Owner _Nullable* _Owner new_blocks =
+            union flow_alt_pool_node* _Owner* _Owner new_blocks =
                 realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
             if (new_blocks == NULL)
             {
@@ -73643,7 +73756,7 @@ void flow_alternatives_pool_shutdown(void)
     flow_alt_pool_free_all(&g_flow_alt_pool);
 }
 
-static void flow_alt_pool_free(struct flow_alt_pool* pool, struct flow_alternative* _Owner _Nullable p)
+static void flow_alt_pool_free(struct flow_alt_pool* pool, struct flow_alternative* _Owner _Opt p)
 {
     if (p == NULL)
         return;
@@ -73676,7 +73789,7 @@ static bool flow_alternatives_grow(struct flow_alternatives* vs)
         else
             new_capacity = vs->capacity + vs->capacity / 2; /* +50% */
 
-        struct flow_alternative* _Owner _Nullable* _Owner p =
+        struct flow_alternative* _Owner* _Owner p =
             realloc(vs->data, (size_t)new_capacity * sizeof(struct flow_alternative*));
 
         if (p == NULL) throw;
@@ -73760,7 +73873,7 @@ struct flow_alt_sort_item
     int index;
 };
 
-static int flow_alt_compare_ptr(const void* _Nullable p_left, const void* _Nullable p_right)
+static int flow_alt_compare_ptr(const void* _Opt p_left, const void* _Opt p_right)
 {
     int result = 0;
     if ((uintptr_t)p_left < (uintptr_t)p_right)
@@ -73831,7 +73944,7 @@ static int flow_alt_sort_item_compare(const void* p_left_void, const void* p_rig
     return result;
 }
 
-static int flow_branch_depth(const struct flow_branch* _Nullable p)
+static int flow_branch_depth(const struct flow_branch* _Opt p)
 {
     int depth = 0;
     for (; p; p = p->p_parent_map)
@@ -73840,7 +73953,7 @@ static int flow_branch_depth(const struct flow_branch* _Nullable p)
 }
 
 /* The deepest map both a and b are under (NULL when they share none). */
-static const struct flow_branch* flow_branch_common_ancestor(const struct flow_branch* _Nullable a, const struct flow_branch* _Nullable b)
+static const struct flow_branch* flow_branch_common_ancestor(const struct flow_branch* _Opt a, const struct flow_branch* _Opt b)
 {
     int depth_a = flow_branch_depth(a);
     int depth_b = flow_branch_depth(b);
@@ -74355,7 +74468,7 @@ static bool object_set_table_insert(struct object_set* l, const struct object* o
     if (l->table == NULL || l->size * 2 >= l->table_capacity)
     {
         int new_capacity = l->table_capacity ? l->table_capacity * 2 : 16;
-        const struct object* _Nullable* _Owner new_table = calloc((size_t)new_capacity, sizeof(struct object*));
+        const struct object** _Owner new_table = calloc((size_t)new_capacity, sizeof(struct object*));
         if (new_table == NULL)
             return false; /* fall back to inserting into items only; a rare rescan is safe */
 
@@ -74427,7 +74540,7 @@ static void flow_branch_rehash(struct flow_branch* m, int new_num_of_buckets)
 {
     assert(new_num_of_buckets > 0);
 
-    struct flow_key_alternatives* _Owner _Nullable* _Owner new_buckets =
+    struct flow_key_alternatives* _Owner* _Owner new_buckets =
         calloc(new_num_of_buckets, sizeof(struct flow_key_alternatives*));
 
     if (new_buckets == NULL)
@@ -74477,7 +74590,7 @@ static void flow_branch_maybe_grow(struct flow_branch* m)
     }
 }
 
-void flow_branch_remove(struct flow_branch* _Nullable m, const struct object* obj)
+void flow_branch_remove(struct flow_branch* _Opt m, const struct object* obj)
 {
     if (m == NULL)
         return; /* no map, nothing to remove */
@@ -74488,7 +74601,7 @@ void flow_branch_remove(struct flow_branch* _Nullable m, const struct object* ob
     }
 
     unsigned int idx = flow_hash_key(obj, m->num_of_buckets);
-    struct flow_key_alternatives* _Owner _Nullable* pp = &m->buckets[idx];
+    struct flow_key_alternatives* _Owner* pp = &m->buckets[idx];
     while (*pp)
     {
         struct flow_key_alternatives* _Owner e = *pp;
@@ -74504,7 +74617,7 @@ void flow_branch_remove(struct flow_branch* _Nullable m, const struct object* ob
     }
 }
 
-static void flow_branch_delete(struct flow_branch* _Owner _Nullable m);
+static void flow_branch_delete(struct flow_branch* _Owner _Opt m);
 
 void flow_branch_arena_clear(_Clear struct flow_branch_arena* a)
 {
@@ -74524,7 +74637,7 @@ void flow_branch_arena_clear(_Clear struct flow_branch_arena* a)
     a->capacity = 0;
 }
 
-struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct flow_branch* _Nullable parent, enum flow_branch_kind kind)
+struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct flow_branch* _Opt parent, enum flow_branch_kind kind)
 {
     try
     {
@@ -74543,7 +74656,7 @@ struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct fl
             int new_capacity = a->capacity == 0 ? 4
                 : a->capacity < FLOW_BRANCH_ARENA_GROW_DOUBLE_LIMIT ? a->capacity * 2
                 : a->capacity + a->capacity / 2;
-            struct flow_branch* _Owner _Nullable* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct flow_branch*));
+            struct flow_branch* _Owner* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct flow_branch*));
             if (new_data == NULL) throw;
             a->data = new_data; //lint 26
             a->capacity = new_capacity;
@@ -74615,7 +74728,7 @@ struct object* flow_allocated_object_arena_new(struct flow_allocated_object_aren
         if (a->size == a->capacity)
         {
             int new_capacity = a->capacity == 0 ? 4 : a->capacity * 2;
-            struct object* _Owner _Nullable* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct object*));
+            struct object* _Owner* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct object*));
             if (new_data == NULL)
             {
                 throw;
@@ -74663,7 +74776,7 @@ static struct flow_key_alternatives* flow_branch_find(const struct flow_branch* 
     return (struct flow_key_alternatives*)flow_branch_find_const(m, obj);
 }
 
-struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Nullable m, const struct object* obj)
+struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Opt m, const struct object* obj)
 {
     struct flow_branch* pm = m;
     while (pm)
@@ -74678,7 +74791,7 @@ struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Nullabl
     return NULL;
 }
 
-struct flow_branch_entries flow_branch_entries_begin(const struct flow_branch* _Nullable first, const struct flow_branch* _Nullable stop)
+struct flow_branch_entries flow_branch_entries_begin(const struct flow_branch* _Opt first, const struct flow_branch* _Opt stop)
 {
     struct flow_branch_entries it = { .map = first, .stop = stop, .bucket = -1, .entry = NULL };
     return it;
@@ -74710,7 +74823,7 @@ const struct flow_key_alternatives* flow_branch_entries_next(struct flow_branch_
     return it->entry;
 }
 
-struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Nullable m, const struct object* obj)
+struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Opt m, const struct object* obj)
 {
     if (m == NULL)
         return NULL;
@@ -74758,7 +74871,7 @@ struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Nullable
     }
 }
 
-/* a side of an entry pair: made at function entry or at a call (_Nullable, same object), it holds in the whole body and never closes in a join */
+/* a side of an entry pair: made at function entry or at a call (_Opt, same object), it holds in the whole body and never closes in a join */
 bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind)
 {
     return kind == FLOW_BRANCH_OPT_NULL || kind == FLOW_BRANCH_OPT_NONNULL ||
@@ -74766,7 +74879,7 @@ bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind)
 }
 
 /* p_map, or an ancestor, is a side of a same-object if (FLOW_BRANCH_SAME_OBJECT / NOT_SAME_OBJECT), or implies one */
-bool flow_branch_is_under_same_object(const struct flow_branch* _Nullable p_map)
+bool flow_branch_is_under_same_object(const struct flow_branch* _Opt p_map)
 {
     bool under_same_object = false;
     for (const struct flow_branch* p_branch = p_map; p_branch != NULL && !under_same_object; p_branch = p_branch->p_parent_map)
@@ -74783,7 +74896,7 @@ bool flow_branch_is_under_same_object(const struct flow_branch* _Nullable p_map)
     return under_same_object;
 }
 
-void flow_branch_set_object_moved(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token)
+void flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
 {
     if (m == NULL)
         return;
@@ -74861,7 +74974,7 @@ void flow_branch_set_object_moved(struct flow_branch* _Nullable m, const struct 
     }
 }
 
-void flow_branch_set_object_zero(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token)
+void flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
 {
     if (m == NULL)
         return;
@@ -74897,7 +75010,7 @@ void flow_branch_set_object_zero(struct flow_branch* _Nullable m, const struct o
     }
 }
 
-void flow_branch_set_object_uninitialized(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token)
+void flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
 {
     if (m == NULL)
         return;
@@ -74933,7 +75046,7 @@ void flow_branch_set_object_uninitialized(struct flow_branch* _Nullable m, const
     }
 }
 
-static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled, bool release_owned_pointees, bool reach_pointees);
+static void flow_branch_set_object_any_core(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
 
 /*
     A call may modify what the pointer members of its argument point to, one
@@ -74959,7 +75072,7 @@ static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, con
 
     reach_pointees: any other pointee may have been modified (the deep model).
 */
-static void flow_branch_set_pointees_any(struct flow_branch* m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled, bool release_owned_pointees, bool reach_pointees)
+static void flow_branch_set_pointees_any(struct flow_branch* m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
 {
     if (!type_is_pointer(&obj->type))
         return;
@@ -74995,14 +75108,14 @@ static void flow_branch_set_pointees_any(struct flow_branch* m, const struct obj
         if (release)
             flow_branch_set_object_lifetime_ended(m, pointees[i], p_token);
         else
-            flow_branch_set_object_any_core(m, pointees[i], p_token, nullable_enabled, false, false);
+            flow_branch_set_object_any_core(m, pointees[i], p_token, enable_cake_contracts, false, false);
     }
 
     free(pointees);
 }
 
 /* the pointee keeps its state; what its pointer members point to becomes ANY */
-void flow_branch_set_reachable_any_n(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled)
+void flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts)
 {
     if (m == NULL)
         return;
@@ -75011,25 +75124,25 @@ void flow_branch_set_reachable_any_n(struct flow_branch* _Nullable m, const stru
     {
         for (const struct object* member = obj->members.head; member; member = member->next)
         {
-            flow_branch_set_reachable_any_n(m, member, p_token, nullable_enabled);
+            flow_branch_set_reachable_any_n(m, member, p_token, enable_cake_contracts);
         }
         return;
     }
 
     /* through const the owned objects are not released, only possibly modified */
-    flow_branch_set_pointees_any(m, obj, p_token, nullable_enabled, false, true);
+    flow_branch_set_pointees_any(m, obj, p_token, enable_cake_contracts, false, true);
 }
 
 /*
     release_owned_pointees: what obj's owner pointer members point to may have been freed.
     reach_pointees: what obj's pointer members point to (one level deep) becomes ANY.
 */
-void flow_branch_set_object_any_n(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled, bool release_owned_pointees, bool reach_pointees)
+void flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
 {
-    flow_branch_set_object_any_core(m, obj, p_token, nullable_enabled, release_owned_pointees, reach_pointees);
+    flow_branch_set_object_any_core(m, obj, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
 }
 
-static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token, bool nullable_enabled, bool release_owned_pointees, bool reach_pointees)
+static void flow_branch_set_object_any_core(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
 {
     if (m == NULL)
         return;
@@ -75040,13 +75153,13 @@ static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, con
         {
             for (const struct object* member = obj->members.head; member; member = member->next)
             {
-                flow_branch_set_object_any_core(m, member, p_token, nullable_enabled, release_owned_pointees, reach_pointees);
+                flow_branch_set_object_any_core(m, member, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
             }
             return;
         }
 
         /* one level deep only: the pointees' own pointer members are not followed */
-        flow_branch_set_pointees_any(m, obj, p_token, nullable_enabled, release_owned_pointees, reach_pointees);
+        flow_branch_set_pointees_any(m, obj, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
 
         struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
         if (p_flow_key_alternatives == NULL) throw;
@@ -75060,7 +75173,7 @@ static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, con
             can never be null, "unknown value" or not. Without this,
             invalidating a struct's members (e.g. after passing &x to a
             plain mutable-pointer parameter, or through a _Out call) made
-            every non-_Nullable pointer member of that struct look
+            every non-_Opt pointer member of that struct look
             possibly-null afterward, even though nothing could have made it
             null -- found via a user-reported false positive:
 
@@ -75072,11 +75185,11 @@ static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, con
             Seed a NOT_EQUAL-0 PTR alternative instead for that case, so the
             member is still correctly treated as "unknown identity, but
             definitely non-null" -- the same guarantee flow3 already gives a
-            non-_Nullable pointer PARAMETER on entry.
+            non-_Opt pointer PARAMETER on entry.
         */
-        if (nullable_enabled &&
+        if (
                 type_is_pointer(&obj->type) &&
-                !type_is_nullable(&obj->type, nullable_enabled))
+                type_is_nonnull(&obj->type))
         {
             struct flow_alternative a =
             {
@@ -75107,7 +75220,7 @@ static void flow_branch_set_object_any_core(struct flow_branch* _Nullable m, con
     }
 }
 
-void flow_branch_set_object_lifetime_ended(struct flow_branch* _Nullable m, const struct object* obj, const struct token* _Nullable p_token)
+void flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
 {
     if (m == NULL)
         return;
@@ -75169,7 +75282,7 @@ void flow_branch_set_object_lifetime_ended(struct flow_branch* _Nullable m, cons
     }
 }
 
-void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Nullable m, const struct object* obj, bool is_clear, const struct token* _Nullable p_token)
+void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token)
 {
     if (m == NULL)
         return;
@@ -75239,7 +75352,7 @@ static void flow_branch_clear(_Clear struct flow_branch* m)
     m->same_object_of_parameters = false;
 }
 
-static void flow_branch_delete(struct flow_branch* _Owner _Nullable m)
+static void flow_branch_delete(struct flow_branch* _Owner _Opt m)
 {
     if (m == NULL)
         return;
@@ -75616,8 +75729,8 @@ void flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch*
     flow_branch_merge_arms(parent, arms, 2);
 }
 
-void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Nullable p_src,
-                                          const struct flow_branch* _Nullable p_retag_origin,
+void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
+                                          const struct flow_branch* _Opt p_retag_origin,
                                           bool full_state, bool join_reached_before)
 {
     struct object_set objs = { 0 };
@@ -75739,7 +75852,7 @@ void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_br
 }
 
 struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a,
-                                                       struct flow_branch* _Nullable parent, bool is_true, const struct expression* _Nullable p_expr)
+                                                       struct flow_branch* _Opt parent, bool is_true, const struct expression* _Opt p_expr)
 {
     struct flow_branch* m = flow_branch_arena_new(a, parent, is_true ? FLOW_BRANCH_TRUE_BRANCH : FLOW_BRANCH_FALSE_BRANCH);
     if (m)
@@ -75757,7 +75870,7 @@ struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a,
     alt's own p_narrowed_from (a condition narrowed twice, `c > 2 && c < 9`)
     still says where the value came from.
 */
-const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow_alternative* alt, const struct flow_branch* _Nullable new_origin)
+const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow_alternative* alt, const struct flow_branch* _Opt new_origin)
 {
     const struct flow_branch* provenance = alt->p_origin_map;
     bool origin_on_chain = false;
@@ -75776,7 +75889,7 @@ const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow
 }
 
 /* a copy of label, a ready string printed as it is */
-void flow_branch_set_label(struct flow_branch* _Nullable m, const char* _Nullable label)
+void flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label)
 {
     if (m != NULL && label != NULL)
     {
@@ -75822,7 +75935,7 @@ static const char* _Nonnull flow_branch_kind_name(enum flow_branch_kind kind)
 }
 
 /* #n: the map's index in the arena, stable for the function */
-static void flow_raw_dump_map_ref(const struct flow_branch_arena* arena, const struct flow_branch* _Nullable m)
+static void flow_raw_dump_map_ref(const struct flow_branch_arena* arena, const struct flow_branch* _Opt m)
 {
     if (m == NULL)
     {
@@ -75840,7 +75953,7 @@ static void flow_raw_dump_map_ref(const struct flow_branch_arena* arena, const s
     printf("#?(%p)", (const void*)m);
 }
 
-static bool flow_raw_dump_is_shown(const struct flow_debug_filter* _Nullable p_filter, const struct object* p)
+static bool flow_raw_dump_is_shown(const struct flow_debug_filter* _Opt p_filter, const struct object* p)
 {
     if (p_filter == NULL)
         return true;
@@ -75860,7 +75973,7 @@ static bool flow_raw_dump_is_shown(const struct flow_debug_filter* _Nullable p_f
     (the chain flow_branch_search_up reads). Maps are #n (arena index), objects
     their address and designator.
 */
-void flow_branch_raw_dump(const struct flow_branch* _Nullable map, const struct flow_branch_arena* arena, bool colors, const struct flow_debug_filter* _Nullable p_filter)
+void flow_branch_raw_dump(const struct flow_branch* _Opt map, const struct flow_branch_arena* arena, bool colors, const struct flow_debug_filter* _Opt p_filter)
 {
     static const char* const kinds[] = { "SIGNED", "UNSIGNED", "PTR", "REF" };
     static const char* const relations[] = { "UNINITIALIZED", "EQUAL", "NOT_EQUAL", "ANY", "GREATER", "GREATER_EQUAL", "LESS", "LESS_EQUAL" };
@@ -75975,21 +76088,21 @@ struct flow_true_false_branches
 static void flow_check_dianostic_suppression(struct flow_ctx* ctx, const struct token* p_token);
 
 
-static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Nullable p_expression);
+static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Opt p_expression);
 static void object_static_debug_collect(struct flow_ctx* ctx, const struct object* p_object, struct flow_debug_filter* p_filter, int depth);
 
-static void flow_check_object_at_exit(struct flow_ctx* ctx, const struct type* p_type, const struct object* p_obj, const struct marker* marker, const struct token* p_exit_token, bool in_view, const char* _Nullable p_root_name_opt, bool root_is_pointer);
+static void flow_check_object_at_exit(struct flow_ctx* ctx, const struct type* p_type, const struct object* p_obj, const struct marker* marker, const struct token* p_exit_token, bool in_view, const char* _Opt p_root_name_opt, bool root_is_pointer);
 static void flow_check_write_qualified_params_at_exit(struct flow_ctx* ctx, const struct marker* marker, const struct token* p_exit_token);
-static void flow_check_exiting_objects(struct flow_ctx* ctx, const struct expression* _Nullable p_return_expression, const struct marker* marker);
-static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx, const struct expression* p_expression_dest, const struct object* _Nullable p_object_dest, const struct marker* marker);
-static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Nullable member_obj, const struct expression* _Nullable p_member_expression, const struct token* _Nullable p_token);
+static void flow_check_exiting_objects(struct flow_ctx* ctx, const struct expression* _Opt p_return_expression, const struct marker* marker);
+static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx, const struct expression* p_expression_dest, const struct object* _Opt p_object_dest, const struct marker* marker);
+static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Opt member_obj, const struct expression* _Opt p_member_expression, const struct token* _Opt p_token);
 
 /* p_object now holds exactly one SIGNED value, set here. False when out of memory. */
 static bool flow_set_object_signed(struct flow_ctx* ctx,
                                    const struct object* p_object,
                                    long long value,
                                    enum flow_relation relation,
-                                   const struct token* _Nullable p_token)
+                                   const struct token* _Opt p_token)
 {
     struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
     if (e == NULL)
@@ -76017,41 +76130,41 @@ enum init_type
 
 static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                                              const struct expression* p_expression,
-                                             const struct object* _Nullable p_object_dest, /* uninitialized alawys */
-                                             const struct object* _Nullable p_object_src,
+                                             const struct object* _Opt p_object_dest, /* uninitialized alawys */
+                                             const struct object* _Opt p_object_src,
                                              enum init_type init_type,
                                              bool dest_is_dtor,
                                              bool dest_is_view);
 
 static void flow_branch_derive_implied_facts(struct flow_branch* p_arm, struct flow_branch* p_before);
-static bool flow_origins_compatible(const struct flow_branch* _Nullable o1, const struct flow_branch* _Nullable o2);
-static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Nullable chain, int branch_id);
+static bool flow_origins_compatible(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2);
+static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Opt chain, int branch_id);
 static bool flow_ref_sees_value(const struct flow_alternative* p_ref, const struct flow_alternative* p_value);
 static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression* p_expression);
-static int flow_alternative_truth(struct flow_branch* _Nullable map, const struct flow_alternative* alt, int depth);
-static int flow_object_truth(struct flow_branch* _Nullable map, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, int depth);
-static bool flow_map_has_same_object_fact(const struct flow_branch* _Nullable p_map);
+static int flow_alternative_truth(struct flow_branch* _Opt map, const struct flow_alternative* alt, int depth);
+static int flow_object_truth(struct flow_branch* _Opt map, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth);
+static bool flow_map_has_same_object_fact(const struct flow_branch* _Opt p_map);
 static const struct expression* flow_owner_sink_of(const struct type* p_dest_type, const struct expression* p_src);
-static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Nullable p_target_origin, const struct flow_branch* _Nullable p_target_narrowed_from);
+static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Opt p_target_origin, const struct flow_branch* _Opt p_target_narrowed_from);
 /*
     After the write in a target arm, tag the written value with the arm
     (as origin, or as narrowed-from map).
 */
 static void flow_branch_tag_pointer_target_arm(const struct flow_branch* p_arm);
-static bool flow_target_origins_exclusive(const struct flow_branch* _Nullable const target_origins[], const struct flow_branch* _Nullable const* _Nullable target_narrowed_from, const struct object* _Nullable const* _Nullable target_objects, int target_count);
-static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Nullable p_true, struct flow_branch* _Nullable p_false);
+static bool flow_target_origins_exclusive(const struct flow_branch* const target_origins[], const struct flow_branch* const* _Opt target_narrowed_from, const struct object* const* _Opt target_objects, int target_count);
+static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false);
 
-static void flow_widen_loop_variant_objects(struct flow_branch* _Nullable p_pass1_exit,
-                                            struct flow_branch* _Nullable p_pass2_exit,
-                                            struct flow_branch* _Nullable* arms,
+static void flow_widen_loop_variant_objects(struct flow_branch* _Opt p_pass1_exit,
+                                            struct flow_branch* _Opt p_pass2_exit,
+                                            struct flow_branch** arms,
                                             int num_arms,
-                                            const struct token* _Nullable p_token,
+                                            const struct token* _Opt p_token,
                                             bool allow_repeated_value);
 
 static void flow_apply_alloc_contract_to_dest(struct flow_ctx* ctx,
-                                              const struct type* _Nullable p_dest_type,
-                                              const struct object* _Nullable p_object_dest,
-                                              const struct expression* _Nullable p_src_expression);
+                                              const struct type* _Opt p_dest_type,
+                                              const struct object* _Opt p_object_dest,
+                                              const struct expression* _Opt p_src_expression);
 
 static long long flow_cast_integer_value(const struct flow_ctx* ctx, long long value, const struct type* target_type)
 {
@@ -76138,7 +76251,7 @@ static struct object flow_integer_alternative_to_object(const struct platform* t
 static bool flow_object_to_alternative_value(const struct flow_ctx* ctx,
                                              const struct object* obj,
                                              const struct object* p_typed,
-                                             const struct token* _Nullable p_token,
+                                             const struct token* _Opt p_token,
                                              struct flow_alternative* alt)
 {
     const bool is_unsigned = type_is_unsigned_integer(&p_typed->type);
@@ -76170,7 +76283,7 @@ static void flow_convert_alternative_to_type(const struct flow_ctx* ctx,
                                              struct flow_alternative* alt,
                                              const struct object* p_from,
                                              const struct object* p_to,
-                                             const struct token* _Nullable p_token)
+                                             const struct token* _Opt p_token)
 {
     const struct platform* const target = &ctx->ctx->options.platform;
     struct object source = flow_integer_alternative_to_object(target, alt, p_from);
@@ -76216,7 +76329,7 @@ static bool flow_scalar_relation_holds(long long x, enum expression_type op, lon
 
 
 /* the deepest branch that encloses both a and b */
-static const struct flow_branch* flow_shared_ancestor(const struct flow_branch* _Nullable a, const struct flow_branch* _Nullable b)
+static const struct flow_branch* flow_shared_ancestor(const struct flow_branch* _Opt a, const struct flow_branch* _Opt b)
 {
     for (const struct flow_branch* x = a; x; x = x->p_parent_map)
     {
@@ -76230,8 +76343,8 @@ static const struct flow_branch* flow_shared_ancestor(const struct flow_branch* 
 }
 
 static void flow_diagnose_map_path(const struct flow_ctx* ctx,
-                                   const struct flow_branch* _Nullable map,
-                                   const struct flow_branch* _Nullable p_use_map)
+                                   const struct flow_branch* _Opt map,
+                                   const struct flow_branch* _Opt p_use_map)
 {
     if (map == NULL)
         return;
@@ -76444,14 +76557,14 @@ static void flow_diagnose_state_origin(const struct flow_ctx* ctx,
 
 static void flow_explain_alternative(const struct flow_ctx* ctx,
                                      const struct flow_alternative* p_alternative,
-                                     const struct flow_branch* _Nullable p_alternative_map,
+                                     const struct flow_branch* _Opt p_alternative_map,
                                      const struct marker* p_marker)
 {
     flow_diagnose_state_origin(ctx, p_alternative, p_marker, W_LOCATION, 0);
     flow_diagnose_map_path(ctx, p_alternative_map, ctx->p_current_flow_branch);
 }
 
-static void flow_tag_branch_pair(struct flow_ctx* ctx, struct flow_branch* _Nullable p_true, struct flow_branch* _Nullable p_false)
+static void flow_tag_branch_pair(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false)
 {
     if (p_true == NULL || p_false == NULL || p_true == p_false)
         return; /* folded/degenerate pair -- no real branch */
@@ -76461,9 +76574,9 @@ static void flow_tag_branch_pair(struct flow_ctx* ctx, struct flow_branch* _Null
 }
 
 static struct flow_true_false_branches flow_ensure_branch_pair(struct flow_ctx* ctx,
-                                                       struct flow_branch* _Nullable p_fallback,
+                                                       struct flow_branch* _Opt p_fallback,
                                                        struct flow_true_false_branches pair,
-                                                       const struct expression* _Nullable p_expr)
+                                                       const struct expression* _Opt p_expr)
 {
     if (pair.p_true == pair.p_false)
     {
@@ -76516,12 +76629,12 @@ static void flow_visit_unlabeled_statement(struct flow_ctx* ctx, struct unlabele
 static void flow_visit_static_assertion(struct flow_ctx* ctx, struct static_assertion* p_static_assertion);
 static void flow_visit_declaration(struct flow_ctx* ctx, struct declaration* p_declaration);
 static void flow_visit_function_body(struct flow_ctx* ctx,
-                                     struct function_declarator* _Nullable p_function_declarator,
+                                     struct function_declarator* _Opt p_function_declarator,
                                      struct compound_statement* p_body,
                                      const struct type* p_function_type,
                                      const struct declarator* p_function,
                                      const struct declaration* p_declaration_opt);
-static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Nullable p_secondary_block);
+static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Opt p_secondary_block);
 static void flow_visit_struct_or_union_specifier(struct flow_ctx* ctx, struct struct_or_union_specifier* p_struct_or_union_specifier);
 static void flow_visit_statement(struct flow_ctx* ctx, struct statement* p_statement);
 static void flow_visit_enum_specifier(struct flow_ctx* ctx, struct enum_specifier* p_enum_specifier);
@@ -76682,10 +76795,10 @@ static void flow_defer_list_set_end_of_lifetime(struct flow_ctx* ctx,
     }
 }
 
-static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Nullable p_secondary_block)
+static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Opt p_secondary_block)
 {
     /*
-        _Owner _Nullable in the AST: an absent secondary block is an empty body,
+        _Owner _Opt in the AST: an absent secondary block is an empty body,
         so there is simply nothing to visit. Guarded here rather than at each
         of the fourteen call sites.
     */
@@ -76695,7 +76808,7 @@ static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_bl
     flow_visit_statement(ctx, p_secondary_block->statement);
 }
 
-static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, const struct token* _Nullable p_token)
+static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token)
 {
     if (ctx->p_current_flow_branch == NULL)
     {
@@ -76795,16 +76908,16 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
     An if outside the code being analysed: the decision was made by the caller
     of the function (a parameter) or by the callee (a result), so its two maps,
     children of p_parent, have a loose end and are never joined. Used for an
-    _Nullable pointer (null / non-null) and for two pointers (same object / not).
+    _Opt pointer (null / non-null) and for two pointers (same object / not).
 */
 static bool flow_outside_decision(struct flow_ctx* ctx,
-                                  struct flow_branch* _Nullable p_parent,
+                                  struct flow_branch* _Opt p_parent,
                                   enum flow_branch_kind true_kind,
                                   enum flow_branch_kind false_kind,
-                                  const char* _Nullable p_true_label,
-                                  const char* _Nullable p_false_label,
-                                  struct flow_branch* _Nullable* pp_true,
-                                  struct flow_branch* _Nullable* pp_false)
+                                  const char* _Opt p_true_label,
+                                  const char* _Opt p_false_label,
+                                  struct flow_branch** pp_true,
+                                  struct flow_branch** pp_false)
 {
     struct flow_branch* p_true = flow_branch_arena_new(&ctx->flow_branch_arena, p_parent, true_kind);
     struct flow_branch* p_false = flow_branch_arena_new(&ctx->flow_branch_arena, p_parent, false_kind);
@@ -76820,20 +76933,20 @@ static bool flow_outside_decision(struct flow_ctx* ctx,
 /*
     p = new(), or p = new_opt() when is_opt: the pointer's alternatives and its
     pointee (none when p_pointed_type is NULL). new() is any valid object,
-    local or not, it is not an allocation. An _Nullable pointer splits into a
+    local or not, it is not an allocation. An _Opt pointer splits into a
     null and a non-null map with no join: the decision was made outside, by
     the caller of a function for a parameter or by the callee for a result.
     The pointee's state is left to the caller.
 */
 static bool flow_seed_pointer_new(struct flow_ctx* ctx,
                                   struct flow_key_alternatives* p_entry,
-                                  const struct type* _Nullable p_pointed_type,
+                                  const struct type* _Opt p_pointed_type,
                                   enum make_state make_state,
                                   bool is_opt,
-                                  const char* _Nullable p_name,
-                                  const struct token* _Nullable p_token,
-                                  struct object* _Nullable* pp_pointed,
-                                  struct flow_branch* _Nullable* pp_nonnull_map)
+                                  const char* _Opt p_name,
+                                  const struct token* _Opt p_token,
+                                  struct object** pp_pointed,
+                                  struct flow_branch** pp_nonnull_map)
 {
     bool ok = false;
     *pp_pointed = NULL;
@@ -76912,16 +77025,16 @@ static bool flow_seed_pointer_new(struct flow_ctx* ctx,
     return ok;
 }
 
-static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Nullable p_name, const struct token* _Nullable p_token, int depth, bool force_opt);
+static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token, int depth, bool in_dtor);
 
-/* p_name is how the object is printed (p, f(x)), the labels of its _Nullable sides are made from it */
-static void flow_parameter_object_init(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Nullable p_name, const struct token* _Nullable p_token)
+/* p_name is how the object is printed (p, f(x)), the labels of its _Opt sides are made from it */
+static void flow_parameter_object_init(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token)
 {
     flow_parameter_object_init_r(ctx, p_object, p_type, p_name, p_token, 0, false);
 }
 
 /* the name of p_member of the object named p_parent_name, as the dump prints it: s.m, p->m, p[0] */
-static void flow_member_name(const char* _Nullable p_parent_name, const struct object* p_member, struct osstream* ss)
+static void flow_member_name(const char* _Opt p_parent_name, const struct object* p_member, struct osstream* ss)
 {
     const char* member = p_member->member_designator ? p_member->member_designator : "";
     if (member[0] != 0 && member[0] != '.' && member[0] != '[')
@@ -76938,12 +77051,11 @@ static void flow_member_name(const char* _Nullable p_parent_name, const struct o
     }
 }
 
-static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Nullable p_name, const struct token* _Nullable p_token, int depth, bool force_opt)
+static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token, int depth, bool in_dtor)
 {
     if (ctx->p_current_flow_branch == NULL)
         return;
 
-    const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
 
     try
     {
@@ -76973,7 +77085,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 }
                 struct osstream member_ss = { 0 };
                 flow_member_name(p_name, p_member, &member_ss);
-                flow_parameter_object_init_r(ctx, p_member, &p_member->type, member_ss.c_str, p_token, depth, force_opt);
+                flow_parameter_object_init_r(ctx, p_member, &p_member->type, member_ss.c_str, p_token, depth, in_dtor);
                 ss_close(&member_ss);
             }
             return;
@@ -77017,18 +77129,19 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
         /*parameter are any by default*/
         relation = FLOW_RELATION_ANY;
 
-        /* Pointer parameter initial state: it always points to an object. Non-_Nullable (or nullable disabled, null is not checked) => that object only, pointee ANY; nullable_enabled + _Nullable => two correlated null/non-null alternatives (below). */
+        /* Pointer parameter initial state (independent of #pragma safety): non-null at entry unless _Opt => that object only, pointee ANY; _Opt => two correlated null/non-null alternatives (below). */
         if (p_type != NULL &&
                 (type_is_pointer(p_type) || type_is_array(p_type)) &&
-                (!nullable_enabled || !type_is_nullable(p_type, nullable_enabled)) &&
-                !force_opt)
+                /* only the parameter itself is non-null unless _Opt; members and pointees are nullable unless _Nonnull */
+                ((p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) ? !type_is_opt(p_type) : type_is_nonnull(p_type)) &&
+                !in_dtor)
         {
             /* Array parameters decay to pointers and are non-null too. */
             /*
                 TODO decide: qualifiers inside the brackets are the adjusted pointer's
-                (int a[_Nullable 2] is int* _Nullable a, int a[_Owner 2] is int* _Owner a, see
+                (int a[_Opt 2] is int* _Opt a, int a[_Owner 2] is int* _Owner a, see
                 type_param_array_to_pointer), but here an array parameter is always
-                non-null and not an owner: a[0] on int a[_Nullable 2] gives no null warning
+                non-null and not an owner: a[0] on int a[_Opt 2] gives no null warning
                 and int a[_Owner 2] gives no leak warning.
             */
             /*
@@ -77040,12 +77153,9 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 ? get_array_item_type(p_type)
                 : type_remove_pointer(p_type);
             /*
-                `_Nullable struct X* p` qualifies the POINTEE: p is non-null, but members
-                reached through it are force_opt, like an _Nullable pointer's pointee.
-                `struct X* _Nullable p` (p itself nullable) is the _Nullable-pointer branch below.
+                `struct X* _Opt p` (p itself nullable) is the _Opt-pointer branch below.
             */
             const bool make_pointee = depth == 0 || type_is_pointed_out(p_type);
-            const bool pointee_is_opt = make_pointee && type_is_nullable(&pointed_type, nullable_enabled);
 
             struct flow_key_alternatives* ep = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
             if (ep == NULL)
@@ -77133,7 +77243,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 else if (depth < FLOW_PARAMETER_OBJECT_INIT_MAX_DEPTH)
                 {
                     /*
-                        Recurse with the pointee's real type, so a non-_Nullable `T*` pointee of a
+                        Recurse with the pointee's real type, so a non-_Opt `T*` pointee of a
                         `T**` parameter is seeded non-null.
                     */
                     struct osstream pointee_ss = { 0 };
@@ -77141,7 +77251,9 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                     {
                         ss_fprintf(&pointee_ss, "*%s", p_name);
                     }
-                    flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_token, depth + 1, force_opt || pointee_is_opt);
+                    flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_token, depth + 1,
+                        /* a _Dtor pointee may be partially built: its pointers may be null even if _Nonnull (flow.md) */
+                        in_dtor || type_is_pointed_dtor(p_type));
                     ss_close(&pointee_ss);
                 }
                 /* Depth cap reached: members stay ANY, no recursion (self-referential types). */
@@ -77150,12 +77262,12 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
             return;
         }
 
-        /* Seed an uninitialized _Nullable pointer as a correlated null/non-null pair sharing origin maps with its pointee's does-not-exist/valid alternatives, so narrowing (e.g. `if (p)`) keeps both sides in sync. */
+        /* Seed an uninitialized _Opt pointer as a correlated null/non-null pair sharing origin maps with its pointee's does-not-exist/valid alternatives, so narrowing (e.g. `if (p)`) keeps both sides in sync. */
 
         if (relation == FLOW_RELATION_ANY &&
                 p_type != NULL &&
                 type_is_pointer(p_type) &&
-                ((nullable_enabled && type_is_nullable(p_type, nullable_enabled)) || force_opt))
+                ((ctx->ctx->options.enable_cake_contracts && !type_is_nonnull(p_type)) || in_dtor)) /* without contracts the code has no annotations: assume nothing, stay ANY */
         {
             /* p = new_opt() */
             struct flow_key_alternatives* ep = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
@@ -77365,7 +77477,7 @@ static void flow_finding_record(struct flow_ctx* ctx,
                                 enum diagnostic_id diagnostic_id,
                                 const struct marker* p_marker,
                                 const struct flow_alternative* p_alternative,
-                                const struct flow_branch* _Nullable p_path_map,
+                                const struct flow_branch* _Opt p_path_map,
                                 const char* message);
 
 /* Warning 85: records every value of p_object that settles p_cond. True when one was recorded. */
@@ -77373,7 +77485,7 @@ static bool flow_record_truth_witnesses(struct flow_ctx* ctx,
                                         const struct expression* p_cond,
                                         const struct expression* p_explained,
                                         const struct object* p_object,
-                                        const struct flow_alternative* _Nullable p_ref,
+                                        const struct flow_alternative* _Opt p_ref,
                                         int known,
                                         int depth)
 {
@@ -77552,7 +77664,7 @@ static void flow_check_condition_known_at_compile_time(struct flow_ctx* ctx,
 
     if (flow_expression_is_comparison(p_cond))
     {
-        const struct expression* _Nullable operands[2] = { p_cond->left, p_cond->right };
+        const struct expression* operands[2] = { p_cond->left, p_cond->right };
 
         for (int i = 0; i < 2; i++)
         {
@@ -78169,7 +78281,7 @@ const char* _Nonnull flow_get_only_member_name(const char* member_designator)
     return dot;
 }
 
-static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Nullable ancestor, const struct flow_branch* _Nullable m)
+static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Opt ancestor, const struct flow_branch* _Opt m)
 {
     if (ancestor == NULL)
         return true; /* no filter: everything is visible */
@@ -78224,20 +78336,20 @@ enum flow_leaf_state
     object). include_current_branch also accepts alternatives whose origin
     is an ancestor of the current branch.
 */
-static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Nullable p_pointer_alternatives,
+static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Opt p_pointer_alternatives,
                                             const struct flow_alternative* p_state,
-                                            const struct flow_branch* _Nullable p_origin_filter,
+                                            const struct flow_branch* _Opt p_origin_filter,
                                             bool accept_compatible_arm);
 
 static bool flow_object_leaves_in_state(struct flow_ctx* ctx,
                                         const struct object* p_obj,
                                         enum flow_leaf_state state,
-                                        const struct flow_branch* _Nullable p_origin_filter,
+                                        const struct flow_branch* _Opt p_origin_filter,
                                         bool include_current_branch,
                                         bool require_all,
                                         int* p_line,
-                                        const struct flow_branch* _Nullable* _Nullable pp_origin,
-                                        const struct flow_key_alternatives* _Nullable p_pointer_alternatives)
+                                        const struct flow_branch** _Opt pp_origin,
+                                        const struct flow_key_alternatives* _Opt p_pointer_alternatives)
 {
     /* union members share storage: any member initialized means the union is */
     if (state == FLOW_LEAF_UNINITIALIZED && type_is_union(&p_obj->type) && flow_union_is_initialized(ctx, p_obj))
@@ -78318,7 +78430,7 @@ static bool flow_object_leaves_in_state(struct flow_ctx* ctx,
 }
 
 /* the same-object side that p_map, or an ancestor, is on */
-static const struct flow_branch* flow_same_object_side_of(const struct flow_ctx* ctx, const struct flow_branch* _Nullable p_map)
+static const struct flow_branch* flow_same_object_side_of(const struct flow_ctx* ctx, const struct flow_branch* _Opt p_map)
 {
     const struct flow_branch* p_found = NULL;
     for (const struct flow_branch* p_branch = p_map; p_branch != NULL && p_found == NULL; p_branch = p_branch->p_parent_map)
@@ -78355,7 +78467,7 @@ static const struct flow_branch* flow_same_object_side_of(const struct flow_ctx*
 static void flow_add_same_object_target(struct flow_ctx* ctx,
                                        struct flow_key_alternatives* p_dest_entry,
                                        const struct object* p_target,
-                                       const struct token* _Nullable p_token,
+                                       const struct token* _Opt p_token,
                                        bool is_parameter,
                                        const char* p_dest_name,
                                        const char* p_target_name)
@@ -78451,17 +78563,17 @@ static void flow_call_result_same_objects(struct flow_ctx* ctx,
     }
 }
 
-static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Nullable o1, const struct flow_branch* _Nullable o2);
+static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2);
 static bool flow_objects_overlap(const struct object* a, const struct object* b);
 
 /*
     flow_origin_more_specific that keeps the sides of o2, as a value read through
-    a pointer from an _Nullable or if side: when o1 and o2 are not on one chain, a
+    a pointer from an _Opt or if side: when o1 and o2 are not on one chain, a
     map under o1 that implies the sides of o2.
 */
 static const struct flow_branch* flow_origin_more_specific_keep_sides(struct flow_ctx* ctx,
-                                                                          const struct flow_branch* _Nullable o1,
-                                                                          const struct flow_branch* _Nullable o2)
+                                                                          const struct flow_branch* _Opt o1,
+                                                                          const struct flow_branch* _Opt o2)
 {
     const struct flow_branch* p_result = flow_origin_more_specific(o1, o2);
     if (o1 != NULL && o2 != NULL &&
@@ -78483,7 +78595,7 @@ static const struct flow_branch* flow_origin_more_specific_keep_sides(struct flo
     table is full.
 */
 static struct flow_reported_finding* flow_finding_find_add(struct flow_ctx* ctx,
-                                                           const struct object* _Nullable p_object,
+                                                           const struct object* _Opt p_object,
                                                            int line,
                                                            int diagnostic_id,
                                                            bool* is_new)
@@ -78534,7 +78646,7 @@ static struct flow_reported_finding* flow_finding_find_add(struct flow_ctx* ctx,
     return p;
 }
 
-static bool flow_finding_already_reported(struct flow_ctx* ctx, const struct object* _Nullable p_object, int line, int diagnostic_id)
+static bool flow_finding_already_reported(struct flow_ctx* ctx, const struct object* _Opt p_object, int line, int diagnostic_id)
 {
     bool is_new = false;
     flow_finding_find_add(ctx, p_object, line, diagnostic_id, &is_new);
@@ -78552,7 +78664,7 @@ static void flow_finding_record(struct flow_ctx* ctx,
                                 enum diagnostic_id diagnostic_id,
                                 const struct marker* p_marker,
                                 const struct flow_alternative* p_alternative,
-                                const struct flow_branch* _Nullable p_path_map,
+                                const struct flow_branch* _Opt p_path_map,
                                 const char* message)
 {
     /*
@@ -78739,7 +78851,7 @@ static void flow_join_member_name(struct osstream* ss, const char* base, const c
 
 static void flow_access_name_to_string(const char* root_name,
                                        bool root_is_ptr,
-                                       const struct flow_access_name_link* _Nullable p_link,
+                                       const struct flow_access_name_link* _Opt p_link,
                                        struct osstream* ss)
 {
     if (root_is_ptr && root_name[0] == '&')
@@ -78777,7 +78889,7 @@ static void flow_access_name_to_string(const char* root_name,
 }
 
 /* a pointee state from an arm that left with a jump (if (c) { delete(n); break; } e = n;): a pointer set after that arm is not on its path (A9.2) */
-static bool flow_state_from_jumped_arm(const struct flow_alternative* p_state, const struct flow_branch* _Nullable p_origin_filter)
+static bool flow_state_from_jumped_arm(const struct flow_alternative* p_state, const struct flow_branch* _Opt p_origin_filter)
 {
     for (const struct flow_branch* p_arm = p_state->p_origin_map; p_arm != NULL; p_arm = p_arm->p_parent_map)
     {
@@ -78790,9 +78902,9 @@ static bool flow_state_from_jumped_arm(const struct flow_alternative* p_state, c
 }
 
 /* the returned pointer was overwritten in the arm a pointee state came from (delete(p); p = NULL;): on that path it does not point to this pointee (A9.2) */
-static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Nullable p_pointer_alternatives,
+static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Opt p_pointer_alternatives,
                                             const struct flow_alternative* p_state,
-                                            const struct flow_branch* _Nullable p_origin_filter,
+                                            const struct flow_branch* _Opt p_origin_filter,
                                             bool accept_compatible_arm)
 {
     for (int i = 0; p_pointer_alternatives != NULL && i < p_pointer_alternatives->alternatives.size; i++)
@@ -78823,20 +78935,20 @@ static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* 
 
 static void flow_check_object_access(struct flow_ctx* ctx,
                                      const char* parent_expression_str,
-                                     const struct flow_access_name_link* _Nullable p_name_link,
+                                     const struct flow_access_name_link* _Opt p_name_link,
                                      const struct expression* p_expression,
                                      const struct object* p_object_src,
                                      bool check_unitialized,
-                                     const struct flow_branch* _Nullable p_origin_filter,
+                                     const struct flow_branch* _Opt p_origin_filter,
                                      bool accept_merged_arms, /* an argument: see merged_state below */
                                      bool dest_is_dtor,
-                                     const struct type* _Nullable p_dest_governing_type,
+                                     const struct type* _Opt p_dest_governing_type,
                                      bool check_moved,
                                      bool in_array_element,
                                      bool check_ended,
                                      bool base_is_ptr,
                                      bool is_return,
-                                     const struct flow_key_alternatives* _Nullable p_pointer_alternatives)
+                                     const struct flow_key_alternatives* _Opt p_pointer_alternatives)
 {
     /* Built on first use: most visits report nothing. */
     struct osstream bare_name_ss = { 0 };
@@ -78957,7 +79069,7 @@ static void flow_check_object_access(struct flow_ctx* ctx,
 
             /*
                 An array parameter's elements are governed by its element type
-                (`const char* _Nullable argv[]` accepts null elements).
+                (`const char* _Opt argv[]` accepts null elements).
             */
             struct type dest_elem_type = { 0 };
             const struct type* p_member_governing = NULL;
@@ -79077,14 +79189,15 @@ static void flow_check_object_access(struct flow_ctx* ctx,
                 p_dest_governing_type != NULL ? p_dest_governing_type : &p_object_src->type;
             /* non-null is what the caller of a parameter must pass: inside the function it is a local, nullable at its own level */
             const bool src_is_parameter = p_dest_governing_type == NULL && (p_object_src->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER);
-            if (!dest_is_dtor &&
+            if (ctx->ctx->options.enable_cake_contracts && /* the concept does not depend on safety; only reporting does */
+                    !dest_is_dtor &&
                     !src_is_parameter &&
                     type_is_pointer(&p_object_src->type) &&
-                    !type_is_nullable(p_null_type, options_default_nonnull(&ctx->ctx->options)) &&
+                    type_is_nonnull(p_null_type) &&
                     flow_alternative_can_be_zero(p_alternative) &&
                     !in_array_element)
             {
-                /* Two different facts share this call, told apart by whether a destination type was threaded in: with one, %s is a value being read into something else that disallows null (its own type may be _Nullable); without one, %s's own declared type is what's non-nullable (the recursive struct-member case). */
+                /* Two different facts share this call, told apart by whether a destination type was threaded in: with one, %s is a value being read into something else that disallows null (its own type may be _Opt); without one, %s's own declared type is what's non-nullable (the recursive struct-member case). */
                 /*
                     Accumulated: several alternatives may support "can be zero"; one
                     report, with the count and the path that reached it.
@@ -79099,7 +79212,7 @@ static void flow_check_object_access(struct flow_ctx* ctx,
                 ss_fprintf(&null_ss,
                            p_dest_governing_type == NULL ? "'%s' may be null, but is declared non-nullable" :
                            type_is_array(p_dest_governing_type) ? "'%s' may be null, but the elements of the array parameter are not nullable" :
-                               "'%s' may be null, but the parameter does not accept null there",
+                               "'%s' may be null, but the parameter requires _Nonnull there",
                            bare_name);
                 flow_finding_record(ctx, p_object_src, W_FLOW_NULLABLE_TO_NON_NULLABLE, &marker,
                                     p_alternative, ctx->p_current_flow_branch,
@@ -79259,7 +79372,7 @@ static bool flow_param_reads_pointee(const struct flow_ctx* ctx, const struct ty
 {
     if (flow_dest_pointee_is_ctor(p_type))
         return false;
-    return ctx->ctx->options.safety_enabled || flow_dest_pointee_is_const(p_type);
+    return ctx->ctx->options.enable_cake_contracts || flow_dest_pointee_is_const(p_type);
 }
 
 static bool flow_dest_pointee_is_dtor(const struct type* p_type)
@@ -79291,7 +79404,7 @@ static bool flow_object_under_view(const struct object* obj)
     member the source never reads is still checked
     (github.com/thradams/cake/issues/459, owner-resource-059.c).
 */
-static void flow_seed_all_members_default(struct flow_ctx* ctx, struct object* p_obj, const struct token* _Nullable p_token)
+static void flow_seed_all_members_default(struct flow_ctx* ctx, struct object* p_obj, const struct token* _Opt p_token)
 {
     if (p_obj->members.head)
     {
@@ -79318,7 +79431,7 @@ static int flow_param_pointee_nullability(const struct flow_ctx* ctx, const stru
 {
     if (!type_is_pointer(p_param_type) || p_param_type->next == NULL || !type_is_pointer(p_param_type->next))
         return 0;
-    return type_is_nullable(p_param_type->next, options_default_nonnull(&ctx->ctx->options)) ? 2 : 1;
+    return !type_is_nonnull(p_param_type->next) ? 2 : 1;
 }
 
 /* the call wrote the pointee: its value is what the parameter's type allows, whatever the pointee's own type says */
@@ -79356,7 +79469,7 @@ static void flow_defer_pointee_effect(struct flow_ctx* ctx,
                                       const struct expression* p_expression,
                                       const struct object* p_object_dest,
                                       const struct object* pointee,
-                                      const struct flow_branch* _Nullable p_target_origin,
+                                      const struct flow_branch* _Opt p_target_origin,
                                       const struct object* p_pointer_object,
                                       bool skip_own_object)
 {
@@ -79414,7 +79527,7 @@ static void flow_apply_pointee_param_effect(struct flow_ctx* ctx,
                                             const struct object* p_object_dest,
                                             const struct object* pointee,
                                             bool dtor_here,
-                                            const struct flow_branch* _Nullable p_origin_filter,
+                                            const struct flow_branch* _Opt p_origin_filter,
                                             const struct object* p_pointer_object)
 {
     const int pointee_nullability = flow_param_pointee_nullability(ctx, &p_object_dest->type);
@@ -79448,7 +79561,7 @@ static void flow_apply_pointee_param_effect(struct flow_ctx* ctx,
     Makes the elements of a parameter pointee's array (MAKE_STATE_ANY_LAZY_ARRAYS),
     seeded at the function root as they would have been on entry.
 */
-static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Nullable p_array, const struct token* _Nullable p_token)
+static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Opt p_array, const struct token* _Opt p_token)
 {
     if (p_array == NULL ||
         !type_is_array(&p_array->type) ||
@@ -79486,8 +79599,8 @@ static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Nullable 
 
 static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                                              const struct expression* p_expression,
-                                             const struct object* _Nullable p_object_dest, /* uninitialized always */
-                                             const struct object* _Nullable p_object_src,
+                                             const struct object* _Opt p_object_dest, /* uninitialized always */
+                                             const struct object* _Opt p_object_src,
                                              enum init_type init_type,
                                              bool dest_is_dtor,
                                              bool dest_is_view)
@@ -79646,7 +79759,8 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 {
                     flow_branch_set_object_any_n(ctx->p_current_flow_branch, p_object_dest,
                                               p_expression->first_token,
-                                              options_default_nonnull(&ctx->ctx->options), flow_calls_release_owned_pointees(ctx), false);
+                                              ctx->ctx->options.enable_cake_contracts,
+                                              flow_calls_release_owned_pointees(ctx), false);
                     return;
                 }
             }
@@ -80150,11 +80264,16 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 p_object_dest->parent == NULL &&
                 (p_object_dest->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER);
 
-            if (!dtor_here &&
+            if (ctx->ctx->options.enable_cake_contracts && /* the concept does not depend on safety; only reporting does */
+                    !dtor_here &&
                     !src_is_array &&
                     !dest_is_own_parameter &&
                     type_is_pointer(&p_object_dest->type) &&
-                    !type_is_nullable(&p_object_dest->type, options_default_nonnull(&ctx->ctx->options)) &&
+                    /* a parameter not annotated _Opt is assumed non-null: the caller must not pass null */
+                    /* only the parameter itself, not its members or a variadic argument */
+                    ((init_type == INIT_PARAMETER && (p_object_dest->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER)) ?
+                        !type_is_opt(&p_object_dest->type) :
+                        type_is_nonnull(&p_object_dest->type)) &&
                     flow_alternative_can_be_zero(p_src_alternative))
             {
                 struct osstream name_ss = { 0 };
@@ -80171,7 +80290,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     ss_swap(&name_ss, &full_ss);
                     ss_close(&full_ss);
                 }
-                /* Always name the DESTINATION's type in this message, never the source expression's own type -- the source may legitimately be _Nullable itself; it's the destination that disallows null. User-reported: parser.c:5214, `p_token = ctx->current;` where ctx->current is _Nullable but p_token isn't. */
+                /* Always name the DESTINATION's type in this message, never the source expression's own type -- the source may legitimately be _Opt itself; it's the destination that disallows null. User-reported: parser.c:5214, `p_token = ctx->current;` where ctx->current is _Opt but p_token isn't. */
                 struct osstream ss = { 0 };
                 const bool is_null_constant = expression_is_null_pointer_constant(p_expression);
 
@@ -80191,12 +80310,12 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
 
                 const char* fmt =
                     is_call ?
-                        (init_type == INIT_PARAMETER ? "'%s' returns a nullable pointer, but the parameter is not nullable" :
+                        (init_type == INIT_PARAMETER ? "'%s' returns a nullable pointer: cannot pass a possibly null value to a parameter that is not _Opt" :
                          init_type == INIT_RETURN ? "'%s' returns a nullable pointer, but the return type is not nullable" :
                                                     "'%s' returns a nullable pointer, but it is assigned to a non-nullable one") :
                     init_type == INIT_PARAMETER ?
-                        (is_null_constant ? "null pointer '%s' passed to a non-nullable parameter" :
-                                            "'%s' may be null, but the parameter is not nullable") :
+                        (is_null_constant ? "cannot pass null pointer '%s' to a parameter that is not _Opt" :
+                                            "'%s' may be null: cannot pass a possibly null value to a parameter that is not _Opt") :
                     init_type == INIT_RETURN ?
                         (is_null_constant ? "null pointer '%s' returned, but the return type is not nullable" :
                                             "'%s' may be null, but the return type is not nullable") :
@@ -80339,14 +80458,14 @@ struct flow_discarded_owner_scan
 };
 
 static void flow_scan_discarded_owners(struct flow_ctx* ctx,
-                                       const struct object* _Nullable p_object_dest,
+                                       const struct object* _Opt p_object_dest,
                                        struct flow_discarded_owner_scan* scan)
 {
     if (p_object_dest == NULL)
     {
         /*
             A REF alternative's value.p can be NULL when the destination
-            pointer (e.g. an _Nullable parameter) may itself be null at this
+            pointer (e.g. an _Opt parameter) may itself be null at this
             point -- there is no pointee object to check in that case.
             (The null-dereference itself is reported elsewhere.)
         */
@@ -80418,7 +80537,7 @@ static void flow_scan_discarded_owners(struct flow_ctx* ctx,
 
 static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx,
                                                          const struct expression* p_expression_dest,
-                                                         const struct object* _Nullable p_object_dest,
+                                                         const struct object* _Opt p_object_dest,
                                                          const struct marker* marker)
 {
     struct flow_discarded_owner_scan scan = { 0 };
@@ -80498,9 +80617,9 @@ static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx,
     pointee (void* from calloc/malloc loses it at the conversion).
 */
 static void flow_apply_alloc_contract_to_dest(struct flow_ctx* ctx,
-                                              const struct type* _Nullable p_dest_type,
-                                              const struct object* _Nullable p_object_dest,
-                                              const struct expression* _Nullable p_src_expression)
+                                              const struct type* _Opt p_dest_type,
+                                              const struct object* _Opt p_object_dest,
+                                              const struct expression* _Opt p_src_expression)
 {
     if (p_dest_type == NULL || p_object_dest == NULL || p_src_expression == NULL)
         return;
@@ -80559,9 +80678,9 @@ static void flow_check_assigment(struct flow_ctx* ctx,
         Several possible targets (`*p` after `p = c ? &a : &b`): each is written
         in its own arm and the arms merged. One target: plain overwrite.
     */
-    const struct flow_branch* _Nullable target_origins[16] = { 0 };
-    const struct flow_branch* _Nullable target_narrowed_from[16] = { 0 };
-    const struct object* _Nullable target_objects[16] = { 0 };
+    const struct flow_branch* target_origins[16] = { 0 };
+    const struct flow_branch* target_narrowed_from[16] = { 0 };
+    const struct object* target_objects[16] = { 0 };
     int target_count = 0;
     for (int i = 0;
             p_expression_dest_key_alternatives != NULL &&
@@ -80744,11 +80863,11 @@ static void flow_check_assigment(struct flow_ctx* ctx,
 static const struct flow_key_alternatives* flow_pointer_pointee_on_demand_in(struct flow_ctx* ctx,
                                                                                  const struct expression* p_pointer_expression,
                                                                                  const struct object* p_key,
-                                                                                 const struct flow_key_alternatives* _Nullable p_left_alternatives);
+                                                                                 const struct flow_key_alternatives* _Opt p_left_alternatives);
 
 static const struct flow_key_alternatives* flow_pointer_pointee_on_demand(struct flow_ctx* ctx,
                                                                               const struct expression* p_pointer_expression,
-                                                                              const struct flow_key_alternatives* _Nullable p_left_alternatives)
+                                                                              const struct flow_key_alternatives* _Opt p_left_alternatives)
 {
     if (ctx->p_current_flow_branch != NULL &&
         p_left_alternatives != NULL &&
@@ -80797,7 +80916,7 @@ static const struct flow_key_alternatives* flow_pointer_pointee_on_demand(struct
 static const struct flow_key_alternatives* flow_pointer_pointee_on_demand_in(struct flow_ctx* ctx,
                                                                                  const struct expression* p_pointer_expression,
                                                                                  const struct object* p_key,
-                                                                                 const struct flow_key_alternatives* _Nullable p_left_alternatives)
+                                                                                 const struct flow_key_alternatives* _Opt p_left_alternatives)
 {
     if (p_left_alternatives != NULL)
     {
@@ -80972,10 +81091,10 @@ static void flow_check_restrict_arguments(const struct flow_ctx* ctx, int first)
     }
 }
 
-static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, const struct token* p_position_token, const char* _Nullable p_argument, const char* _Nullable p_contract);
+static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Opt p_ref, const struct token* p_position_token, const char* _Opt p_argument, const char* _Opt p_contract);
 
 /* the parameter gets the argument's values, not REFs to them: the condition resolves one REF only */
-static void flow_add_resolved_values(struct flow_ctx* ctx, struct flow_alternatives* p_dest, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, int depth)
+static void flow_add_resolved_values(struct flow_ctx* ctx, struct flow_alternatives* p_dest, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth)
 {
     const struct flow_key_alternatives* p_entry = flow_branch_search_up(ctx->p_current_flow_branch, p_object);
     if (p_entry == NULL || depth > 8)
@@ -81246,7 +81365,7 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
             const struct flow_branch* target_arms[64] = { 0 };
             int target_arm_count = 0;
 
-            const struct flow_branch* _Nullable target_origins[64] = { 0 };
+            const struct flow_branch* target_origins[64] = { 0 };
             for (int i = group_start; i < group_end; i++)
             {
                 target_origins[i - group_start] = ctx->deferred_effects[i].p_target_origin;
@@ -81289,12 +81408,23 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
                         flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch, pointee, e->p_token);
                     break;
                     case FLOW_EFFECT_ANY:
-                        flow_branch_set_object_any_n(ctx->p_current_flow_branch, pointee, e->p_token, options_default_nonnull(&ctx->ctx->options), flow_calls_release_owned_pointees(ctx), flow_calls_reach_pointees(ctx));
+                        
+                        flow_branch_set_object_any_n(ctx->p_current_flow_branch, 
+                            pointee, 
+                            e->p_token,
+                            ctx->ctx->options.enable_cake_contracts,
+                            flow_calls_release_owned_pointees(ctx), 
+                            flow_calls_reach_pointees(ctx));
+
                         flow_set_pointee_after_call(ctx, pointee, e->p_token, e->pointee_nullability);
                     break;
                     case FLOW_EFFECT_REACHABLE_ANY:
-                        flow_branch_set_reachable_any_n(ctx->p_current_flow_branch, pointee, e->p_token, options_default_nonnull(&ctx->ctx->options));
+                        flow_branch_set_reachable_any_n(ctx->p_current_flow_branch,
+                            pointee, 
+                            e->p_token,
+                            ctx->ctx->options.enable_cake_contracts);
                     break;
+
                     case FLOW_EFFECT_DTOR:
                         flow_branch_apply_dtor_or_clear_effect(ctx->p_current_flow_branch, pointee, false, e->p_token);
                     break;
@@ -81351,7 +81481,7 @@ static const struct expression* flow_owner_sink_of(const struct type* p_dest_typ
     ctx->p_subscript_being_written keeps that entry until the write.
 */
 static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
-                                                const struct expression* _Nullable p_dest)
+                                                const struct expression* _Opt p_dest)
 {
     const struct expression* p_subscript = NULL;
     if (p_dest != NULL)
@@ -81376,7 +81506,7 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
         if (!index_is_pinned)
         {
             const bool left_is_array = type_is_array(&p_subscript->left->object.type);
-            const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
+            const bool enable_cake_contracts = ctx->ctx->options.enable_cake_contracts;
 
             /*
                 Pass 0 counts the arrays the write can land in, pass 1 invalidates them:
@@ -81385,7 +81515,7 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
             */
             struct flow_branch* p_before = ctx->p_current_flow_branch;
             const struct flow_branch* target_arms[16] = { 0 };
-            const struct flow_branch* _Nullable target_origins[16] = { 0 };
+            const struct flow_branch* target_origins[16] = { 0 };
             int target_arm_count = 0;
             int target_count = 0;
             bool write_in_arms = false;
@@ -81475,7 +81605,7 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
                                 flow_branch_set_object_any_n(ctx->p_current_flow_branch,
                                                              p_target,
                                                              p_subscript->first_token,
-                                                             nullable_enabled, flow_calls_release_owned_pointees(ctx), false);
+                                                             enable_cake_contracts, flow_calls_release_owned_pointees(ctx), false);
 
                                 if (p_target_arm != NULL && p_before != NULL)
                                 {
@@ -81538,7 +81668,7 @@ static struct flow_true_false_branches flow_visit_condition(struct flow_ctx* ctx
 
 
 /* alt as a condition keeps it: now on the arm origin */
-static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* alt, const struct flow_branch* _Nullable origin, const struct token* _Nullable p_token)
+static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* alt, const struct flow_branch* _Opt origin, const struct token* _Opt p_token)
 {
     struct flow_alternative tagged = *alt;
     tagged.p_origin_map = origin;
@@ -81547,216 +81677,218 @@ static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* 
     return tagged;
 }
 
-static void narrow_by_constant(const struct flow_alternatives* src,
-                               long long c,
-                               bool is_equal, /* true for ==, false for != */
-                               struct flow_alternatives* true_alts,
-                               struct flow_alternatives* false_alts,
-                               const struct flow_branch* _Nullable origin,
-                               const struct token* _Nullable p_token,
-                               bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */)
+static void narrow_value_by_constant(const struct flow_alternative* alt,
+                                     long long c,
+                                     bool is_equal, /* true for ==, false for != */
+                                     struct flow_alternatives* true_alts,
+                                     struct flow_alternatives* false_alts,
+                                     const struct flow_branch* _Opt origin,
+                                     const struct token* _Opt p_token,
+                                     bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */)
 {
-    for (int i = 0; i < src->size; i++)
+    if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
     {
-        const struct flow_alternative* alt = src->data[i]; //lint 33
-        if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
-            continue;
+        return;
+    }
 
-        /* Extract numeric value from the alternative if possible */
-        long long val = 0;
-        bool is_ptr = object_is_pointer;
-        if (alt->value_kind == FLOW_VALUE_KIND_SIGNED)
-            val = alt->value.i;
-        else if (alt->value_kind == FLOW_VALUE_KIND_UNSIGNED)
-            val = (long long)alt->value.u;
-        else if (alt->value_kind == FLOW_VALUE_KIND_PTR)
+    /* Extract numeric value from the alternative if possible */
+    long long val = 0;
+    bool is_ptr = object_is_pointer;
+    if (alt->value_kind == FLOW_VALUE_KIND_SIGNED)
+    {
+        val = alt->value.i;
+    }
+    else if (alt->value_kind == FLOW_VALUE_KIND_UNSIGNED)
+    {
+        val = (long long)alt->value.u;
+    }
+    else if (alt->value_kind == FLOW_VALUE_KIND_PTR)
+    {
+        val = (uintptr_t)alt->value.p;
+        is_ptr = true;
+    }
+    else if (alt->value_kind == FLOW_VALUE_KIND_REF)
+    {
+        /* REF should have been resolved before calling this function */
+        return;
+    }
+    else
+    {
+        return;
+    }
+
+    if (alt->value_relation == FLOW_RELATION_EQUAL)
+    {
+        bool result = is_equal ? (val == c) : (val != c);
+        if (result)
         {
-            val = (uintptr_t)alt->value.p;
-            is_ptr = true;
-        }
-        else if (alt->value_kind == FLOW_VALUE_KIND_REF)
-        {
-            /* REF should have been resolved before calling this function */
-            continue;
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            flow_alternatives_add(true_alts, &tagged);
         }
         else
         {
-            continue;
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            flow_alternatives_add(false_alts, &tagged);
         }
-
-        if (alt->value_relation == FLOW_RELATION_EQUAL)
+    }
+    else if (alt->value_relation == FLOW_RELATION_NOT_EQUAL)
+    {
+        if (val == c)
         {
-            bool result = is_equal ? (val == c) : (val != c);
-            if (result)
+            /* Already known to be NOT_EQUAL c */
+            if (is_equal)
             {
-                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alternatives_add(true_alts, &tagged);
-            }
-            else
-            {
+                /* == c is false, keep NOT_EQUAL c in false branch only */
                 struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
                 flow_alternatives_add(false_alts, &tagged);
             }
-        }
-        else if (alt->value_relation == FLOW_RELATION_NOT_EQUAL)
-        {
-            if (val == c)
-            {
-                /* Already known to be NOT_EQUAL c */
-                if (is_equal)
-                {
-                    /* == c is false, keep NOT_EQUAL c in false branch only */
-                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(false_alts, &tagged);
-                }
-                else
-                {
-                    /* != c is true, keep NOT_EQUAL c in true branch only */
-                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(true_alts, &tagged);
-                }
-            }
             else
             {
-                /* val != c */
-                if (is_equal)
-                {
-                    /* For true branch of ==, we must enforce x == c, overriding the NOT_EQUAL val */
-                    struct flow_alternative v = { 0 };
-                    if (is_ptr)
-                    {
-                        v.value_kind = FLOW_VALUE_KIND_PTR;
-                        v.value.p = (const struct object*)(uintptr_t)c;
-                    }
-                    else
-                    {
-                        v.value_kind = FLOW_VALUE_KIND_SIGNED;
-                        v.value.i = c;
-                    }
-                    struct flow_alternative a_eq =
-                    {
-                        .value_kind = v.value_kind,
-                        .value = v.value,
-                        .value_relation = FLOW_RELATION_EQUAL,
-                        .imaginary = alt->imaginary,
-                        .p_origin_map = origin,
-                        .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                        .p_origin_token = p_token
-                    };
-                    flow_alternatives_add(true_alts, &a_eq);
-                    /* For false branch, keep the original NOT_EQUAL val (we lose the info x != c) */
-                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(false_alts, &tagged);
-                }
-                else
-                {
-                    /*
-                        For !=, the condition x != c is not determined by x != val when val != c,
-                        so we keep NOT_EQUAL val in both branches
-                    */
-                    {
-                        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                        flow_alternatives_add(true_alts, &tagged);
-                    }
-                    {
-                        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                        flow_alternatives_add(false_alts, &tagged);
-                    }
-                }
+                /* != c is true, keep NOT_EQUAL c in true branch only */
+                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                flow_alternatives_add(true_alts, &tagged);
             }
         }
-        else if (alt->value_relation == FLOW_RELATION_ANY)
+        else
         {
-            /* Unknown value – refine to EQUAL c for true, NOT_EQUAL c for false */
-            struct flow_alternative v = { 0 };
-            if (is_ptr)
-            {
-                v.value_kind = FLOW_VALUE_KIND_PTR;
-                v.value.p = (const struct object*)(uintptr_t)c;
-            }
-            else
-            {
-                v.value_kind = FLOW_VALUE_KIND_SIGNED;
-                v.value.i = c;
-            }
+            /* val != c */
             if (is_equal)
             {
+                /* For true branch of ==, we must enforce x == c, overriding the NOT_EQUAL val */
+                struct flow_alternative v = { 0 };
+                if (is_ptr)
+                {
+                    v.value_kind = FLOW_VALUE_KIND_PTR;
+                    v.value.p = (const struct object*)(uintptr_t)c;
+                }
+                else
+                {
+                    v.value_kind = FLOW_VALUE_KIND_SIGNED;
+                    v.value.i = c;
+                }
                 struct flow_alternative a_eq =
                 {
                     .value_kind = v.value_kind,
                     .value = v.value,
                     .value_relation = FLOW_RELATION_EQUAL,
-                    .imaginary = alt->imaginary,
-                    .p_origin_map = origin,
-                    .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                    .p_origin_token = p_token
-                };
-                struct flow_alternative a_ne =
-                {
-                    .value_kind = v.value_kind,
-                    .value = v.value,
-                    .value_relation = FLOW_RELATION_NOT_EQUAL,
                     .imaginary = alt->imaginary,
                     .p_origin_map = origin,
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                     .p_origin_token = p_token
                 };
                 flow_alternatives_add(true_alts, &a_eq);
-                flow_alternatives_add(false_alts, &a_ne);
+                /* For false branch, keep the original NOT_EQUAL val (we lose the info x != c) */
+                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                flow_alternatives_add(false_alts, &tagged);
             }
             else
             {
-                struct flow_alternative a_ne =
+                /*
+                    For !=, the condition x != c is not determined by x != val when val != c,
+                    so we keep NOT_EQUAL val in both branches
+                */
                 {
-                    .value_kind = v.value_kind,
-                    .value = v.value,
-                    .value_relation = FLOW_RELATION_NOT_EQUAL,
-                    .imaginary = alt->imaginary,
-                    .p_origin_map = origin,
-                    .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                    .p_origin_token = p_token
-                };
-                struct flow_alternative a_eq =
+                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                    flow_alternatives_add(true_alts, &tagged);
+                }
                 {
-                    .value_kind = v.value_kind,
-                    .value = v.value,
-                    .value_relation = FLOW_RELATION_EQUAL,
-                    .imaginary = alt->imaginary,
-                    .p_origin_map = origin,
-                    .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                    .p_origin_token = p_token
-                };
-                flow_alternatives_add(true_alts, &a_ne);
-                flow_alternatives_add(false_alts, &a_eq);
+                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                    flow_alternatives_add(false_alts, &tagged);
+                }
             }
+        }
+    }
+    else if (alt->value_relation == FLOW_RELATION_ANY)
+    {
+        /* Unknown value – refine to EQUAL c for true, NOT_EQUAL c for false */
+        struct flow_alternative v = { 0 };
+        if (is_ptr)
+        {
+            v.value_kind = FLOW_VALUE_KIND_PTR;
+            v.value.p = (const struct object*)(uintptr_t)c;
         }
         else
         {
-            /*
-                Half-line constraint meets ==/!=: the equality branch pins the value,
-                the other keeps the range (`x > 0 && x == 5`).
-            */
+            v.value_kind = FLOW_VALUE_KIND_SIGNED;
+            v.value.i = c;
+        }
+        if (is_equal)
+        {
             struct flow_alternative a_eq =
             {
-                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                .value = {.i = c},
+                .value_kind = v.value_kind,
+                .value = v.value,
                 .value_relation = FLOW_RELATION_EQUAL,
                 .imaginary = alt->imaginary,
                 .p_origin_map = origin,
                 .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                 .p_origin_token = p_token
             };
-            struct flow_alternative a_range = flow_alt_narrowed(alt, origin, p_token);
-            if (is_equal)
+            struct flow_alternative a_ne =
             {
-                flow_alternatives_add(true_alts, &a_eq);
-                flow_alternatives_add(false_alts, &a_range);
-            }
-            else
+                .value_kind = v.value_kind,
+                .value = v.value,
+                .value_relation = FLOW_RELATION_NOT_EQUAL,
+                .imaginary = alt->imaginary,
+                .p_origin_map = origin,
+                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+                .p_origin_token = p_token
+            };
+            flow_alternatives_add(true_alts, &a_eq);
+            flow_alternatives_add(false_alts, &a_ne);
+        }
+        else
+        {
+            struct flow_alternative a_ne =
             {
-                flow_alternatives_add(true_alts, &a_range);
-                flow_alternatives_add(false_alts, &a_eq);
-            }
+                .value_kind = v.value_kind,
+                .value = v.value,
+                .value_relation = FLOW_RELATION_NOT_EQUAL,
+                .imaginary = alt->imaginary,
+                .p_origin_map = origin,
+                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+                .p_origin_token = p_token
+            };
+            struct flow_alternative a_eq =
+            {
+                .value_kind = v.value_kind,
+                .value = v.value,
+                .value_relation = FLOW_RELATION_EQUAL,
+                .imaginary = alt->imaginary,
+                .p_origin_map = origin,
+                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+                .p_origin_token = p_token
+            };
+            flow_alternatives_add(true_alts, &a_ne);
+            flow_alternatives_add(false_alts, &a_eq);
+        }
+    }
+    else
+    {
+        /*
+            Half-line constraint meets ==/!=: the equality branch pins the value,
+            the other keeps the range (`x > 0 && x == 5`).
+        */
+        struct flow_alternative a_eq =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = c},
+            .value_relation = FLOW_RELATION_EQUAL,
+            .imaginary = alt->imaginary,
+            .p_origin_map = origin,
+            .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+            .p_origin_token = p_token
+        };
+        struct flow_alternative a_range = flow_alt_narrowed(alt, origin, p_token);
+        if (is_equal)
+        {
+            flow_alternatives_add(true_alts, &a_eq);
+            flow_alternatives_add(false_alts, &a_range);
+        }
+        else
+        {
+            flow_alternatives_add(true_alts, &a_range);
+            flow_alternatives_add(false_alts, &a_eq);
         }
     }
 }
@@ -81802,174 +81934,193 @@ static enum expression_type flow_swap_relational(enum expression_type op)
 }
 
 /*
-    Narrow `src` for `var OP c` into true/false alternatives: EQUAL values
-    go to the branch they satisfy, ANY becomes a half-line, the rest goes
-    to both branches.
+    Narrow one value of `var` for `var OP c` into true/false alternatives: an
+    EQUAL value goes to the branch it satisfies, ANY becomes a half-line, the
+    rest goes to both branches.
 */
-static void narrow_by_relational(const struct flow_alternatives* src,
-                                 long long c,
-                                 enum expression_type op, /* var OP c */
-                                 struct flow_alternatives* true_alts,
-                                 struct flow_alternatives* false_alts,
-                                 const struct flow_branch* _Nullable origin,
-                                 const struct token* _Nullable p_token)
+static void narrow_value_by_relational(const struct flow_alternative* alt,
+                                       long long c,
+                                       enum expression_type op, /* var OP c */
+                                       struct flow_alternatives* true_alts,
+                                       struct flow_alternatives* false_alts,
+                                       const struct flow_branch* _Opt origin,
+                                       const struct token* _Opt p_token)
 {
-    for (int i = 0; i < src->size; i++)
+    if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
     {
-        const struct flow_alternative* alt = src->data[i]; //lint 33
-        if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
-            continue;
-
-        long long lo = 0, hi = 0;
-        if (alt->value_relation == FLOW_RELATION_EQUAL &&
-                flow_alt_to_interval(alt, &lo, &hi))
-        {
-            /* Concrete value: route to whichever branch it satisfies. */
-            bool t = flow_scalar_relation_holds(lo, op, c);
-            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-            flow_alternatives_add(t ? true_alts : false_alts, &tagged);
-            continue;
-        }
-
-        if (alt->value_relation == FLOW_RELATION_ANY &&
-                (alt->value_kind == FLOW_VALUE_KIND_SIGNED ||
-                    alt->value_kind == FLOW_VALUE_KIND_UNSIGNED) &&
-                alt->imaginary == FLOW_IMAGINARY_NONE)
-        {
-            struct flow_alternative a_true =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, true),
-                .imaginary = FLOW_IMAGINARY_NONE,
-                .p_origin_map = origin,
-                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                .p_origin_token = p_token
-            };
-            struct flow_alternative a_false =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, false),
-                .imaginary = FLOW_IMAGINARY_NONE,
-                .p_origin_map = origin,
-                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                .p_origin_token = p_token
-            };
-            flow_alternatives_add(true_alts, &a_true);
-            flow_alternatives_add(false_alts, &a_false);
-            continue;
-        }
-
-        /*
-            An existing half-line constraint is intersected with a later,
-            different relational condition's range, not copied unchanged into
-            both branches (narrow-half-line-against-relational.c). Non-numeric
-            cases fall through unchanged.
-        */
-        long long alt_lo = 0, alt_hi = 0;
-        if (alt->imaginary == FLOW_IMAGINARY_NONE && flow_alt_to_interval(alt, &alt_lo, &alt_hi))
-        {
-            struct flow_alternative cond_true =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, true)
-            };
-            struct flow_alternative cond_false =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, false)
-            };
-            long long t_lo = 0, t_hi = 0, f_lo = 0, f_hi = 0;
-            bool have_t = flow_alt_to_interval(&cond_true, &t_lo, &t_hi);
-            bool have_f = flow_alt_to_interval(&cond_false, &f_lo, &f_hi);
-
-            if (have_t && alt_lo <= t_hi && t_lo <= alt_hi)
-            {
-                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                /*
-                    Clip to the intersection -- overlapping is not enough. An
-                    alternative already known `<= 0` narrowed by `< 0` must
-                    become `< 0` on the true branch; keeping it at `<= 0` left
-                    zero live and reported a false division by zero.
-                */
-                flow_alt_set_interval(&tagged,
-                                      alt_lo > t_lo ? alt_lo : t_lo,
-                                      alt_hi < t_hi ? alt_hi : t_hi);
-                flow_alternatives_add(true_alts, &tagged);
-            }
-            if (have_f && alt_lo <= f_hi && f_lo <= alt_hi)
-            {
-                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alt_set_interval(&tagged,
-                                      alt_lo > f_lo ? alt_lo : f_lo,
-                                      alt_hi < f_hi ? alt_hi : f_hi);
-                flow_alternatives_add(false_alts, &tagged);
-            }
-            continue;
-        }
-
-        /*
-            NOT_EQUAL, pointers, or MOVED/ENDED state: keep unchanged in both
-            branches (conservative fallback).
-        */
-        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-        flow_alternatives_add(true_alts, &tagged);
-        flow_alternatives_add(false_alts, &tagged);
+        return;
     }
+
+    long long lo = 0, hi = 0;
+    if (alt->value_relation == FLOW_RELATION_EQUAL &&
+            flow_alt_to_interval(alt, &lo, &hi))
+    {
+        /* Concrete value: route to whichever branch it satisfies. */
+        bool t = flow_scalar_relation_holds(lo, op, c);
+        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+        flow_alternatives_add(t ? true_alts : false_alts, &tagged);
+        return;
+    }
+
+    if (alt->value_relation == FLOW_RELATION_ANY &&
+            (alt->value_kind == FLOW_VALUE_KIND_SIGNED ||
+                alt->value_kind == FLOW_VALUE_KIND_UNSIGNED) &&
+            alt->imaginary == FLOW_IMAGINARY_NONE)
+    {
+        struct flow_alternative a_true =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, true),
+            .imaginary = FLOW_IMAGINARY_NONE,
+            .p_origin_map = origin,
+            .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+            .p_origin_token = p_token
+        };
+        struct flow_alternative a_false =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, false),
+            .imaginary = FLOW_IMAGINARY_NONE,
+            .p_origin_map = origin,
+            .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+            .p_origin_token = p_token
+        };
+        flow_alternatives_add(true_alts, &a_true);
+        flow_alternatives_add(false_alts, &a_false);
+        return;
+    }
+
+    /*
+        An existing half-line constraint is intersected with a later,
+        different relational condition's range, not copied unchanged into
+        both branches (narrow-half-line-against-relational.c). Non-numeric
+        cases fall through unchanged.
+    */
+    long long alt_lo = 0, alt_hi = 0;
+    if (alt->imaginary == FLOW_IMAGINARY_NONE && flow_alt_to_interval(alt, &alt_lo, &alt_hi))
+    {
+        struct flow_alternative cond_true =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, true)
+        };
+        struct flow_alternative cond_false =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, false)
+        };
+        long long t_lo = 0, t_hi = 0, f_lo = 0, f_hi = 0;
+        bool have_t = flow_alt_to_interval(&cond_true, &t_lo, &t_hi);
+        bool have_f = flow_alt_to_interval(&cond_false, &f_lo, &f_hi);
+
+        if (have_t && alt_lo <= t_hi && t_lo <= alt_hi)
+        {
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            /*
+                Clip to the intersection -- overlapping is not enough. An
+                alternative already known `<= 0` narrowed by `< 0` must
+                become `< 0` on the true branch; keeping it at `<= 0` left
+                zero live and reported a false division by zero.
+            */
+            flow_alt_set_interval(&tagged,
+                                  alt_lo > t_lo ? alt_lo : t_lo,
+                                  alt_hi < t_hi ? alt_hi : t_hi);
+            flow_alternatives_add(true_alts, &tagged);
+        }
+        if (have_f && alt_lo <= f_hi && f_lo <= alt_hi)
+        {
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            flow_alt_set_interval(&tagged,
+                                  alt_lo > f_lo ? alt_lo : f_lo,
+                                  alt_hi < f_hi ? alt_hi : f_hi);
+            flow_alternatives_add(false_alts, &tagged);
+        }
+        return;
+    }
+
+    /*
+        NOT_EQUAL, pointers, or MOVED/ENDED state: keep unchanged in both
+        branches (conservative fallback).
+    */
+    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+    flow_alternatives_add(true_alts, &tagged);
+    flow_alternatives_add(false_alts, &tagged);
 }
 
-static bool flow_operand_is_single_constant(struct flow_ctx* ctx,
-                                            const struct expression* p_expr,
-                                            long long* out)
+/*
+    The constant values one operand of a comparison has, one per path, as the
+    pair walk of flow_comparison_result_alts finds them. A var compared with
+    them is narrowed on each (flow_narrow_operand). A pointer keeps one
+    value: two addresses are the sides of a same-object hypothesis (p == p2),
+    which the condition walk handles, not this narrowing (param-alias-guard.c).
+*/
+#define FLOW_CONSTANT_SET_MAX 8
+struct flow_constant_set
 {
-    const struct flow_key_alternatives* entry = flow_branch_search_up(ctx->p_current_flow_branch, &p_expr->object);
-    if (entry == NULL)
-        return false;
+    long long values[FLOW_CONSTANT_SET_MAX];
+    int count;
+    /* some value is not a known constant, or there are too many */
+    bool not_constant;
+    bool is_pointer;
+};
 
-    bool found = false;
-    long long val = 0;
-
-    for (int i = 0; i < entry->alternatives.size; i++)
+static void flow_constant_set_record(struct flow_constant_set* p_set, const struct flow_alternative* p_value)
+{
+    if (p_set->not_constant)
     {
-        const struct flow_alternative* alt = entry->alternatives.data[i]; //lint 33
-        bool is_ref = (alt->value_kind == FLOW_VALUE_KIND_REF && alt->value.p != NULL);
-        const struct flow_key_alternatives* resolved = entry;
-        if (is_ref)
-        {
-            resolved = flow_branch_search_up(ctx->p_current_flow_branch, alt->value.p);
-            if (resolved == NULL) return false;
-        }
-        int count = is_ref ? resolved->alternatives.size : 1;
-        for (int j = 0; j < count; j++)
-        {
-            const struct flow_alternative* v = is_ref ? resolved->alternatives.data[j] : alt; //lint 33
-            if (is_ref && !flow_ref_sees_value(alt, v))
-            {
-                continue;
-            }
-            if (v->value_relation != FLOW_RELATION_EQUAL)
-                return false;
-            long long c = 0;
-            if (v->value_kind == FLOW_VALUE_KIND_SIGNED) c = v->value.i;
-            else if (v->value_kind == FLOW_VALUE_KIND_UNSIGNED) c = (long long)v->value.u;
-            else if (v->value_kind == FLOW_VALUE_KIND_PTR) c = (long long)(uintptr_t)v->value.p;
-            else return false;
-            if (found && c != val)
-                return false; /* more than one distinct value */
-            val = c;
-            found = true;
-        }
+        return;
     }
 
-    if (!found)
-        return false;
-    *out = val;
-    return true;
+    if (p_value->value_relation != FLOW_RELATION_EQUAL)
+    {
+        p_set->not_constant = true;
+        return;
+    }
+
+    long long c = 0;
+    if (p_value->value_kind == FLOW_VALUE_KIND_SIGNED)
+    {
+        c = p_value->value.i;
+    }
+    else if (p_value->value_kind == FLOW_VALUE_KIND_UNSIGNED)
+    {
+        c = (long long)p_value->value.u;
+    }
+    else if (p_value->value_kind == FLOW_VALUE_KIND_PTR)
+    {
+        c = (long long)(uintptr_t)p_value->value.p;
+        p_set->is_pointer = true;
+    }
+    else
+    {
+        p_set->not_constant = true;
+        return;
+    }
+
+    for (int i = 0; i < p_set->count; i++)
+    {
+        if (p_set->values[i] == c)
+        {
+            return;
+        }
+    }
+    if (p_set->count == (p_set->is_pointer ? 1 : FLOW_CONSTANT_SET_MAX))
+    {
+        p_set->not_constant = true;
+        return;
+    }
+    p_set->values[p_set->count++] = c;
+}
+
+static bool flow_constant_set_is_known(const struct flow_constant_set* p_set)
+{
+    return !p_set->not_constant && p_set->count > 0;
 }
 
 /* p_map is on a side of a same-object hypothesis: its own, or as an implied fact */
-static bool flow_map_has_same_object_fact(const struct flow_branch* _Nullable p_map)
+static bool flow_map_has_same_object_fact(const struct flow_branch* _Opt p_map)
 {
     bool found = false;
     for (const struct flow_branch* p_branch = p_map; p_branch != NULL && !found; p_branch = p_branch->p_parent_map)
@@ -81991,7 +82142,7 @@ static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
                                        enum expression_type op,
                                        bool true_branch,
                                        const struct flow_branch* p_arm,
-                                       const struct token* _Nullable p_token)
+                                       const struct token* _Opt p_token)
 {
     enum flow_relation relation = flow_relation_for_op(op, true_branch);
     if (op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL)
@@ -82022,31 +82173,38 @@ static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
     Narrow the variable operand `p_expr` for `var OP c` (relational, == or !=),
     writing refined alternatives into p_true/p_false. Per-alternative REF
     pattern: for every REF alternative of the operand, narrow the object it
-    references.
+    references. c is each of p_constants, the values the other operand has
+    on its paths: on the true branch of `var == c` it holds for one of them.
 */
 static void flow_narrow_operand(struct flow_ctx* ctx,
                                 const struct expression* p_expr,
-                                long long c,
+                                const struct flow_constant_set* p_constants,
                                 enum expression_type op,
                                 struct flow_branch* p_true,
                                 struct flow_branch* p_false,
-                                const struct token* _Nullable p_token)
+                                const struct token* _Opt p_token)
 {
     const struct flow_key_alternatives* entry = flow_branch_search_up(ctx->p_current_flow_branch, &p_expr->object);
     if (entry == NULL)
+    {
         return;
+    }
 
     for (int i = 0; i < entry->alternatives.size; i++)
     {
         const struct flow_alternative* alt = entry->alternatives.data[i]; //lint 33
         if (alt->value_kind != FLOW_VALUE_KIND_REF || alt->value.p == NULL)
+        {
             continue;
+        }
 
         const struct object* obj = alt->value.p;
         const struct flow_key_alternatives* obj_entry =
             flow_branch_search_up(ctx->p_current_flow_branch, obj);
         if (obj_entry == NULL)
+        {
             continue;
+        }
 
         /*
             A REF reached on a same-object side (or its other side), or on an
@@ -82057,32 +82215,46 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
         */
         const bool ref_on_side = flow_map_has_same_object_fact(alt->p_origin_map) ||
             !flow_branch_is_ancestor_or_self(alt->p_origin_map, ctx->p_current_flow_branch);
-        struct flow_alternatives reached = { 0 }, other_side = { 0 };
+        const bool is_equality = op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL;
+        struct flow_alternatives other_side = { 0 };
+        struct flow_alternatives true_alts = { 0 }, false_alts = { 0 };
         for (int k = 0; k < obj_entry->alternatives.size; k++)
         {
             const struct flow_alternative* p_value = obj_entry->alternatives.data[k]; //lint 33
             /* a value merged at a join keeps its side as the narrowed-from map */
-            if (!ref_on_side || flow_ref_sees_value(alt, p_value))
-                flow_alternatives_push(&reached, p_value);
-            else
+            if (ref_on_side && !flow_ref_sees_value(alt, p_value))
+            {
                 flow_alternatives_push(&other_side, p_value);
+                continue;
+            }
+            for (int c_index = 0; c_index < p_constants->count; c_index++)
+            {
+                const long long c = p_constants->values[c_index];
+                if (is_equality)
+                {
+                    narrow_value_by_constant(p_value, c, op == EXPR_EQUALITY_EQUAL,
+                                             &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */);
+                }
+                else
+                {
+                    narrow_value_by_relational(p_value, c, op,
+                                               &true_alts, &false_alts, p_true, p_token);
+                }
+            }
         }
-
-        struct flow_alternatives true_alts = { 0 }, false_alts = { 0 };
-        if (op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL)
-            narrow_by_constant(&reached, c, op == EXPR_EQUALITY_EQUAL,
-                               &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */);
-        else
-            narrow_by_relational(&reached, c, op,
-                                 &true_alts, &false_alts, p_true, p_token);
-        flow_alternatives_clear(&reached);
         /*
             Tag each branch's alternatives with ITS OWN map so join
             correlation can tell them apart (true values belong to p_true,
             false values to p_false -- not both to p_true).
         */
-        for (int k = 0; k < true_alts.size; k++) true_alts.data[k]->p_origin_map = p_true; //lint 33
-        for (int k = 0; k < false_alts.size; k++) false_alts.data[k]->p_origin_map = p_false; //lint 33
+        for (int k = 0; k < true_alts.size; k++)
+        {
+            true_alts.data[k]->p_origin_map = p_true; //lint 33
+        }
+        for (int k = 0; k < false_alts.size; k++)
+        {
+            false_alts.data[k]->p_origin_map = p_false; //lint 33
+        }
         if (true_alts.size > 0 || false_alts.size > 0)
         {
             for (int k = 0; k < other_side.size; k++)
@@ -82099,9 +82271,13 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
             flow_narrow_map_into, a contradicted value keeps the entry from being empty.
         */
         if (true_alts.size == 0 && false_alts.size > 0)
-            flow_add_contradicted_fact(&true_alts, obj, c, op, true, p_true, p_token);
+        {
+            flow_add_contradicted_fact(&true_alts, obj, p_constants->values[0], op, true, p_true, p_token);
+        }
         else if (false_alts.size == 0 && true_alts.size > 0)
-            flow_add_contradicted_fact(&false_alts, obj, c, op, false, p_false, p_token);
+        {
+            flow_add_contradicted_fact(&false_alts, obj, p_constants->values[0], op, false, p_false, p_token);
+        }
 
         if (true_alts.size > 0)
         {
@@ -82214,7 +82390,7 @@ static int flow_evaluate_alternative_against_constant(const struct flow_alternat
     merged side has no id of its own. A new pair, kept as an implied fact on
     each side, says no path takes both.
 */
-static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Nullable p_true, struct flow_branch* _Nullable p_false)
+static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false)
 {
     const int capacity = (int)(sizeof p_true->implied_facts.data / sizeof p_true->implied_facts.data[0]);
     if (p_true == NULL || p_false == NULL || p_true == p_false ||
@@ -82232,7 +82408,7 @@ static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _
     p_false->implied_facts.count++;
 }
 
-static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Nullable chain, int branch_id)
+static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Opt chain, int branch_id)
 {
     enum flow_branch_kind side = FLOW_BRANCH_ROOT;
     for (const struct flow_branch* m = chain; m != NULL && side == FLOW_BRANCH_ROOT; m = m->p_parent_map)
@@ -82252,7 +82428,7 @@ static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Nulla
     return side;
 }
 
-static bool flow_origins_compatible(const struct flow_branch* _Nullable o1, const struct flow_branch* _Nullable o2)
+static bool flow_origins_compatible(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2)
 {
     bool compatible = true;
     if (o1 != NULL && o2 != NULL && o1 != o2)
@@ -82285,7 +82461,7 @@ static bool flow_ref_sees_value(const struct flow_alternative* p_ref, const stru
         flow_origins_compatible(p_value->p_narrowed_from, p_ref->p_origin_map);
 }
 
-static int flow_alternative_truth(struct flow_branch* _Nullable map,
+static int flow_alternative_truth(struct flow_branch* _Opt map,
                                   const struct flow_alternative* alt,
                                   int depth)
 {
@@ -82322,7 +82498,7 @@ static int flow_alternative_truth(struct flow_branch* _Nullable map,
     return -1;
 }
 
-static int flow_object_truth(struct flow_branch* _Nullable map, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, int depth)
+static int flow_object_truth(struct flow_branch* _Opt map, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth)
 {
     if (depth > 10)
     {
@@ -82476,7 +82652,7 @@ static void flow_branch_derive_implied_facts(struct flow_branch* p_arm, struct f
     each target is written in its own arm, made from the origin of the value
     that gave that target. NULL when that origin cannot happen here.
 */
-static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Nullable p_target_origin, const struct flow_branch* _Nullable p_target_narrowed_from)
+static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Opt p_target_origin, const struct flow_branch* _Opt p_target_narrowed_from)
 {
     /* an entry side never closes in a join: it takes the write itself */
     if (p_target_origin != NULL && p_target_narrowed_from == NULL && p_target_origin->p_parent_map == p_before && flow_branch_kind_is_entry_side(p_target_origin->kind))
@@ -82518,7 +82694,7 @@ static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* c
     opposite sides of a branch; otherwise (loop-carried pointer) overwrite
     each target.
 */
-static bool flow_target_origins_exclusive(const struct flow_branch* _Nullable const target_origins[], const struct flow_branch* _Nullable const* _Nullable target_narrowed_from, const struct object* _Nullable const* _Nullable target_objects, int target_count)
+static bool flow_target_origins_exclusive(const struct flow_branch* const target_origins[], const struct flow_branch* const* _Opt target_narrowed_from, const struct object* const* _Opt target_objects, int target_count)
 {
     bool exclusive = true;
     for (int i = 0; i < target_count && exclusive; i++)
@@ -82577,8 +82753,8 @@ static void flow_branch_tag_pointer_target_arm(const struct flow_branch* p_arm)
     }
 }
 
-static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Nullable o1,
-                                                             const struct flow_branch* _Nullable o2)
+static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Opt o1,
+                                                             const struct flow_branch* _Opt o2)
 {
     if (o1 == NULL) return o2;
     if (o2 == NULL) return o1;
@@ -82682,7 +82858,7 @@ static void flow_record_uninitialized_operand_value(struct flow_ctx* ctx,
     the REF is kept as it is, and the caller marks p_dest unreachable from the
     returned "some value takes this arm" of every target.
 */
-static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* _Nullable p_read, struct flow_branch* p_dest, struct flow_branch* _Nullable p_before, const struct object* p_obj_key, bool true_branch, const struct token* _Nullable p_token, const struct flow_alternative* _Nullable p_ref)
+static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* _Opt p_read, struct flow_branch* p_dest, struct flow_branch* _Opt p_before, const struct object* p_obj_key, bool true_branch, const struct token* _Opt p_token, const struct flow_alternative* _Opt p_ref)
 {
     struct flow_key_alternatives* p_existing = flow_branch_search_up(p_before, p_obj_key);
     if (p_existing == NULL || p_existing->alternatives.size == 0)
@@ -82937,8 +83113,8 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
     return any_path || (p_ref != NULL && !seen_by_ref);
 }
 
-static struct flow_branch* flow_narrow_map_branch(struct flow_ctx* ctx, const struct expression* _Nullable p_read, struct flow_branch_arena* arena, struct flow_branch* _Nullable p_before,
-                                                    const struct object* p_obj_key, bool true_branch, const struct expression* _Nullable p_expr, const struct token* _Nullable p_token)
+static struct flow_branch* flow_narrow_map_branch(struct flow_ctx* ctx, const struct expression* _Opt p_read, struct flow_branch_arena* arena, struct flow_branch* _Opt p_before,
+                                                    const struct object* p_obj_key, bool true_branch, const struct expression* _Opt p_expr, const struct token* _Opt p_token)
 {
     struct flow_branch* p_dest = flow_branch_arena_new_branch(arena, p_before, true_branch, p_expr);
     if (p_dest == NULL)
@@ -83054,17 +83230,22 @@ static int flow_pair_boolean(const struct flow_ctx* ctx,
 /*
     The comparison's result on each path: one 0/1 alternative per compatible
     pair of operand values. False (out left empty) when some pair is undecidable.
-    The same walk reports an uninitialized operand (warning 30) once.
+    The same walk reports an uninitialized operand (warning 30) once, and
+    records the constants each operand has (flow_narrow_operand uses them).
 */
 static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                                         const struct expression* p_expression,
-                                        struct flow_alternatives* out)
+                                        struct flow_alternatives* out,
+                                        struct flow_constant_set* p_left_constants,
+                                        struct flow_constant_set* p_right_constants)
 {
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
 
     if (ctx->p_current_flow_branch == NULL)
+    {
         return false;
+    }
 
     const struct expression* const p_left = p_expression->left;
     const struct expression* const p_right = p_expression->right;
@@ -83079,7 +83260,11 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
         flow_branch_search_up(ctx->p_current_flow_branch, &p_right->object);
 
     if (left_entry == NULL || right_entry == NULL)
+    {
+        p_left_constants->not_constant = true;
+        p_right_constants->not_constant = true;
         return false;
+    }
 
     bool any = false;
     /*
@@ -83097,20 +83282,29 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
         if (l_is_ref)
         {
             left_resolved = flow_branch_search_up(ctx->p_current_flow_branch, lalt->value.p);
-            if (left_resolved == NULL)
-            {
-                flow_alternatives_clear(out);
-                return false;
-            }
         }
-        int l_count = l_is_ref ? left_resolved->alternatives.size : 1;
+        /*
+            A REF to an object with no values yet: the result is unknown, but
+            the right operand is still walked for its constants and warning 30.
+        */
+        const bool l_unresolved = (left_resolved == NULL);
+        if (l_unresolved)
+        {
+            unknown = true;
+            p_left_constants->not_constant = true;
+        }
+        int l_count = (l_is_ref && left_resolved != NULL) ? left_resolved->alternatives.size : 1;
 
         for (int lvi = 0; lvi < l_count; lvi++)
         {
-            const struct flow_alternative* lval = l_is_ref ? left_resolved->alternatives.data[lvi] : lalt; //lint 33
-            if (l_is_ref && !flow_ref_sees_value(lalt, lval))
+            const struct flow_alternative* lval = NULL;
+            if (!l_unresolved)
             {
-                continue;
+                lval = (l_is_ref && left_resolved != NULL) ? left_resolved->alternatives.data[lvi] : lalt; //lint 33
+                if (l_is_ref && !flow_ref_sees_value(lalt, lval))
+                {
+                    continue;
+                }
             }
             /*
                 facts about the right operand alone are recorded once, with the
@@ -83118,7 +83312,11 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
             */
             const bool first_left_value = !right_values_recorded;
             right_values_recorded = true;
-            flow_record_uninitialized_operand_value(ctx, p_left, lval, &marker); //lint 35 assert line 5880
+            if (lval != NULL)
+            {
+                flow_record_uninitialized_operand_value(ctx, p_left, lval, &marker); //lint 35 assert line 5880
+                flow_constant_set_record(p_left_constants, lval);
+            }
 
             for (int ri = 0; ri < right_entry->alternatives.size; ri++)
             {
@@ -83130,8 +83328,10 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                     right_resolved = flow_branch_search_up(ctx->p_current_flow_branch, ralt->value.p);
                     if (right_resolved == NULL)
                     {
-                        flow_alternatives_clear(out);
-                        return false;
+                        /* as an unresolved left REF: unknown, the walk goes on */
+                        unknown = true;
+                        p_right_constants->not_constant = true;
+                        continue;
                     }
                 }
                 int r_count = r_is_ref ? right_resolved->alternatives.size : 1;
@@ -83144,11 +83344,18 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                         continue;
                     }
                     if (first_left_value)
+                    {
                         flow_record_uninitialized_operand_value(ctx, p_right, rval, &marker); //lint 35 assert line 5881
-                    if (unknown)
+                        flow_constant_set_record(p_right_constants, rval);
+                    }
+                    if (unknown || lval == NULL)
+                    {
                         continue;
+                    }
                     if (!flow_origins_compatible(lval->p_origin_map, rval->p_origin_map))
+                    {
                         continue;
+                    }
 
                     int b = flow_pair_boolean(ctx, lval, rval, op, &p_left->object, &p_right->object); //lint 33 33 assert line, p_left and p_right of this function
                     if (b == -1)
@@ -83186,20 +83393,25 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
     true on every path, 0 when false on every path, -1 otherwise.
 */
 static int flow_seed_comparison_result(struct flow_ctx* ctx,
-                                       const struct expression* p_expression)
+                                       const struct expression* p_expression,
+                                       struct flow_constant_set* p_left_constants,
+                                       struct flow_constant_set* p_right_constants)
 {
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
 
     struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
-    if (e == NULL) return -1;
+    if (e == NULL)
+    {
+        return -1;
+    }
 
     flow_alternatives_clear(&e->alternatives);
 
     int fold = -1;
     struct flow_alternatives per_path = { 0 };
     flow_findings_begin(ctx);
-    const bool known = flow_comparison_result_alts(ctx, p_expression, &per_path);
+    const bool known = flow_comparison_result_alts(ctx, p_expression, &per_path, p_left_constants, p_right_constants);
     flow_findings_end(ctx);
     if (known)
     {
@@ -83207,9 +83419,13 @@ static int flow_seed_comparison_result(struct flow_ctx* ctx,
         for (int i = 0; i < per_path.size; i++)
         {
             if (per_path.data[i]->value.i) //lint 33
+            {
                 all_false = false;
+            }
             else
+            {
                 all_true = false;
+            }
         }
         fold = all_true ? 1 : all_false ? 0 : -1;
         e->alternatives = per_path; /* move */
@@ -83238,7 +83454,7 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                                             const struct expression* p_right,
                                             const struct expression* p_result,
                                             char op,
-                                            const struct token* _Nullable p_value_token)
+                                            const struct token* _Opt p_value_token)
 {
     if (ctx->p_current_flow_branch == NULL)
         return;
@@ -83678,8 +83894,8 @@ static void flow_seed_constant_result(struct flow_ctx* ctx, const struct express
     flow_alternatives_add(&e->alternatives, &a);
 }
 
-/* p_member_expression, when known, names the member in the labels of its _Nullable sides */
-static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Nullable member_obj, const struct expression* _Nullable p_member_expression, const struct token* _Nullable p_token)
+/* p_member_expression, when known, names the member in the labels of its _Opt sides */
+static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Opt member_obj, const struct expression* _Opt p_member_expression, const struct token* _Opt p_token)
 {
     try
     {
@@ -83688,34 +83904,33 @@ static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* 
         if (flow_branch_search_up(ctx->p_current_flow_branch, member_obj) != NULL)
             return; /* already has flow state */
 
-        const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
         if (type_is_pointer(&member_obj->type))
         {
             /*
                 Seed an unseeded pointer member from its declared nullability:
-                non-_Nullable -> non-null, _Nullable -> possibly null (never empty).
+                _Nonnull -> non-null, _Opt or no annotation -> possibly null (never empty).
             */
-            const bool is_nullable = type_is_nullable(&member_obj->type, nullable_enabled);
+            const bool is_opt = !type_is_nonnull(&member_obj->type);
             struct flow_key_alternatives* me = flow_branch_find_add(ctx->p_current_flow_branch, member_obj);
             if (me == NULL)
                 return; /* no entry to seed */
 
             /*
-                Model an _Nullable member like an _Nullable parameter, p = new_opt(): the non-null
+                Model an _Opt member like an _Opt parameter, p = new_opt(): the non-null
                 arm has a concrete pointee, so narrowing on `a->b` has a stable object
-                to attach to (codegen.c:533). A non-_Nullable member is p = new() with no target.
+                to attach to (codegen.c:533). A non-_Opt member is p = new() with no target.
             */
             struct type pointed_type = type_remove_pointer(&member_obj->type);
-            const bool make_pointee = is_nullable && !type_is_void(&pointed_type);
+            const bool make_pointee = is_opt && !type_is_void(&pointed_type);
             struct object* p_pointed = NULL;
             struct flow_branch* p_nonnull_map = NULL;
             struct osstream member_ss = { 0 };
-            if (is_nullable && p_member_expression != NULL)
+            if (is_opt && p_member_expression != NULL)
             {
                 flow_expression_to_string(p_member_expression, &member_ss);
             }
             const bool seeded = flow_seed_pointer_new(ctx, me, make_pointee ? &pointed_type : NULL, MAKE_STATE_ANY,
-                                                      is_nullable,
+                                                      is_opt,
                                                       member_ss.c_str, p_token, &p_pointed, &p_nonnull_map);
             ss_close(&member_ss);
             type_destroy(&pointed_type);
@@ -83734,8 +83949,8 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
                                 const struct flow_alternative* alt,
                                 const struct type* p_target_type,
                                 struct flow_alternatives* out,
-                                const struct flow_branch* _Nullable origin,
-                                const struct token* _Nullable p_token)
+                                const struct flow_branch* _Opt origin,
+                                const struct token* _Opt p_token)
 {
 
 
@@ -83846,8 +84061,8 @@ static void flow_record_ended_pointee(struct flow_ctx* ctx,
                                       const struct object* p_pointee,
                                       const struct marker* p_marker,
                                       int ended_line,
-                                      const struct flow_branch* _Nullable ended_origin,
-                                      const struct flow_branch* _Nullable p_pointer_origin)
+                                      const struct flow_branch* _Opt ended_origin,
+                                      const struct flow_branch* _Opt p_pointer_origin)
 {
     const struct flow_alternative ended = { .p_origin_map = ended_origin };
     struct osstream name_ss = { 0 };
@@ -83871,7 +84086,7 @@ static void flow_record_ended_pointee(struct flow_ctx* ctx,
 static bool flow_value_may_be_null_here(const struct flow_ctx* ctx, const struct flow_alternative* p_value)
 {
     return flow_alternative_can_be_zero(p_value) &&
-        (options_default_nonnull(&ctx->ctx->options) || p_value->value_relation != FLOW_RELATION_ANY) &&
+        (ctx->ctx->options.enable_cake_contracts || p_value->value_relation != FLOW_RELATION_ANY) &&
         !ctx->expression_is_not_evaluated &&
         flow_origins_compatible(p_value->p_origin_map, ctx->p_current_flow_branch) &&
         flow_origins_compatible(p_value->p_narrowed_from, ctx->p_current_flow_branch);
@@ -83881,7 +84096,7 @@ static bool flow_value_may_be_null_here(const struct flow_ctx* ctx, const struct
 static void flow_check_dereferenced_value(struct flow_ctx* ctx,
                                           const struct expression* p_expression,
                                           const struct flow_alternative* p_value,
-                                          const struct flow_branch* _Nullable p_ref_origin,
+                                          const struct flow_branch* _Opt p_ref_origin,
                                           const struct marker* p_marker,
                                           const struct flow_key_alternatives* p_pointer_alternatives)
 {
@@ -84059,7 +84274,7 @@ static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression*
     otherwise the entry is emptied, not ANY, so a stale value of an earlier
     evaluation is shadowed. False when out of memory.
 */
-static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expression* p_expression, struct flow_branch* p_before, struct flow_branch* _Nullable p_right_map, int decisive)
+static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expression* p_expression, struct flow_branch* p_before, struct flow_branch* _Opt p_right_map, int decisive)
 {
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
@@ -84156,11 +84371,11 @@ struct flow_arms_reached
     values it had: the arm is then only for the other targets.
 */
 static void flow_narrow_target_into_arms(struct flow_ctx* ctx,
-                                         const struct expression* _Nullable p_read,
+                                         const struct expression* _Opt p_read,
                                          struct flow_branch* p_true,
                                          struct flow_branch* p_false,
                                          const struct object* p_target,
-                                         const struct token* _Nullable p_token,
+                                         const struct token* _Opt p_token,
                                          const struct flow_alternative* p_ref,
                                          struct flow_arms_reached* p_reached)
 {
@@ -84194,13 +84409,13 @@ static bool flow_arrow_member_of_value(struct flow_ctx* ctx,
                                        const struct marker* p_marker,
                                        const struct marker* p_access_marker,
                                        const struct flow_alternative* p_value,
-                                       const struct flow_alternative* _Nullable p_ref,
+                                       const struct flow_alternative* _Opt p_ref,
                                        bool has_object,
                                        struct flow_branch* p_true,
                                        struct flow_branch* p_false,
                                        struct flow_key_alternatives* p_result,
                                        struct flow_arms_reached* p_reached,
-                                       const struct flow_key_alternatives* _Nullable p_pointer_alternatives)
+                                       const struct flow_key_alternatives* _Opt p_pointer_alternatives)
 {
     assert(p_expression->left != NULL);
 
@@ -84258,10 +84473,10 @@ static bool flow_arrow_member_of_value(struct flow_ctx* ctx,
     return true;
 }
 
-static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Nullable p_expression)
+static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Opt p_expression)
 {
     /*
-        left/right are _Owner _Nullable in the AST, and callers hand them straight
+        left/right are _Owner _Opt in the AST, and callers hand them straight
         in; an absent operand is nothing to visit.
     */
     if (p_expression == NULL || ctx->p_current_flow_branch == NULL)
@@ -84322,7 +84537,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         {
                             a.value_kind = FLOW_VALUE_KIND_PTR;
                             a.value.p = NULL;
-                            a.value_relation = type_is_nullable(&p_expression->object.type, options_default_nonnull(&ctx->ctx->options))
+                            a.value_relation = !type_is_nonnull(&p_expression->object.type)
                             ? FLOW_RELATION_ANY
                             : FLOW_RELATION_NOT_EQUAL;
                         }
@@ -84555,7 +84770,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 */
                 flow_findings_begin(ctx);
 
-                /* Fabricate an unresolvable pointer's pointee on demand, at the access (not eagerly per call), via make_object rather than flow_object_init (which would wrongly assert every _Nullable member as possibly-null) so a guard like `if (pX->p)` can actually narrow it (safety-049). */
+                /* Fabricate an unresolvable pointer's pointee on demand, at the access (not eagerly per call), via make_object rather than flow_object_init (which would wrongly assert every _Opt member as possibly-null) so a guard like `if (pX->p)` can actually narrow it (safety-049). */
                 if (p_left_alternatives != NULL)
                 {
                     p_left_alternatives = flow_pointer_pointee_on_demand(ctx, p_expression->left, p_left_alternatives); //lint 35 assert line 6919
@@ -84627,9 +84842,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 {
                     /*
                         No object behind the member: seed from its declared type, never empty
-                        (non-_Nullable pointer non-null, _Nullable possibly null, integer ANY).
+                        (non-_Opt pointer non-null, _Opt possibly null, integer ANY).
                     */
-                    const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
                     struct flow_key_alternatives* e_unres = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
                     if (e_unres == NULL) throw;
                     if (e_unres != NULL && e_unres->alternatives.size == 0)
@@ -84644,7 +84858,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         {
                             a.value_kind = FLOW_VALUE_KIND_PTR;
                             a.value.p = NULL;
-                            a.value_relation = type_is_nullable(&p_expression->object.type, nullable_enabled)
+                            a.value_relation = !type_is_nonnull(&p_expression->object.type)
                             ? FLOW_RELATION_ANY : FLOW_RELATION_NOT_EQUAL;
                             flow_alternatives_add(&e_unres->alternatives, &a);
                         }
@@ -84901,7 +85115,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 element pointer type, so vlist_many[j] below needs
                                 no '&'.
                             */
-                            struct flow_alternative* _Owner _Nullable const* vlist_many = NULL;
+                            struct flow_alternative* _Owner const* vlist_many = NULL;
                             if (value_alts != NULL)
                             {
                                 vlist_many = value_alts->alternatives.data;
@@ -85050,11 +85264,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     }
                 }
                 else if (type_is_pointer(&p_expression->object.type) &&
-                 options_default_nonnull(&ctx->ctx->options) &&
-                 !type_is_nullable(&p_expression->object.type, options_default_nonnull(&ctx->ctx->options)))
+                 type_is_nonnull(&p_expression->object.type))
                 {
                     /*
-                        An unresolved element of a non-_Nullable pointer array is non-null
+                        An unresolved element of a non-_Opt pointer array is non-null
                         (`argv[i]`).
                     */
                     struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
@@ -85119,7 +85332,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             }
                             if (flow_alternative_can_be_zero(p_alt) &&
                                 (p_alt->value_relation != FLOW_RELATION_ANY ||
-                                 type_is_nullable(&p_expression->left->object.type, options_default_nonnull(&ctx->ctx->options))) &&
+                                 !type_is_nonnull(&p_expression->left->object.type)) &&
                                 flow_origins_compatible(p_alt->p_origin_map, ctx->p_current_flow_branch))
                             {
                                 struct osstream name_ss = { 0 };
@@ -85144,7 +85357,6 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 struct flow_branch* p_assert_scratch =
                     flow_visit_function_arguments(ctx, &p_expression->left->object.type, &p_expression->argument_expression_list); //lint 33 assert line 7437
 
-                const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
                 const struct type* p_ret_type = &p_expression->object.type;
                 const struct token* p_call_token = p_expression->first_token;
                 /*
@@ -85157,10 +85369,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 const bool ret_uninit = type_is_pointer(p_ret_type) &&
                 type_is_pointed_uninit(p_ret_type);
 
-                if (nullable_enabled && type_is_pointer(p_ret_type))
+                if (ctx->ctx->options.enable_cake_contracts && type_is_pointer(p_ret_type)) /* without contracts the code has no annotations: assume nothing */
                 {
-                    /* p = new_opt() for an _Nullable result, else p = new(): non-null, with a concrete pointee so free/use-after-free can track it */
-                    const bool is_opt = type_is_nullable(p_ret_type, nullable_enabled);
+                    /* p = new_opt() for a result that can be null (_Opt or no annotation), else (_Nonnull) p = new(): non-null, with a concrete pointee so free/use-after-free can track it */
+                    const bool is_opt = !type_is_nonnull(p_ret_type);
                     struct flow_key_alternatives* p_result_alternatives = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
                     if (p_result_alternatives == NULL) throw;
 
@@ -85181,16 +85393,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                     if (p_pointed != NULL)
                     {
-                        /* the pointee is seeded as a parameter's, on the live path: `*f()` of a `T**` result is a non-null `T*` */
-                        struct type pointee_type = type_remove_pointer(p_ret_type);
-                        const bool pointee_is_opt = type_is_nullable(&pointee_type, nullable_enabled);
-                        type_destroy(&pointee_type);
+                        /* the pointee is seeded on the live path: `*f()` of a `T**` result is nullable unless _Nonnull */
                         struct osstream call_name_ss = { 0 };
                         flow_expression_to_string(p_expression, &call_name_ss);
                         struct osstream pointee_ss = { 0 };
                         ss_fprintf(&pointee_ss, "*%s", call_name_ss.c_str ? call_name_ss.c_str : "");
                         ss_close(&call_name_ss);
-                        flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_call_token, 1, pointee_is_opt);
+                        flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_call_token, 1, false);
                         ss_close(&pointee_ss);
                         /*
                             Return-type contract on the pointee: _Clear (calloc) seeds members 0,
@@ -85943,8 +86152,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         flow_alternatives_add(&result_entry->alternatives, &a);
                     }
                     else if (type_is_pointer(&p_expression->object.type) &&
-                     options_default_nonnull(&ctx->ctx->options) &&
-                     !type_is_nullable(&p_expression->object.type, options_default_nonnull(&ctx->ctx->options)))
+                     type_is_nonnull(&p_expression->object.type))
                     {
                         struct flow_alternative a =
                         {
@@ -86146,7 +86354,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     several possible targets: each is folded and written in its own
                     arm, see flow_branch_new_pointer_target_arm
                 */
-                const struct flow_branch* _Nullable target_origins[16] = { 0 };
+                const struct flow_branch* target_origins[16] = { 0 };
                 int target_count = 0;
                 for (int left_index = 0; p_left_expression_entry != NULL && left_index < left_alternatives_count; left_index++)
                 {
@@ -86521,7 +86729,9 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     ||/&& / compile_assert can reason per path, and fold it across
                     ALL alternatives of both operands.
                 */
-                int fold_result = flow_seed_comparison_result(ctx, p_expression);
+                struct flow_constant_set left_constants = { 0 };
+                struct flow_constant_set right_constants = { 0 };
+                int fold_result = flow_seed_comparison_result(ctx, p_expression, &left_constants, &right_constants);
 
                 if (fold_result != -1)
                 {
@@ -86552,31 +86762,35 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     false: var !OP c), also for _Assert.
                 */
                 {
-                    long long cst = 0;
+                    const struct flow_constant_set* p_constants = NULL;
                     const struct expression* p_var_expr = NULL;
                     enum expression_type narrow_op = p_expression->expression_type;
 
-                    if (flow_operand_is_single_constant(ctx, p_expression->right, &cst)) //lint 35 assert line 8915
+                    if (flow_constant_set_is_known(&right_constants))
                     {
                         /* var OP const */
+                        p_constants = &right_constants;
                         p_var_expr = p_expression->left;
                     }
-                    else if (flow_operand_is_single_constant(ctx, p_expression->left, &cst)) //lint 35 assert line 8916
+                    else if (flow_constant_set_is_known(&left_constants))
                     {
+                        p_constants = &left_constants;
                         /* const OP var  ==  var swapped(OP) const */
                         p_var_expr = p_expression->right;
                         narrow_op = flow_swap_relational(p_expression->expression_type);
                     }
 
-                    if (p_var_expr)
+                    if (p_var_expr != NULL && p_constants != NULL)
                     {
                         struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
                         struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
                         if (p_true == NULL || p_false == NULL)
+                        {
                             throw;
+                        }
 
                         flow_tag_branch_pair(ctx, p_true, p_false);
-                        flow_narrow_operand(ctx, p_var_expr, cst, narrow_op,
+                        flow_narrow_operand(ctx, p_var_expr, p_constants, narrow_op,
                                             p_true, p_false, p_expression->first_token);
                         
                         return (struct flow_true_false_branches) { p_true, p_false };
@@ -87098,13 +87312,13 @@ static void flow_visit_compound_statement(struct flow_ctx* ctx, struct compound_
 */
 static void flow_merge_loop_exits(struct flow_ctx* ctx,
                                   struct flow_branch* p_before,
-                                  struct flow_branch* _Nullable p_pass1_exit,
+                                  struct flow_branch* _Opt p_pass1_exit,
                                   struct flow_branch* p_break_join,
-                                  struct flow_branch* _Nullable const false_arms[],
+                                  struct flow_branch* const false_arms[],
                                   int num_false_arms,
                                   const struct token* p_token)
 {
-    struct flow_branch* _Nullable exit_arms[4] = { 0 };
+    struct flow_branch* exit_arms[4] = { 0 };
     const struct flow_branch* arms[4] = { p_before, p_before, p_before, p_before };
     int num_arms = 0;
 
@@ -87180,11 +87394,11 @@ static bool flow_alternative_is_step(const struct flow_alternative* alt)
     one pass and {0, 1, 2} after two, a range still moving like a single value
     (loop-counter-in-branch-widened.c).
 */
-static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Nullable e,
+static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Opt e,
                                      long long* p_min,
                                      long long* p_max,
                                      bool allow_repeated_value,
-                                     bool* _Nullable p_is_step)
+                                     bool* _Opt p_is_step)
 {
     if (e == NULL || e->alternatives.size == 0)
     {
@@ -87253,11 +87467,11 @@ static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Nullab
 
 
 static void flow_widen_loop_variant_objects(
-        struct flow_branch* _Nullable p_pass1_exit,
-        struct flow_branch* _Nullable p_pass2_exit,
-        struct flow_branch* _Nullable* arms,
+        struct flow_branch* _Opt p_pass1_exit,
+        struct flow_branch* _Opt p_pass2_exit,
+        struct flow_branch** arms,
         int num_arms,
-        const struct token* _Nullable p_token,
+        const struct token* _Opt p_token,
         bool allow_repeated_value)
 {
     if (p_pass1_exit == NULL || p_pass2_exit == NULL || num_arms <= 0)
@@ -87400,9 +87614,9 @@ static bool flow_alternatives_are_plain_values(const struct flow_alternatives* a
 }
 
 static void flow_join_first_iteration_values(const struct flow_allocated_object_arena* p_arena,
-                                             struct flow_branch* _Nullable p_body_entry,
-                                             struct flow_branch* _Nullable p_pass1_exit,
-                                             const struct token* _Nullable p_token)
+                                             struct flow_branch* _Opt p_body_entry,
+                                             struct flow_branch* _Opt p_pass1_exit,
+                                             const struct token* _Opt p_token)
 {
     if (p_body_entry == NULL || p_pass1_exit == NULL || p_pass1_exit->is_unreachable)
     {
@@ -87521,8 +87735,8 @@ static void flow_join_first_iteration_values(const struct flow_allocated_object_
 
 /* joins falling off the body end with every `continue`; returns the map after the body */
 static struct flow_branch* flow_loop_body_end(struct flow_ctx* ctx,
-                                                   struct flow_branch* _Nullable p_body_entry,
-                                                   const struct flow_branch* _Nullable p_continue_join)
+                                                   struct flow_branch* _Opt p_body_entry,
+                                                   const struct flow_branch* _Opt p_continue_join)
 {
     struct flow_branch* p_end = ctx->p_current_flow_branch;
 
@@ -87555,8 +87769,8 @@ static struct flow_branch* flow_loop_body_end(struct flow_ctx* ctx,
 */
 static void flow_visit_loop(struct flow_ctx* ctx,
                             struct iteration_statement* p_iteration_statement,
-                            struct expression* _Nullable p_condition,
-                            struct expression* _Nullable p_next,
+                            struct expression* _Opt p_condition,
+                            struct expression* _Opt p_next,
                             bool join_zero_iterations,
                             bool condition_first)
 {
@@ -87671,7 +87885,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         }
 
         /* do-while widens only the arm that iterates again; the false arm must stay unwidened */
-        struct flow_branch* _Nullable widen_arms[1] = { p_pass1_exit };
+        struct flow_branch* widen_arms[1] = { p_pass1_exit };
         if (!condition_first && pair2.p_true != NULL)
         {
             widen_arms[0] = pair2.p_true;
@@ -87797,7 +88011,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         Loop exit paths: condition false before the first iteration, after one
         iteration, after two or more, or break.
     */
-    struct flow_branch* _Nullable false_arms[3] = { pair1.p_false, pair2.p_false, pair3.p_false };
+    struct flow_branch* false_arms[3] = { pair1.p_false, pair2.p_false, pair3.p_false };
     flow_merge_loop_exits(ctx, p_before, p_pass1_exit, p_break_join, false_arms, 3,
                           p_iteration_statement->first_token);
 
@@ -87888,7 +88102,7 @@ static void flow_visit_iteration_statement(struct flow_ctx* ctx, struct iteratio
 
 /* Render a _Clear/_Out/_Dtor exit-check's subject as source code would spell it ('source->tail') instead of '(.tail)' pointee notation -- strip member_designator's leading dot and use '->' for the first hop since param_name is always a pointer, keeping any further dots as-is. User-reported. */
 static void flow_param_member_name_to_string(const char* param_name,
-                                             const char* _Nullable member_designator, struct osstream* ss)
+                                             const char* _Opt member_designator, struct osstream* ss)
 {
     ss_clear(ss);
     ss_fprintf(ss, "%s", param_name);
@@ -88032,7 +88246,7 @@ static void flow_check_non_dtor_param_owner_not_consumed_at_exit(struct flow_ctx
                                                                  bool in_view,
                                                                  bool top_level,
                                                                  bool root_is_pointer,
-                                                                 const struct flow_branch* _Nullable p_pointer_origin)
+                                                                 const struct flow_branch* _Opt p_pointer_origin)
 {
     const bool view = in_view || type_is_view(p_type);
 
@@ -88363,7 +88577,7 @@ static void flow_check_exiting_object_r(struct flow_ctx* ctx,
 
 /* must run after the exit's end of lifetime */
 static void flow_check_exiting_objects(struct flow_ctx* ctx,
-                                       const struct expression* _Nullable p_return_expression,
+                                       const struct expression* _Opt p_return_expression,
                                        const struct marker* marker)
 {
     if (p_return_expression != NULL)
@@ -88900,7 +89114,7 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
 }
 
 /* 'name', or the type when the object has no name (a pointee, a temporary). */
-static void flow_print_object_name_or_type(struct osstream* ss, const struct object* _Nullable p, const struct platform* target)
+static void flow_print_object_name_or_type(struct osstream* ss, const struct object* _Opt p, const struct platform* target)
 {
     if (p == NULL)
         ss_fprintf(ss, "?");
@@ -89103,7 +89317,7 @@ static void object_static_debug_collect(struct flow_ctx* ctx, const struct objec
     }
 }
 
-static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, const struct token* p_position_token, const char* _Nullable p_argument, const char* _Nullable p_contract)
+static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Opt p_ref, const struct token* p_position_token, const char* _Opt p_argument, const char* _Opt p_contract)
 {
     struct flow_key_alternatives* p_entry = flow_branch_search_up(ctx->p_current_flow_branch, p_object);
     if (p_entry == NULL)
@@ -89218,7 +89432,7 @@ static void flow_visit_static_assertion(struct flow_ctx* ctx, struct static_asse
 }
 
 #define FLOW_ALIAS_MAX_PARAMETERS 16
-static int flow_alias_parameters(const struct function_declarator* _Nullable p_function, const struct declarator* out[], int max);
+static int flow_alias_parameters(const struct function_declarator* _Opt p_function, const struct declarator* out[], int max);
 static bool flow_alias_same_pointee(const struct declarator* a, const struct declarator* b);
 static bool flow_alias_is_restrict(const struct declarator* p);
 
@@ -89237,7 +89451,7 @@ static void flow_seed_parameter(struct flow_ctx* ctx, struct parameter_declarati
 }
 
 /* the parameters of a function made at its entry (a definition already had them seeded by its declarator) */
-static void flow_seed_parameters(struct flow_ctx* ctx, struct function_declarator* _Nullable p_function_declarator)
+static void flow_seed_parameters(struct flow_ctx* ctx, struct function_declarator* _Opt p_function_declarator)
 {
     ctx->restrict_pointees_count = 0;
     if (p_function_declarator == NULL ||
@@ -89266,7 +89480,7 @@ static void flow_seed_parameters(struct flow_ctx* ctx, struct function_declarato
 */
 /* the parameter seeding below is shared by the definition and the literal; p_function_opt (the declarator of a definition) has the file scope objects the function uses */
 static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
-                                               const struct function_declarator* _Nullable p_function_declarator,
+                                               const struct function_declarator* _Opt p_function_declarator,
                                                const struct declarator* p_function_opt)
 {
     const struct declarator* params[FLOW_ALIAS_MAX_PARAMETERS] = { 0 };
@@ -89531,7 +89745,7 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
                                       const struct marker* marker,
                                       const struct token* p_exit_token,
                                       bool in_view,
-                                      const char* _Nullable p_root_name_opt,
+                                      const char* _Opt p_root_name_opt,
                                       bool root_is_pointer)
 {
     /* Under a _View ancestor, _Owner members are views: not reported at exit. */
@@ -89659,8 +89873,8 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
 }
 
 static void flow_check_write_qualifier_placement(const struct flow_ctx* ctx,
-                                                 const struct type* _Nullable p_type,
-                                                 const struct token* _Nullable p_token)
+                                                 const struct type* _Opt p_type,
+                                                 const struct token* _Opt p_token)
 {
     if (p_type == NULL || p_token == NULL)
         return;
@@ -89761,7 +89975,7 @@ static void flow_check_write_qualifier_declarator(const struct flow_ctx* ctx, st
     function uses) and p_declaration_opt the definition, NULL for a literal.
 */
 static void flow_analyze_function_body(struct flow_ctx* ctx,
-                                       struct function_declarator* _Nullable p_function_declarator,
+                                       struct function_declarator* _Opt p_function_declarator,
                                        struct compound_statement* p_body,
                                        const struct type* p_function_type,
                                        const struct declarator* p_function,
@@ -89859,7 +90073,7 @@ static void flow_analyze_function_body(struct flow_ctx* ctx,
     all the functions share (the arenas, the findings, the limits) is given back after.
 */
 static void flow_visit_function_body(struct flow_ctx* ctx,
-                                     struct function_declarator* _Nullable p_function_declarator,
+                                     struct function_declarator* _Opt p_function_declarator,
                                      struct compound_statement* p_body,
                                      const struct type* p_function_type,
                                      const struct declarator* p_function,
@@ -89996,7 +90210,7 @@ static void flow_analyze_declaration(struct flow_ctx* ctx, struct declaration* p
 }
 
 /* Pointer parameters of the function definition that point to objects (not void, not functions). */
-static int flow_alias_parameters(const struct function_declarator* _Nullable p_function, const struct declarator* out[], int max)
+static int flow_alias_parameters(const struct function_declarator* _Opt p_function, const struct declarator* out[], int max)
 {
     if (p_function == NULL ||
             p_function->parameter_type_list_opt == NULL ||
@@ -93661,7 +93875,7 @@ void print_target_options()
     printf("\n");
 }
 
-static bool str_is(const char* _Nullable a, const char* b)
+static bool str_is(const char* _Opt a, const char* b)
 {
     return a != NULL && strcmp(a, b) == 0;
 }
@@ -93851,7 +94065,7 @@ void target_self_test()
 #define TYPE_QUALIFIER_CAKE_MASK \
     (TYPE_QUALIFIER_CAKE_OWNER | \
      TYPE_QUALIFIER_CAKE_VIEW  | \
-     TYPE_QUALIFIER_CAKE_NULLABLE   | \
+     TYPE_QUALIFIER_CAKE_OPT   | \
      TYPE_QUALIFIER_CAKE_NONNULL | \
      TYPE_QUALIFIER_CAKE_DTOR  | \
      TYPE_QUALIFIER_CAKE_OUT  | \
@@ -94027,8 +94241,8 @@ void print_type_qualifier_flags(struct osstream* ss, bool* first, enum type_qual
     if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_VIEW)
         print_item(ss, first, "_View");
 
-    if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-        print_item(ss, first, "_Nullable");
+    if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_OPT)
+        print_item(ss, first, "_Opt");
 
     if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL)
         print_item(ss, first, "_Nonnull");
@@ -94195,7 +94409,7 @@ struct type type_lvalue_conversion(const struct type* p_type)
            "pointer to function returning type".
         */
         struct type t = type_add_pointer(p_type);
-        t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_NULLABLE;
+        t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_OPT;
         t.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_PARAMETER;
         t.category = t.category;
         return t;
@@ -94211,7 +94425,7 @@ struct type type_lvalue_conversion(const struct type* p_type)
         */
         struct type t = get_array_item_type(p_type);
         struct type t2 = (p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) ?
-            type_param_array_to_pointer(p_type) : /*int a[_Nullable 2] is int* _Nullable a*/
+            type_param_array_to_pointer(p_type) : /*int a[_Opt 2] is int* _Opt a*/
             type_add_pointer(&t);
 
 
@@ -94262,6 +94476,8 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
 
     while (p)
     {
+        const enum type_qualifier_flags qualifiers = p->type_qualifier_flags;
+
         if (onlydeclarator && p->next == NULL)
             break;
 
@@ -94272,7 +94488,7 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
             struct osstream local = { 0 };
             bool first = true;
 
-            print_type_qualifier_flags(&local, &first, p->type_qualifier_flags);
+            print_type_qualifier_flags(&local, &first, qualifiers);
 
             if (p->struct_or_union_specifier)
             {
@@ -94341,7 +94557,7 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
                 b = false;
             }
 
-            print_type_qualifier_flags(ss, &b, p->type_qualifier_flags);
+            print_type_qualifier_flags(ss, &b, qualifiers);
 
             if (p->array_num_elements > 0)
             {
@@ -94394,9 +94610,9 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
             ss_fprintf(&local, "*");
             bool first = false;
             const int size_before_qualifiers = local.size;
-            print_type_qualifier_flags(&local, &first, p->type_qualifier_flags);
+            print_type_qualifier_flags(&local, &first, qualifiers);
 
-            /* '* _Nullable' followed by more declarator: '* _Nullable *', not '* _Nullable*' (messages only; code generation keeps its output) */
+            /* '* _Opt' followed by more declarator: '* _Opt *', not '* _Opt*' (messages only; code generation keeps its output) */
             if (!printname && local.size > size_before_qualifiers && ss->c_str && ss->c_str[0] != '\0')
                 ss_fprintf(&local, " ");
 
@@ -94504,7 +94720,7 @@ void type_destroy(_Dtor struct type* p_type)
 
 }
 
-void type_delete(struct type* _Owner _Nullable p_type)
+void type_delete(struct type* _Owner _Opt p_type)
 {
     if (p_type)
     {
@@ -94823,16 +95039,16 @@ bool type_has_typedef(const struct type* p_type)
     return false;
 }
 
-bool type_is_nullable(const struct type* p_type, bool nullable_enabled)
+bool type_is_nonnull(const struct type* p_type)
 {
-    if (nullable_enabled)
-    {
-        return p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
-
-    //If  nullable_enabled is disabled then all pointers are nullable
-    return true;
+    return p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL;
 }
+
+bool type_is_opt(const struct type* p_type)
+{
+    return p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OPT;
+}
+
 
 bool type_is_view(const struct type* p_type)
 {
@@ -95181,15 +95397,15 @@ struct tag_compare_frame
 static bool type_is_same_impl(const struct type* a,
                               const struct type* b,
                               bool compare_qualifiers,
-                              const struct tag_compare_frame* _Nullable p_frames);
+                              const struct tag_compare_frame* _Opt p_frames);
 
 static bool struct_or_union_specifier_is_same_content_impl(const struct struct_or_union_specifier* a,
                                                            const struct struct_or_union_specifier* b,
-                                                           const struct tag_compare_frame* _Nullable p_frames);
+                                                           const struct tag_compare_frame* _Opt p_frames);
 
 static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_union_specifier* a,
                                                          const struct struct_or_union_specifier* b,
-                                                         const struct tag_compare_frame* _Nullable p_frames);
+                                                         const struct tag_compare_frame* _Opt p_frames);
 
 /* C23 6.2.7 (N3037): same members, names, types, bit-field widths and alignment; both must be complete */
 bool struct_or_union_specifier_is_same_content(const struct struct_or_union_specifier* a,
@@ -95200,7 +95416,7 @@ bool struct_or_union_specifier_is_same_content(const struct struct_or_union_spec
 
 static bool struct_or_union_specifier_is_same_content_impl(const struct struct_or_union_specifier* a,
                                                            const struct struct_or_union_specifier* b,
-                                                           const struct tag_compare_frame* _Nullable p_frames)
+                                                           const struct tag_compare_frame* _Opt p_frames)
 {
     bool same = true;
 
@@ -95366,7 +95582,7 @@ bool struct_or_union_specifier_is_compatible(const struct struct_or_union_specif
 
 static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_union_specifier* a,
                                                          const struct struct_or_union_specifier* b,
-                                                         const struct tag_compare_frame* _Nullable p_frames)
+                                                         const struct tag_compare_frame* _Opt p_frames)
 {
     bool compatible = true;
 
@@ -95986,7 +96202,7 @@ struct type type_param_array_to_pointer(const struct type* p_type)
          void F(int a[static const 5]) {
           static_assert((typeof(a)) == (int* const));
         }
-         int a[_Nullable 2] is int* _Nullable a
+         int a[_Opt 2] is int* _Opt a
         */
         t2.type_qualifier_flags |= (p_type->type_qualifier_flags & ~TYPE_QUALIFIER_ARRAY_BRACKET);
     }
@@ -96469,7 +96685,7 @@ struct type type_dup(const struct type* p_type)
 }
 
 static enum sizeof_result get_offsetof_struct(struct struct_or_union_specifier* complete_struct_or_union_specifier,
-    const char* member, size_t* sz, struct type* _Nullable p_member_type_out, const struct platform* target)
+    const char* member, size_t* sz, struct type* _Opt p_member_type_out, const struct platform* target)
 {
     enum sizeof_result sizeof_result = SIZEOF_RESULT_OK;
 
@@ -97502,7 +97718,7 @@ size_t type_get_alignof(const struct type* p_type, const struct platform* target
     return align;
 }
 
-enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Nullable p_member_type_out, const struct platform* target)
+enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Opt p_member_type_out, const struct platform* target)
 {
     *size = 0; //out
 
@@ -98056,7 +98272,7 @@ bool type_is_same(const struct type* a, const struct type* b, bool compare_quali
 static bool type_is_same_impl(const struct type* a,
                               const struct type* b,
                               bool compare_qualifiers,
-                              const struct tag_compare_frame* _Nullable p_frames)
+                              const struct tag_compare_frame* _Opt p_frames)
 {
     const struct type* pa = a;
     const struct type* pb = b;
@@ -98239,7 +98455,7 @@ static bool type_is_same_impl(const struct type* a,
             enum type_qualifier_flags bq = pb->type_qualifier_flags;
 
             unsigned int all = (TYPE_QUALIFIER_CAKE_OWNER | TYPE_QUALIFIER_CAKE_VIEW |
-             TYPE_QUALIFIER_CAKE_NULLABLE | TYPE_QUALIFIER_CAKE_DTOR | TYPE_QUALIFIER_CAKE_OUT |
+             TYPE_QUALIFIER_CAKE_OPT | TYPE_QUALIFIER_CAKE_DTOR | TYPE_QUALIFIER_CAKE_OUT |
              TYPE_QUALIFIER_CAKE_UNINIT | TYPE_QUALIFIER_CAKE_CLEAR | TYPE_QUALIFIER_CAKE_NONNULL);
 
             aq = aq & ~all;
@@ -98451,7 +98667,7 @@ bool type_is_compatible(const struct type* a, const struct type* b)
 }
 
 /*
-  Cake extensions, not C23: _Nullable, _Owner, [[nodiscard]] and [[noreturn]]
+  Cake extensions, not C23: _Opt, _Owner, [[nodiscard]] and [[noreturn]]
   in assignment, as flow.md A15 says. src is assigned to dest; both are
   already lvalue converted. type_is_compatible checks the C rules; this
   only checks the extensions and stops where the C types differ.
@@ -98470,16 +98686,19 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
 
     while (pa && pb && pa->category == pb->category)
     {
-        const bool a_opt = pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE;
-        const bool b_opt = pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE;
+        /* below level 0 nothing is a parameter: nullable unless _Nonnull */
+        const bool a_opt = !(pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
+        const bool b_opt = !(pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
         const bool a_owner = pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER;
         const bool b_owner = pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER;
 
         if (is_result)
         {
-            /* A15.3: the result may remove _Nullable, _Owner must match */
+            /* A15.3: the result may remove _Opt, _Owner must match */
             if ((a_opt && !b_opt) || a_owner != b_owner)
+            {
                 return false;
+            }
         }
         else if (level == 1 &&
                  (pa->storage_class_specifier_flags & STORAGE_SPECIFIER_BLOCK_SCOPE) &&
@@ -98493,12 +98712,12 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
             /* A15.2 */
             if (pb->type_qualifier_flags & TYPE_QUALIFIER_CONST)
             {
-                if (a_opt && !b_opt) /* read only: may add _Nullable */
+                if (a_opt && !b_opt) /* read only: may add _Opt */
                     return false;
             }
             else if (pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OUT)
             {
-                if (b_opt && !a_opt) /* write only: may remove _Nullable */
+                if (b_opt && !a_opt) /* write only: may remove _Opt */
                     return false;
             }
             else if (a_opt != b_opt)
@@ -98509,17 +98728,21 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
 
         if (pa->category == TYPE_CATEGORY_FUNCTION)
         {
-            /* A15.3: the function may add _Nullable to a parameter, _Owner must match */
+            /* A15.3: the function may add _Opt to a parameter, _Owner must match */
             const struct param* p_param_a = pa->params.head;
             const struct param* p_param_b = pb->params.head;
             while (p_param_a && p_param_b)
             {
                 const enum type_qualifier_flags aq = p_param_a->type.type_qualifier_flags;
                 const enum type_qualifier_flags bq = p_param_b->type.type_qualifier_flags;
-                if ((bq & TYPE_QUALIFIER_CAKE_NULLABLE) && !(aq & TYPE_QUALIFIER_CAKE_NULLABLE))
+                if ((bq & TYPE_QUALIFIER_CAKE_OPT) && !(aq & TYPE_QUALIFIER_CAKE_OPT))
+                {
                     return false;
+                }
                 if ((aq & TYPE_QUALIFIER_CAKE_OWNER) != (bq & TYPE_QUALIFIER_CAKE_OWNER))
+                {
                     return false;
+                }
                 p_param_a = p_param_a->next;
                 p_param_b = p_param_b->next;
             }
@@ -98540,11 +98763,17 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
       is a value that keeps the attribute in its type.
     */
     if (!has_function)
+    {
         return true;
+    }
     if ((a_attributes & STD_ATTRIBUTE_NODISCARD) && !(b_attributes & STD_ATTRIBUTE_NODISCARD))
+    {
         return false;
+    }
     if ((a_attributes & STD_ATTRIBUTE_NORETURN) != (b_attributes & STD_ATTRIBUTE_NORETURN))
+    {
         return false;
+    }
 
     return true;
 }
@@ -98759,11 +98988,11 @@ void type_list_push_back(struct type_list* type_list, struct type* _Owner new_bo
     type_list->tail = new_book;
 }
 
-void make_type_using_declarator_core(struct parser_ctx* ctx, struct declarator* pdeclarator, char* _Nullable* ppname, struct type_list* list);
+void make_type_using_declarator_core(struct parser_ctx* ctx, struct declarator* pdeclarator, char** ppname, struct type_list* list);
 
 void  make_type_using_direct_declarator(struct parser_ctx* ctx,
     struct direct_declarator* pdirectdeclarator,
-    char* _Nullable* ppname,
+    char** ppname,
     struct type_list* list)
 {
     try
@@ -98913,7 +99142,7 @@ void  make_type_using_direct_declarator(struct parser_ctx* ctx,
 }
 
 void make_type_using_declarator_core(struct parser_ctx* ctx, struct declarator* pdeclarator,
-    char* _Nullable* ppname, struct type_list* list)
+    char** ppname, struct type_list* list)
 {
     try
     {
@@ -99046,7 +99275,7 @@ struct declarator* declarator_get_typedef_declarator(struct declarator* pdeclara
     return (struct declarator*) declarator_get_typedef_declarator_const(pdeclarator);
 }
 
-static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Nullable p_token, const struct type* p_type)
+static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt p_token, const struct type* p_type)
 {
     if (p_token == NULL)
         p_token = ctx->current;
@@ -99138,75 +99367,6 @@ static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Nul
     }
 
     return true;
-}
-
-/*
-    Nullability defaults are applied while the type is made, so every type made
-    from the same declarator agrees: a pointer member and a pointer result are
-    nullable unless written _Nonnull (flow.md 2.1). Writing the default is
-    reported (warning 122), but not for a type copied from a typedef.
-*/
-static void type_apply_nullability_defaults(struct parser_ctx* ctx, const struct declarator* pdeclarator, struct type* p_type)
-{
-    /* a pointer or function typedef brings its own annotations: they were written there, not here */
-    const struct declarator* p_typedef = declarator_get_typedef_declarator((struct declarator*)pdeclarator);
-    const bool written_here = p_typedef == NULL ||
-        (!type_is_pointer(&p_typedef->object.type) && !type_is_function(&p_typedef->object.type));
-    /* the type is made again for every use (p->m): report only when the declaration itself is made */
-    const bool first_make = pdeclarator->object.type.next == NULL &&
-        pdeclarator->object.type.type_specifier_flags == 0 &&
-        pdeclarator->object.type.struct_or_union_specifier == NULL &&
-        pdeclarator->object.type.enum_specifier == NULL;
-    const struct token* p_token = pdeclarator->first_token_opt ? pdeclarator->first_token_opt : ctx->current;
-
-    const bool is_member = pdeclarator->specifier_qualifier_list != NULL &&
-        pdeclarator->declaration_specifiers == NULL &&
-        pdeclarator->name_opt != NULL;
-    if (is_member && type_is_pointer(p_type) &&
-        !(p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-    {
-        if ((p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE) && written_here && first_make && ctx->options.safety_enabled)
-        {
-            diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_token, NULL,
-                       "redundant '_Nullable': a pointer member is nullable by default");
-        }
-        p_type->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
-
-    for (struct type* p = p_type; p != NULL; p = p->next)
-    {
-        /* a _Dtor object may be partly built: its members may already be null */
-        if (!type_is_pointer(p) &&
-            (p->type_qualifier_flags & TYPE_QUALIFIER_CAKE_DTOR) &&
-            (p->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE) &&
-            written_here && first_make && ctx->options.safety_enabled)
-        {
-            diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_token, NULL,
-                       "redundant '_Nullable': the members of a _Dtor object may already be null");
-        }
-
-        /* a pointer reached through a pointer was written by someone else: nullable unless _Nonnull */
-        if (p->category == TYPE_CATEGORY_POINTER && p->next != NULL &&
-            type_is_pointer(p->next) &&
-            !(p->next->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            p->next->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-        }
-
-        if (p->category != TYPE_CATEGORY_FUNCTION || p->next == NULL)
-            continue;
-        struct type* p_return = p->next;
-        if (type_is_pointer(p_return) && !(p_return->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            if ((p_return->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE) && written_here && first_make &&
-                p == p_type && ctx->options.safety_enabled)
-            {
-                diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_token, NULL,
-                           "redundant '_Nullable': a pointer return is nullable by default");
-            }
-            p_return->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-        }
-    }
 }
 
 struct type make_type_using_declarator(struct parser_ctx* ctx, struct declarator* pdeclarator)
@@ -99460,8 +99620,6 @@ struct type make_type_using_declarator(struct parser_ctx* ctx, struct declarator
             }
             p_item_type->type_qualifier_flags |= TYPE_QUALIFIER_CONST;
         }
-
-        type_apply_nullability_defaults(ctx, pdeclarator, &r);
 
         if (!is_valid_type(ctx, pdeclarator->first_token_opt, &r))
         {

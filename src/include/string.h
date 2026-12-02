@@ -37,7 +37,7 @@
     int strcmp(const char* s1, const char* s2);
     int strcoll(const char* s1, const char* s2);
     int strncmp(const char* s1, const char* s2, size_t n);
-    size_t strxfrm(char* _Nullable restrict s1, const char* restrict s2, size_t n);
+    size_t strxfrm(char* _Opt restrict s1, const char* restrict s2, size_t n);
 
     /* search */
     void* memchr(const void* s, int c, size_t n);
@@ -47,7 +47,7 @@
     char* strrchr(const char* s, int c);
     size_t strspn(const char* s1, const char* s2);
     char* strstr(const char* s1, const char* s2);
-    char* strtok(char* _Nullable restrict s1, const char* restrict s2);
+    char* strtok(char* _Opt restrict s1, const char* restrict s2);
 
     /* miscellaneous */
     void* _Nonnull memset(_Out void* s, int c, size_t n);
@@ -60,7 +60,7 @@
 
     #if defined(__linux__) || defined(__APPLE__)
         /* POSIX */
-        char* strtok_r(char* _Nullable restrict s, const char* restrict sep, char** restrict lasts);
+        char* strtok_r(char* _Opt restrict s, const char* restrict sep, char** restrict lasts);
         int strcasecmp(const char* s1, const char* s2);
         int strncasecmp(const char* s1, const char* s2, size_t n);
     #endif
@@ -73,7 +73,7 @@
         errno_t strcpy_s(char* restrict s1, rsize_t s1max, const char* restrict s2);
         errno_t strcat_s(char* restrict s1, rsize_t s1max, const char* restrict s2);
         errno_t strncpy_s(char* restrict s1, rsize_t s1max, const char* restrict s2, rsize_t n);
-        char* strtok_s(char* _Nullable restrict s1, const char* restrict s2, char** restrict ptr);
+        char* strtok_s(char* _Opt restrict s1, const char* restrict s2, char** restrict ptr);
         int _stricmp(const char* s1, const char* s2);
         int _strnicmp(const char* s1, const char* s2, size_t n);
         int stricmp(const char* s1, const char* s2);

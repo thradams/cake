@@ -47,19 +47,19 @@
     [[nodiscard]] int atoi(const char* nptr);
     [[nodiscard]] long int atol(const char* nptr);
     [[nodiscard]] long long int atoll(const char* nptr);
-    double strtod(const char* restrict nptr, char* _Out* _Nullable restrict endptr);
-    float strtof(const char* restrict nptr, char** _Nullable restrict endptr);
-    long double strtold(const char* restrict nptr, char** _Nullable restrict endptr);
-    long int strtol(const char* restrict nptr, char** _Nullable restrict endptr, int base);
-    long long int strtoll(const char* restrict nptr, char** _Nullable restrict endptr, int base);
-    unsigned long int strtoul(const char* restrict nptr, char** _Nullable restrict endptr, int base);
+    double strtod(const char* restrict nptr, char* _Out* _Opt restrict endptr);
+    float strtof(const char* restrict nptr, char** _Opt restrict endptr);
+    long double strtold(const char* restrict nptr, char** _Opt restrict endptr);
+    long int strtol(const char* restrict nptr, char** _Opt restrict endptr, int base);
+    long long int strtoll(const char* restrict nptr, char** _Opt restrict endptr, int base);
+    unsigned long int strtoul(const char* restrict nptr, char** _Opt restrict endptr, int base);
 
     #if defined(_WIN32) && defined(__TINYC__)
         /* msvcrt.dll has no strtoull */
-        unsigned long long _strtoui64(const char* restrict nptr, char** _Nullable restrict endptr, int base);
+        unsigned long long _strtoui64(const char* restrict nptr, char** _Opt restrict endptr, int base);
         #define strtoull _strtoui64
     #else
-        unsigned long long int strtoull(const char* restrict nptr, char** _Nullable restrict endptr, int base);
+        unsigned long long int strtoull(const char* restrict nptr, char** _Opt restrict endptr, int base);
     #endif
 
     /* pseudo random */
@@ -68,13 +68,13 @@
 
     /* memory management */
     #if !defined(_WIN32)
-        [[nodiscard]] _Uninitialized void* _Owner _Nullable aligned_alloc(size_t alignment, size_t size);
+        [[nodiscard]] _Uninitialized void* _Owner aligned_alloc(size_t alignment, size_t size);
     #endif
 
-    [[nodiscard]] _Clear void* _Owner _Nullable calloc(size_t nmemb, size_t size);
-    void free(void* _Owner _Nullable ptr);
-    [[nodiscard]] _Uninitialized void* _Owner _Nullable malloc(size_t size);
-    [[nodiscard]] void* _Owner _Nullable realloc(void* _Nullable ptr, size_t size);
+    [[nodiscard]] _Clear void* _Owner calloc(size_t nmemb, size_t size);
+    void free(void* _Owner _Opt ptr);
+    [[nodiscard]] _Uninitialized void* _Owner malloc(size_t size);
+    [[nodiscard]] void* _Owner realloc(void* _Opt ptr, size_t size);
 
     /* communication with the environment */
     [[noreturn]] void abort(void);
@@ -84,7 +84,7 @@
     [[noreturn]] void _Exit(int status);
     char* getenv(const char* name);
     [[noreturn]] void quick_exit(int status);
-    int system(const char* _Nullable string);
+    int system(const char* _Opt string);
 
     /* searching and sorting */
     void* bsearch(const void* key, const void* base, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
@@ -99,26 +99,26 @@
     [[nodiscard]] lldiv_t lldiv(long long int numer, long long int denom);
 
     /* multibyte/wide character conversion */
-    int mblen(const char* _Nullable s, size_t n);
-    int mbtowc(wchar_t* _Nullable restrict pwc, const char* _Nullable restrict s, size_t n);
-    int wctomb(char* _Nullable s, wchar_t wc);
-    size_t mbstowcs(wchar_t* _Nullable restrict pwcs, const char* restrict s, size_t n);
-    size_t wcstombs(char* _Nullable restrict s, const wchar_t* restrict pwcs, size_t n);
+    int mblen(const char* _Opt s, size_t n);
+    int mbtowc(wchar_t* _Opt restrict pwc, const char* _Opt restrict s, size_t n);
+    int wctomb(char* _Opt s, wchar_t wc);
+    size_t mbstowcs(wchar_t* _Opt restrict pwcs, const char* restrict s, size_t n);
+    size_t wcstombs(char* _Opt restrict s, const wchar_t* restrict pwcs, size_t n);
 
     #if defined(__linux__) || defined(__APPLE__)
         /* POSIX */
         int setenv(const char* name, const char* value, int overwrite);
         int unsetenv(const char* name);
         int putenv(char* string);
-        char* realpath(const char* restrict path, char* _Nullable restrict resolved_path);
+        char* realpath(const char* restrict path, char* _Opt restrict resolved_path);
     #endif
 
     #if defined(_WIN32)
         int putenv(char* string);
         int _putenv(const char* string);
-        char* _fullpath(char* _Nullable absPath, const char* relPath, size_t maxLength);
-        [[nodiscard]] _Uninitialized void* _Owner _Nullable _aligned_malloc(size_t size, size_t alignment);
-        void _aligned_free(void* _Owner _Nullable ptr);
+        char* _fullpath(char* _Opt absPath, const char* relPath, size_t maxLength);
+        [[nodiscard]] _Uninitialized void* _Owner _aligned_malloc(size_t size, size_t alignment);
+        void _aligned_free(void* _Owner _Opt ptr);
     #endif
 
 #else
@@ -143,18 +143,18 @@
 
 
     _Clear void* _Owner calloc(size_t nmemb, size_t size);
-    void free(void* _Owner _Nullable ptr);
+    void free(void* _Owner _Opt ptr);
     _Uninitialized void* _Owner malloc(size_t size);
-    void* _Owner realloc(void* _Nullable ptr, size_t size);
+    void* _Owner realloc(void* _Opt ptr, size_t size);
 
 
-    long strtol(char const* _String, char** _Nullable _EndPtr, int _Radix);
-    long long strtoll(char const* _String, char** _Nullable _EndPtr, int _Radix);
-    double strtod(char const* _String, char* _Out* _Nullable _EndPtr);
-    long double strtold(char const* _String, char** _Nullable _EndPtr);
-    unsigned long strtoul(char const* _String, char** _Nullable _EndPtr, int _Radix);
-    unsigned long long strtoull(char const* _String, char** _Nullable _EndPtr, int _Radix);
-    float strtof(char const* _String, char** _Nullable _EndPtr);
+    long strtol(char const* _String, char** _Opt _EndPtr, int _Radix);
+    long long strtoll(char const* _String, char** _Opt _EndPtr, int _Radix);
+    double strtod(char const* _String, char* _Out* _Opt _EndPtr);
+    long double strtold(char const* _String, char** _Opt _EndPtr);
+    unsigned long strtoul(char const* _String, char** _Opt _EndPtr, int _Radix);
+    unsigned long long strtoull(char const* _String, char** _Opt _EndPtr, int _Radix);
+    float strtof(char const* _String, char** _Opt _EndPtr);
 
     [[noreturn]] void abort(void);
     [[noreturn]] void exit(int status);
@@ -162,7 +162,7 @@
     [[noreturn]] void quick_exit(int status);
 
     #ifdef _WIN32
-        char* _fullpath(char* _Nullable absPath, const char* relPath, size_t maxLength);
+        char* _fullpath(char* _Opt absPath, const char* relPath, size_t maxLength);
     #endif
 
     /* ..then lets include the system headers ... */

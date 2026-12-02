@@ -7,7 +7,7 @@ struct I* _Owner make_i(void); /* an initialized object with unknown member valu
 struct D { int x; };
 struct I { struct D* _Owner p_declarator; };
 
-void init_declarator_delete(struct I* _Owner _Nullable p);
+void init_declarator_delete(struct I* _Owner _Opt p);
 void use(struct D* p);
 int maybe(void);
 

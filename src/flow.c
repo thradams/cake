@@ -34,21 +34,21 @@ struct flow_true_false_branches
 static void flow_check_dianostic_suppression(struct flow_ctx* ctx, const struct token* p_token);
 
 
-static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Nullable p_expression);
+static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Opt p_expression);
 static void object_static_debug_collect(struct flow_ctx* ctx, const struct object* p_object, struct flow_debug_filter* p_filter, int depth);
 
-static void flow_check_object_at_exit(struct flow_ctx* ctx, const struct type* p_type, const struct object* p_obj, const struct marker* marker, const struct token* p_exit_token, bool in_view, const char* _Nullable p_root_name_opt, bool root_is_pointer);
+static void flow_check_object_at_exit(struct flow_ctx* ctx, const struct type* p_type, const struct object* p_obj, const struct marker* marker, const struct token* p_exit_token, bool in_view, const char* _Opt p_root_name_opt, bool root_is_pointer);
 static void flow_check_write_qualified_params_at_exit(struct flow_ctx* ctx, const struct marker* marker, const struct token* p_exit_token);
-static void flow_check_exiting_objects(struct flow_ctx* ctx, const struct expression* _Nullable p_return_expression, const struct marker* marker);
-static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx, const struct expression* p_expression_dest, const struct object* _Nullable p_object_dest, const struct marker* marker);
-static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Nullable member_obj, const struct expression* _Nullable p_member_expression, const struct token* _Nullable p_token);
+static void flow_check_exiting_objects(struct flow_ctx* ctx, const struct expression* _Opt p_return_expression, const struct marker* marker);
+static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx, const struct expression* p_expression_dest, const struct object* _Opt p_object_dest, const struct marker* marker);
+static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Opt member_obj, const struct expression* _Opt p_member_expression, const struct token* _Opt p_token);
 
 /* p_object now holds exactly one SIGNED value, set here. False when out of memory. */
 static bool flow_set_object_signed(struct flow_ctx* ctx,
                                    const struct object* p_object,
                                    long long value,
                                    enum flow_relation relation,
-                                   const struct token* _Nullable p_token)
+                                   const struct token* _Opt p_token)
 {
     struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
     if (e == NULL)
@@ -76,41 +76,41 @@ enum init_type
 
 static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                                              const struct expression* p_expression,
-                                             const struct object* _Nullable p_object_dest, /* uninitialized alawys */
-                                             const struct object* _Nullable p_object_src,
+                                             const struct object* _Opt p_object_dest, /* uninitialized alawys */
+                                             const struct object* _Opt p_object_src,
                                              enum init_type init_type,
                                              bool dest_is_dtor,
                                              bool dest_is_view);
 
 static void flow_branch_derive_implied_facts(struct flow_branch* p_arm, struct flow_branch* p_before);
-static bool flow_origins_compatible(const struct flow_branch* _Nullable o1, const struct flow_branch* _Nullable o2);
-static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Nullable chain, int branch_id);
+static bool flow_origins_compatible(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2);
+static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Opt chain, int branch_id);
 static bool flow_ref_sees_value(const struct flow_alternative* p_ref, const struct flow_alternative* p_value);
 static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression* p_expression);
-static int flow_alternative_truth(struct flow_branch* _Nullable map, const struct flow_alternative* alt, int depth);
-static int flow_object_truth(struct flow_branch* _Nullable map, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, int depth);
-static bool flow_map_has_same_object_fact(const struct flow_branch* _Nullable p_map);
+static int flow_alternative_truth(struct flow_branch* _Opt map, const struct flow_alternative* alt, int depth);
+static int flow_object_truth(struct flow_branch* _Opt map, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth);
+static bool flow_map_has_same_object_fact(const struct flow_branch* _Opt p_map);
 static const struct expression* flow_owner_sink_of(const struct type* p_dest_type, const struct expression* p_src);
-static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Nullable p_target_origin, const struct flow_branch* _Nullable p_target_narrowed_from);
+static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Opt p_target_origin, const struct flow_branch* _Opt p_target_narrowed_from);
 /*
     After the write in a target arm, tag the written value with the arm
     (as origin, or as narrowed-from map).
 */
 static void flow_branch_tag_pointer_target_arm(const struct flow_branch* p_arm);
-static bool flow_target_origins_exclusive(const struct flow_branch* _Nullable const target_origins[], const struct flow_branch* _Nullable const* _Nullable target_narrowed_from, const struct object* _Nullable const* _Nullable target_objects, int target_count);
-static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Nullable p_true, struct flow_branch* _Nullable p_false);
+static bool flow_target_origins_exclusive(const struct flow_branch* const target_origins[], const struct flow_branch* const* _Opt target_narrowed_from, const struct object* const* _Opt target_objects, int target_count);
+static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false);
 
-static void flow_widen_loop_variant_objects(struct flow_branch* _Nullable p_pass1_exit,
-                                            struct flow_branch* _Nullable p_pass2_exit,
-                                            struct flow_branch* _Nullable* arms,
+static void flow_widen_loop_variant_objects(struct flow_branch* _Opt p_pass1_exit,
+                                            struct flow_branch* _Opt p_pass2_exit,
+                                            struct flow_branch** arms,
                                             int num_arms,
-                                            const struct token* _Nullable p_token,
+                                            const struct token* _Opt p_token,
                                             bool allow_repeated_value);
 
 static void flow_apply_alloc_contract_to_dest(struct flow_ctx* ctx,
-                                              const struct type* _Nullable p_dest_type,
-                                              const struct object* _Nullable p_object_dest,
-                                              const struct expression* _Nullable p_src_expression);
+                                              const struct type* _Opt p_dest_type,
+                                              const struct object* _Opt p_object_dest,
+                                              const struct expression* _Opt p_src_expression);
 
 static long long flow_cast_integer_value(const struct flow_ctx* ctx, long long value, const struct type* target_type)
 {
@@ -197,7 +197,7 @@ static struct object flow_integer_alternative_to_object(const struct platform* t
 static bool flow_object_to_alternative_value(const struct flow_ctx* ctx,
                                              const struct object* obj,
                                              const struct object* p_typed,
-                                             const struct token* _Nullable p_token,
+                                             const struct token* _Opt p_token,
                                              struct flow_alternative* alt)
 {
     const bool is_unsigned = type_is_unsigned_integer(&p_typed->type);
@@ -229,7 +229,7 @@ static void flow_convert_alternative_to_type(const struct flow_ctx* ctx,
                                              struct flow_alternative* alt,
                                              const struct object* p_from,
                                              const struct object* p_to,
-                                             const struct token* _Nullable p_token)
+                                             const struct token* _Opt p_token)
 {
     const struct platform* const target = &ctx->ctx->options.platform;
     struct object source = flow_integer_alternative_to_object(target, alt, p_from);
@@ -275,7 +275,7 @@ static bool flow_scalar_relation_holds(long long x, enum expression_type op, lon
 
 
 /* the deepest branch that encloses both a and b */
-static const struct flow_branch* flow_shared_ancestor(const struct flow_branch* _Nullable a, const struct flow_branch* _Nullable b)
+static const struct flow_branch* flow_shared_ancestor(const struct flow_branch* _Opt a, const struct flow_branch* _Opt b)
 {
     for (const struct flow_branch* x = a; x; x = x->p_parent_map)
     {
@@ -289,8 +289,8 @@ static const struct flow_branch* flow_shared_ancestor(const struct flow_branch* 
 }
 
 static void flow_diagnose_map_path(const struct flow_ctx* ctx,
-                                   const struct flow_branch* _Nullable map,
-                                   const struct flow_branch* _Nullable p_use_map)
+                                   const struct flow_branch* _Opt map,
+                                   const struct flow_branch* _Opt p_use_map)
 {
     if (map == NULL)
         return;
@@ -503,14 +503,14 @@ static void flow_diagnose_state_origin(const struct flow_ctx* ctx,
 
 static void flow_explain_alternative(const struct flow_ctx* ctx,
                                      const struct flow_alternative* p_alternative,
-                                     const struct flow_branch* _Nullable p_alternative_map,
+                                     const struct flow_branch* _Opt p_alternative_map,
                                      const struct marker* p_marker)
 {
     flow_diagnose_state_origin(ctx, p_alternative, p_marker, W_LOCATION, 0);
     flow_diagnose_map_path(ctx, p_alternative_map, ctx->p_current_flow_branch);
 }
 
-static void flow_tag_branch_pair(struct flow_ctx* ctx, struct flow_branch* _Nullable p_true, struct flow_branch* _Nullable p_false)
+static void flow_tag_branch_pair(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false)
 {
     if (p_true == NULL || p_false == NULL || p_true == p_false)
         return; /* folded/degenerate pair -- no real branch */
@@ -520,9 +520,9 @@ static void flow_tag_branch_pair(struct flow_ctx* ctx, struct flow_branch* _Null
 }
 
 static struct flow_true_false_branches flow_ensure_branch_pair(struct flow_ctx* ctx,
-                                                       struct flow_branch* _Nullable p_fallback,
+                                                       struct flow_branch* _Opt p_fallback,
                                                        struct flow_true_false_branches pair,
-                                                       const struct expression* _Nullable p_expr)
+                                                       const struct expression* _Opt p_expr)
 {
     if (pair.p_true == pair.p_false)
     {
@@ -575,12 +575,12 @@ static void flow_visit_unlabeled_statement(struct flow_ctx* ctx, struct unlabele
 static void flow_visit_static_assertion(struct flow_ctx* ctx, struct static_assertion* p_static_assertion);
 static void flow_visit_declaration(struct flow_ctx* ctx, struct declaration* p_declaration);
 static void flow_visit_function_body(struct flow_ctx* ctx,
-                                     struct function_declarator* _Nullable p_function_declarator,
+                                     struct function_declarator* _Opt p_function_declarator,
                                      struct compound_statement* p_body,
                                      const struct type* p_function_type,
                                      const struct declarator* p_function,
                                      const struct declaration* p_declaration_opt);
-static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Nullable p_secondary_block);
+static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Opt p_secondary_block);
 static void flow_visit_struct_or_union_specifier(struct flow_ctx* ctx, struct struct_or_union_specifier* p_struct_or_union_specifier);
 static void flow_visit_statement(struct flow_ctx* ctx, struct statement* p_statement);
 static void flow_visit_enum_specifier(struct flow_ctx* ctx, struct enum_specifier* p_enum_specifier);
@@ -741,10 +741,10 @@ static void flow_defer_list_set_end_of_lifetime(struct flow_ctx* ctx,
     }
 }
 
-static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Nullable p_secondary_block)
+static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_block* _Opt p_secondary_block)
 {
     /*
-        _Owner _Nullable in the AST: an absent secondary block is an empty body,
+        _Owner _Opt in the AST: an absent secondary block is an empty body,
         so there is simply nothing to visit. Guarded here rather than at each
         of the fourteen call sites.
     */
@@ -754,7 +754,7 @@ static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_bl
     flow_visit_statement(ctx, p_secondary_block->statement);
 }
 
-static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, const struct token* _Nullable p_token)
+static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token)
 {
     if (ctx->p_current_flow_branch == NULL)
     {
@@ -854,16 +854,16 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
     An if outside the code being analysed: the decision was made by the caller
     of the function (a parameter) or by the callee (a result), so its two maps,
     children of p_parent, have a loose end and are never joined. Used for an
-    _Nullable pointer (null / non-null) and for two pointers (same object / not).
+    _Opt pointer (null / non-null) and for two pointers (same object / not).
 */
 static bool flow_outside_decision(struct flow_ctx* ctx,
-                                  struct flow_branch* _Nullable p_parent,
+                                  struct flow_branch* _Opt p_parent,
                                   enum flow_branch_kind true_kind,
                                   enum flow_branch_kind false_kind,
-                                  const char* _Nullable p_true_label,
-                                  const char* _Nullable p_false_label,
-                                  struct flow_branch* _Nullable* pp_true,
-                                  struct flow_branch* _Nullable* pp_false)
+                                  const char* _Opt p_true_label,
+                                  const char* _Opt p_false_label,
+                                  struct flow_branch** pp_true,
+                                  struct flow_branch** pp_false)
 {
     struct flow_branch* p_true = flow_branch_arena_new(&ctx->flow_branch_arena, p_parent, true_kind);
     struct flow_branch* p_false = flow_branch_arena_new(&ctx->flow_branch_arena, p_parent, false_kind);
@@ -879,20 +879,20 @@ static bool flow_outside_decision(struct flow_ctx* ctx,
 /*
     p = new(), or p = new_opt() when is_opt: the pointer's alternatives and its
     pointee (none when p_pointed_type is NULL). new() is any valid object,
-    local or not, it is not an allocation. An _Nullable pointer splits into a
+    local or not, it is not an allocation. An _Opt pointer splits into a
     null and a non-null map with no join: the decision was made outside, by
     the caller of a function for a parameter or by the callee for a result.
     The pointee's state is left to the caller.
 */
 static bool flow_seed_pointer_new(struct flow_ctx* ctx,
                                   struct flow_key_alternatives* p_entry,
-                                  const struct type* _Nullable p_pointed_type,
+                                  const struct type* _Opt p_pointed_type,
                                   enum make_state make_state,
                                   bool is_opt,
-                                  const char* _Nullable p_name,
-                                  const struct token* _Nullable p_token,
-                                  struct object* _Nullable* pp_pointed,
-                                  struct flow_branch* _Nullable* pp_nonnull_map)
+                                  const char* _Opt p_name,
+                                  const struct token* _Opt p_token,
+                                  struct object** pp_pointed,
+                                  struct flow_branch** pp_nonnull_map)
 {
     bool ok = false;
     *pp_pointed = NULL;
@@ -971,16 +971,16 @@ static bool flow_seed_pointer_new(struct flow_ctx* ctx,
     return ok;
 }
 
-static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Nullable p_name, const struct token* _Nullable p_token, int depth, bool force_opt);
+static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token, int depth, bool in_dtor);
 
-/* p_name is how the object is printed (p, f(x)), the labels of its _Nullable sides are made from it */
-static void flow_parameter_object_init(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Nullable p_name, const struct token* _Nullable p_token)
+/* p_name is how the object is printed (p, f(x)), the labels of its _Opt sides are made from it */
+static void flow_parameter_object_init(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token)
 {
     flow_parameter_object_init_r(ctx, p_object, p_type, p_name, p_token, 0, false);
 }
 
 /* the name of p_member of the object named p_parent_name, as the dump prints it: s.m, p->m, p[0] */
-static void flow_member_name(const char* _Nullable p_parent_name, const struct object* p_member, struct osstream* ss)
+static void flow_member_name(const char* _Opt p_parent_name, const struct object* p_member, struct osstream* ss)
 {
     const char* member = p_member->member_designator ? p_member->member_designator : "";
     if (member[0] != 0 && member[0] != '.' && member[0] != '[')
@@ -997,12 +997,11 @@ static void flow_member_name(const char* _Nullable p_parent_name, const struct o
     }
 }
 
-static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Nullable p_name, const struct token* _Nullable p_token, int depth, bool force_opt)
+static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token, int depth, bool in_dtor)
 {
     if (ctx->p_current_flow_branch == NULL)
         return;
 
-    const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
 
     try
     {
@@ -1032,7 +1031,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 }
                 struct osstream member_ss = { 0 };
                 flow_member_name(p_name, p_member, &member_ss);
-                flow_parameter_object_init_r(ctx, p_member, &p_member->type, member_ss.c_str, p_token, depth, force_opt);
+                flow_parameter_object_init_r(ctx, p_member, &p_member->type, member_ss.c_str, p_token, depth, in_dtor);
                 ss_close(&member_ss);
             }
             return;
@@ -1076,18 +1075,19 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
         /*parameter are any by default*/
         relation = FLOW_RELATION_ANY;
 
-        /* Pointer parameter initial state: it always points to an object. Non-_Nullable (or nullable disabled, null is not checked) => that object only, pointee ANY; nullable_enabled + _Nullable => two correlated null/non-null alternatives (below). */
+        /* Pointer parameter initial state (independent of #pragma safety): non-null at entry unless _Opt => that object only, pointee ANY; _Opt => two correlated null/non-null alternatives (below). */
         if (p_type != NULL &&
                 (type_is_pointer(p_type) || type_is_array(p_type)) &&
-                (!nullable_enabled || !type_is_nullable(p_type, nullable_enabled)) &&
-                !force_opt)
+                /* only the parameter itself is non-null unless _Opt; members and pointees are nullable unless _Nonnull */
+                ((p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) ? !type_is_opt(p_type) : type_is_nonnull(p_type)) &&
+                !in_dtor)
         {
             /* Array parameters decay to pointers and are non-null too. */
             /*
                 TODO decide: qualifiers inside the brackets are the adjusted pointer's
-                (int a[_Nullable 2] is int* _Nullable a, int a[_Owner 2] is int* _Owner a, see
+                (int a[_Opt 2] is int* _Opt a, int a[_Owner 2] is int* _Owner a, see
                 type_param_array_to_pointer), but here an array parameter is always
-                non-null and not an owner: a[0] on int a[_Nullable 2] gives no null warning
+                non-null and not an owner: a[0] on int a[_Opt 2] gives no null warning
                 and int a[_Owner 2] gives no leak warning.
             */
             /*
@@ -1099,12 +1099,9 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 ? get_array_item_type(p_type)
                 : type_remove_pointer(p_type);
             /*
-                `_Nullable struct X* p` qualifies the POINTEE: p is non-null, but members
-                reached through it are force_opt, like an _Nullable pointer's pointee.
-                `struct X* _Nullable p` (p itself nullable) is the _Nullable-pointer branch below.
+                `struct X* _Opt p` (p itself nullable) is the _Opt-pointer branch below.
             */
             const bool make_pointee = depth == 0 || type_is_pointed_out(p_type);
-            const bool pointee_is_opt = make_pointee && type_is_nullable(&pointed_type, nullable_enabled);
 
             struct flow_key_alternatives* ep = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
             if (ep == NULL)
@@ -1192,7 +1189,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 else if (depth < FLOW_PARAMETER_OBJECT_INIT_MAX_DEPTH)
                 {
                     /*
-                        Recurse with the pointee's real type, so a non-_Nullable `T*` pointee of a
+                        Recurse with the pointee's real type, so a non-_Opt `T*` pointee of a
                         `T**` parameter is seeded non-null.
                     */
                     struct osstream pointee_ss = { 0 };
@@ -1200,7 +1197,9 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                     {
                         ss_fprintf(&pointee_ss, "*%s", p_name);
                     }
-                    flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_token, depth + 1, force_opt || pointee_is_opt);
+                    flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_token, depth + 1,
+                        /* a _Dtor pointee may be partially built: its pointers may be null even if _Nonnull (flow.md) */
+                        in_dtor || type_is_pointed_dtor(p_type));
                     ss_close(&pointee_ss);
                 }
                 /* Depth cap reached: members stay ANY, no recursion (self-referential types). */
@@ -1209,12 +1208,12 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
             return;
         }
 
-        /* Seed an uninitialized _Nullable pointer as a correlated null/non-null pair sharing origin maps with its pointee's does-not-exist/valid alternatives, so narrowing (e.g. `if (p)`) keeps both sides in sync. */
+        /* Seed an uninitialized _Opt pointer as a correlated null/non-null pair sharing origin maps with its pointee's does-not-exist/valid alternatives, so narrowing (e.g. `if (p)`) keeps both sides in sync. */
 
         if (relation == FLOW_RELATION_ANY &&
                 p_type != NULL &&
                 type_is_pointer(p_type) &&
-                ((nullable_enabled && type_is_nullable(p_type, nullable_enabled)) || force_opt))
+                ((ctx->ctx->options.enable_cake_contracts && !type_is_nonnull(p_type)) || in_dtor)) /* without contracts the code has no annotations: assume nothing, stay ANY */
         {
             /* p = new_opt() */
             struct flow_key_alternatives* ep = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
@@ -1424,7 +1423,7 @@ static void flow_finding_record(struct flow_ctx* ctx,
                                 enum diagnostic_id diagnostic_id,
                                 const struct marker* p_marker,
                                 const struct flow_alternative* p_alternative,
-                                const struct flow_branch* _Nullable p_path_map,
+                                const struct flow_branch* _Opt p_path_map,
                                 const char* message);
 
 /* Warning 85: records every value of p_object that settles p_cond. True when one was recorded. */
@@ -1432,7 +1431,7 @@ static bool flow_record_truth_witnesses(struct flow_ctx* ctx,
                                         const struct expression* p_cond,
                                         const struct expression* p_explained,
                                         const struct object* p_object,
-                                        const struct flow_alternative* _Nullable p_ref,
+                                        const struct flow_alternative* _Opt p_ref,
                                         int known,
                                         int depth)
 {
@@ -1611,7 +1610,7 @@ static void flow_check_condition_known_at_compile_time(struct flow_ctx* ctx,
 
     if (flow_expression_is_comparison(p_cond))
     {
-        const struct expression* _Nullable operands[2] = { p_cond->left, p_cond->right };
+        const struct expression* operands[2] = { p_cond->left, p_cond->right };
 
         for (int i = 0; i < 2; i++)
         {
@@ -2228,7 +2227,7 @@ const char* _Nonnull flow_get_only_member_name(const char* member_designator)
     return dot;
 }
 
-static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Nullable ancestor, const struct flow_branch* _Nullable m)
+static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Opt ancestor, const struct flow_branch* _Opt m)
 {
     if (ancestor == NULL)
         return true; /* no filter: everything is visible */
@@ -2283,20 +2282,20 @@ enum flow_leaf_state
     object). include_current_branch also accepts alternatives whose origin
     is an ancestor of the current branch.
 */
-static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Nullable p_pointer_alternatives,
+static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Opt p_pointer_alternatives,
                                             const struct flow_alternative* p_state,
-                                            const struct flow_branch* _Nullable p_origin_filter,
+                                            const struct flow_branch* _Opt p_origin_filter,
                                             bool accept_compatible_arm);
 
 static bool flow_object_leaves_in_state(struct flow_ctx* ctx,
                                         const struct object* p_obj,
                                         enum flow_leaf_state state,
-                                        const struct flow_branch* _Nullable p_origin_filter,
+                                        const struct flow_branch* _Opt p_origin_filter,
                                         bool include_current_branch,
                                         bool require_all,
                                         int* p_line,
-                                        const struct flow_branch* _Nullable* _Nullable pp_origin,
-                                        const struct flow_key_alternatives* _Nullable p_pointer_alternatives)
+                                        const struct flow_branch** _Opt pp_origin,
+                                        const struct flow_key_alternatives* _Opt p_pointer_alternatives)
 {
     /* union members share storage: any member initialized means the union is */
     if (state == FLOW_LEAF_UNINITIALIZED && type_is_union(&p_obj->type) && flow_union_is_initialized(ctx, p_obj))
@@ -2377,7 +2376,7 @@ static bool flow_object_leaves_in_state(struct flow_ctx* ctx,
 }
 
 /* the same-object side that p_map, or an ancestor, is on */
-static const struct flow_branch* flow_same_object_side_of(const struct flow_ctx* ctx, const struct flow_branch* _Nullable p_map)
+static const struct flow_branch* flow_same_object_side_of(const struct flow_ctx* ctx, const struct flow_branch* _Opt p_map)
 {
     const struct flow_branch* p_found = NULL;
     for (const struct flow_branch* p_branch = p_map; p_branch != NULL && p_found == NULL; p_branch = p_branch->p_parent_map)
@@ -2414,7 +2413,7 @@ static const struct flow_branch* flow_same_object_side_of(const struct flow_ctx*
 static void flow_add_same_object_target(struct flow_ctx* ctx,
                                        struct flow_key_alternatives* p_dest_entry,
                                        const struct object* p_target,
-                                       const struct token* _Nullable p_token,
+                                       const struct token* _Opt p_token,
                                        bool is_parameter,
                                        const char* p_dest_name,
                                        const char* p_target_name)
@@ -2510,17 +2509,17 @@ static void flow_call_result_same_objects(struct flow_ctx* ctx,
     }
 }
 
-static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Nullable o1, const struct flow_branch* _Nullable o2);
+static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2);
 static bool flow_objects_overlap(const struct object* a, const struct object* b);
 
 /*
     flow_origin_more_specific that keeps the sides of o2, as a value read through
-    a pointer from an _Nullable or if side: when o1 and o2 are not on one chain, a
+    a pointer from an _Opt or if side: when o1 and o2 are not on one chain, a
     map under o1 that implies the sides of o2.
 */
 static const struct flow_branch* flow_origin_more_specific_keep_sides(struct flow_ctx* ctx,
-                                                                          const struct flow_branch* _Nullable o1,
-                                                                          const struct flow_branch* _Nullable o2)
+                                                                          const struct flow_branch* _Opt o1,
+                                                                          const struct flow_branch* _Opt o2)
 {
     const struct flow_branch* p_result = flow_origin_more_specific(o1, o2);
     if (o1 != NULL && o2 != NULL &&
@@ -2542,7 +2541,7 @@ static const struct flow_branch* flow_origin_more_specific_keep_sides(struct flo
     table is full.
 */
 static struct flow_reported_finding* flow_finding_find_add(struct flow_ctx* ctx,
-                                                           const struct object* _Nullable p_object,
+                                                           const struct object* _Opt p_object,
                                                            int line,
                                                            int diagnostic_id,
                                                            bool* is_new)
@@ -2593,7 +2592,7 @@ static struct flow_reported_finding* flow_finding_find_add(struct flow_ctx* ctx,
     return p;
 }
 
-static bool flow_finding_already_reported(struct flow_ctx* ctx, const struct object* _Nullable p_object, int line, int diagnostic_id)
+static bool flow_finding_already_reported(struct flow_ctx* ctx, const struct object* _Opt p_object, int line, int diagnostic_id)
 {
     bool is_new = false;
     flow_finding_find_add(ctx, p_object, line, diagnostic_id, &is_new);
@@ -2611,7 +2610,7 @@ static void flow_finding_record(struct flow_ctx* ctx,
                                 enum diagnostic_id diagnostic_id,
                                 const struct marker* p_marker,
                                 const struct flow_alternative* p_alternative,
-                                const struct flow_branch* _Nullable p_path_map,
+                                const struct flow_branch* _Opt p_path_map,
                                 const char* message)
 {
     /*
@@ -2798,7 +2797,7 @@ static void flow_join_member_name(struct osstream* ss, const char* base, const c
 
 static void flow_access_name_to_string(const char* root_name,
                                        bool root_is_ptr,
-                                       const struct flow_access_name_link* _Nullable p_link,
+                                       const struct flow_access_name_link* _Opt p_link,
                                        struct osstream* ss)
 {
     if (root_is_ptr && root_name[0] == '&')
@@ -2836,7 +2835,7 @@ static void flow_access_name_to_string(const char* root_name,
 }
 
 /* a pointee state from an arm that left with a jump (if (c) { delete(n); break; } e = n;): a pointer set after that arm is not on its path (A9.2) */
-static bool flow_state_from_jumped_arm(const struct flow_alternative* p_state, const struct flow_branch* _Nullable p_origin_filter)
+static bool flow_state_from_jumped_arm(const struct flow_alternative* p_state, const struct flow_branch* _Opt p_origin_filter)
 {
     for (const struct flow_branch* p_arm = p_state->p_origin_map; p_arm != NULL; p_arm = p_arm->p_parent_map)
     {
@@ -2849,9 +2848,9 @@ static bool flow_state_from_jumped_arm(const struct flow_alternative* p_state, c
 }
 
 /* the returned pointer was overwritten in the arm a pointee state came from (delete(p); p = NULL;): on that path it does not point to this pointee (A9.2) */
-static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Nullable p_pointer_alternatives,
+static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* _Opt p_pointer_alternatives,
                                             const struct flow_alternative* p_state,
-                                            const struct flow_branch* _Nullable p_origin_filter,
+                                            const struct flow_branch* _Opt p_origin_filter,
                                             bool accept_compatible_arm)
 {
     for (int i = 0; p_pointer_alternatives != NULL && i < p_pointer_alternatives->alternatives.size; i++)
@@ -2882,20 +2881,20 @@ static bool flow_pointer_overwritten_in_arm(const struct flow_key_alternatives* 
 
 static void flow_check_object_access(struct flow_ctx* ctx,
                                      const char* parent_expression_str,
-                                     const struct flow_access_name_link* _Nullable p_name_link,
+                                     const struct flow_access_name_link* _Opt p_name_link,
                                      const struct expression* p_expression,
                                      const struct object* p_object_src,
                                      bool check_unitialized,
-                                     const struct flow_branch* _Nullable p_origin_filter,
+                                     const struct flow_branch* _Opt p_origin_filter,
                                      bool accept_merged_arms, /* an argument: see merged_state below */
                                      bool dest_is_dtor,
-                                     const struct type* _Nullable p_dest_governing_type,
+                                     const struct type* _Opt p_dest_governing_type,
                                      bool check_moved,
                                      bool in_array_element,
                                      bool check_ended,
                                      bool base_is_ptr,
                                      bool is_return,
-                                     const struct flow_key_alternatives* _Nullable p_pointer_alternatives)
+                                     const struct flow_key_alternatives* _Opt p_pointer_alternatives)
 {
     /* Built on first use: most visits report nothing. */
     struct osstream bare_name_ss = { 0 };
@@ -3016,7 +3015,7 @@ static void flow_check_object_access(struct flow_ctx* ctx,
 
             /*
                 An array parameter's elements are governed by its element type
-                (`const char* _Nullable argv[]` accepts null elements).
+                (`const char* _Opt argv[]` accepts null elements).
             */
             struct type dest_elem_type = { 0 };
             const struct type* p_member_governing = NULL;
@@ -3136,14 +3135,15 @@ static void flow_check_object_access(struct flow_ctx* ctx,
                 p_dest_governing_type != NULL ? p_dest_governing_type : &p_object_src->type;
             /* non-null is what the caller of a parameter must pass: inside the function it is a local, nullable at its own level */
             const bool src_is_parameter = p_dest_governing_type == NULL && (p_object_src->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER);
-            if (!dest_is_dtor &&
+            if (ctx->ctx->options.enable_cake_contracts && /* the concept does not depend on safety; only reporting does */
+                    !dest_is_dtor &&
                     !src_is_parameter &&
                     type_is_pointer(&p_object_src->type) &&
-                    !type_is_nullable(p_null_type, options_default_nonnull(&ctx->ctx->options)) &&
+                    type_is_nonnull(p_null_type) &&
                     flow_alternative_can_be_zero(p_alternative) &&
                     !in_array_element)
             {
-                /* Two different facts share this call, told apart by whether a destination type was threaded in: with one, %s is a value being read into something else that disallows null (its own type may be _Nullable); without one, %s's own declared type is what's non-nullable (the recursive struct-member case). */
+                /* Two different facts share this call, told apart by whether a destination type was threaded in: with one, %s is a value being read into something else that disallows null (its own type may be _Opt); without one, %s's own declared type is what's non-nullable (the recursive struct-member case). */
                 /*
                     Accumulated: several alternatives may support "can be zero"; one
                     report, with the count and the path that reached it.
@@ -3158,7 +3158,7 @@ static void flow_check_object_access(struct flow_ctx* ctx,
                 ss_fprintf(&null_ss,
                            p_dest_governing_type == NULL ? "'%s' may be null, but is declared non-nullable" :
                            type_is_array(p_dest_governing_type) ? "'%s' may be null, but the elements of the array parameter are not nullable" :
-                               "'%s' may be null, but the parameter does not accept null there",
+                               "'%s' may be null, but the parameter requires _Nonnull there",
                            bare_name);
                 flow_finding_record(ctx, p_object_src, W_FLOW_NULLABLE_TO_NON_NULLABLE, &marker,
                                     p_alternative, ctx->p_current_flow_branch,
@@ -3318,7 +3318,7 @@ static bool flow_param_reads_pointee(const struct flow_ctx* ctx, const struct ty
 {
     if (flow_dest_pointee_is_ctor(p_type))
         return false;
-    return ctx->ctx->options.safety_enabled || flow_dest_pointee_is_const(p_type);
+    return ctx->ctx->options.enable_cake_contracts || flow_dest_pointee_is_const(p_type);
 }
 
 static bool flow_dest_pointee_is_dtor(const struct type* p_type)
@@ -3350,7 +3350,7 @@ static bool flow_object_under_view(const struct object* obj)
     member the source never reads is still checked
     (github.com/thradams/cake/issues/459, owner-resource-059.c).
 */
-static void flow_seed_all_members_default(struct flow_ctx* ctx, struct object* p_obj, const struct token* _Nullable p_token)
+static void flow_seed_all_members_default(struct flow_ctx* ctx, struct object* p_obj, const struct token* _Opt p_token)
 {
     if (p_obj->members.head)
     {
@@ -3377,7 +3377,7 @@ static int flow_param_pointee_nullability(const struct flow_ctx* ctx, const stru
 {
     if (!type_is_pointer(p_param_type) || p_param_type->next == NULL || !type_is_pointer(p_param_type->next))
         return 0;
-    return type_is_nullable(p_param_type->next, options_default_nonnull(&ctx->ctx->options)) ? 2 : 1;
+    return !type_is_nonnull(p_param_type->next) ? 2 : 1;
 }
 
 /* the call wrote the pointee: its value is what the parameter's type allows, whatever the pointee's own type says */
@@ -3415,7 +3415,7 @@ static void flow_defer_pointee_effect(struct flow_ctx* ctx,
                                       const struct expression* p_expression,
                                       const struct object* p_object_dest,
                                       const struct object* pointee,
-                                      const struct flow_branch* _Nullable p_target_origin,
+                                      const struct flow_branch* _Opt p_target_origin,
                                       const struct object* p_pointer_object,
                                       bool skip_own_object)
 {
@@ -3473,7 +3473,7 @@ static void flow_apply_pointee_param_effect(struct flow_ctx* ctx,
                                             const struct object* p_object_dest,
                                             const struct object* pointee,
                                             bool dtor_here,
-                                            const struct flow_branch* _Nullable p_origin_filter,
+                                            const struct flow_branch* _Opt p_origin_filter,
                                             const struct object* p_pointer_object)
 {
     const int pointee_nullability = flow_param_pointee_nullability(ctx, &p_object_dest->type);
@@ -3507,7 +3507,7 @@ static void flow_apply_pointee_param_effect(struct flow_ctx* ctx,
     Makes the elements of a parameter pointee's array (MAKE_STATE_ANY_LAZY_ARRAYS),
     seeded at the function root as they would have been on entry.
 */
-static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Nullable p_array, const struct token* _Nullable p_token)
+static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Opt p_array, const struct token* _Opt p_token)
 {
     if (p_array == NULL ||
         !type_is_array(&p_array->type) ||
@@ -3545,8 +3545,8 @@ static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Nullable 
 
 static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                                              const struct expression* p_expression,
-                                             const struct object* _Nullable p_object_dest, /* uninitialized always */
-                                             const struct object* _Nullable p_object_src,
+                                             const struct object* _Opt p_object_dest, /* uninitialized always */
+                                             const struct object* _Opt p_object_src,
                                              enum init_type init_type,
                                              bool dest_is_dtor,
                                              bool dest_is_view)
@@ -3705,7 +3705,8 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 {
                     flow_branch_set_object_any_n(ctx->p_current_flow_branch, p_object_dest,
                                               p_expression->first_token,
-                                              options_default_nonnull(&ctx->ctx->options), flow_calls_release_owned_pointees(ctx), false);
+                                              ctx->ctx->options.enable_cake_contracts,
+                                              flow_calls_release_owned_pointees(ctx), false);
                     return;
                 }
             }
@@ -4209,11 +4210,16 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 p_object_dest->parent == NULL &&
                 (p_object_dest->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER);
 
-            if (!dtor_here &&
+            if (ctx->ctx->options.enable_cake_contracts && /* the concept does not depend on safety; only reporting does */
+                    !dtor_here &&
                     !src_is_array &&
                     !dest_is_own_parameter &&
                     type_is_pointer(&p_object_dest->type) &&
-                    !type_is_nullable(&p_object_dest->type, options_default_nonnull(&ctx->ctx->options)) &&
+                    /* a parameter not annotated _Opt is assumed non-null: the caller must not pass null */
+                    /* only the parameter itself, not its members or a variadic argument */
+                    ((init_type == INIT_PARAMETER && (p_object_dest->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER)) ?
+                        !type_is_opt(&p_object_dest->type) :
+                        type_is_nonnull(&p_object_dest->type)) &&
                     flow_alternative_can_be_zero(p_src_alternative))
             {
                 struct osstream name_ss = { 0 };
@@ -4230,7 +4236,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     ss_swap(&name_ss, &full_ss);
                     ss_close(&full_ss);
                 }
-                /* Always name the DESTINATION's type in this message, never the source expression's own type -- the source may legitimately be _Nullable itself; it's the destination that disallows null. User-reported: parser.c:5214, `p_token = ctx->current;` where ctx->current is _Nullable but p_token isn't. */
+                /* Always name the DESTINATION's type in this message, never the source expression's own type -- the source may legitimately be _Opt itself; it's the destination that disallows null. User-reported: parser.c:5214, `p_token = ctx->current;` where ctx->current is _Opt but p_token isn't. */
                 struct osstream ss = { 0 };
                 const bool is_null_constant = expression_is_null_pointer_constant(p_expression);
 
@@ -4250,12 +4256,12 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
 
                 const char* fmt =
                     is_call ?
-                        (init_type == INIT_PARAMETER ? "'%s' returns a nullable pointer, but the parameter is not nullable" :
+                        (init_type == INIT_PARAMETER ? "'%s' returns a nullable pointer: cannot pass a possibly null value to a parameter that is not _Opt" :
                          init_type == INIT_RETURN ? "'%s' returns a nullable pointer, but the return type is not nullable" :
                                                     "'%s' returns a nullable pointer, but it is assigned to a non-nullable one") :
                     init_type == INIT_PARAMETER ?
-                        (is_null_constant ? "null pointer '%s' passed to a non-nullable parameter" :
-                                            "'%s' may be null, but the parameter is not nullable") :
+                        (is_null_constant ? "cannot pass null pointer '%s' to a parameter that is not _Opt" :
+                                            "'%s' may be null: cannot pass a possibly null value to a parameter that is not _Opt") :
                     init_type == INIT_RETURN ?
                         (is_null_constant ? "null pointer '%s' returned, but the return type is not nullable" :
                                             "'%s' may be null, but the return type is not nullable") :
@@ -4398,14 +4404,14 @@ struct flow_discarded_owner_scan
 };
 
 static void flow_scan_discarded_owners(struct flow_ctx* ctx,
-                                       const struct object* _Nullable p_object_dest,
+                                       const struct object* _Opt p_object_dest,
                                        struct flow_discarded_owner_scan* scan)
 {
     if (p_object_dest == NULL)
     {
         /*
             A REF alternative's value.p can be NULL when the destination
-            pointer (e.g. an _Nullable parameter) may itself be null at this
+            pointer (e.g. an _Opt parameter) may itself be null at this
             point -- there is no pointee object to check in that case.
             (The null-dereference itself is reported elsewhere.)
         */
@@ -4477,7 +4483,7 @@ static void flow_scan_discarded_owners(struct flow_ctx* ctx,
 
 static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx,
                                                          const struct expression* p_expression_dest,
-                                                         const struct object* _Nullable p_object_dest,
+                                                         const struct object* _Opt p_object_dest,
                                                          const struct marker* marker)
 {
     struct flow_discarded_owner_scan scan = { 0 };
@@ -4557,9 +4563,9 @@ static void flow_check_discarding_owner_before_overwrite(struct flow_ctx* ctx,
     pointee (void* from calloc/malloc loses it at the conversion).
 */
 static void flow_apply_alloc_contract_to_dest(struct flow_ctx* ctx,
-                                              const struct type* _Nullable p_dest_type,
-                                              const struct object* _Nullable p_object_dest,
-                                              const struct expression* _Nullable p_src_expression)
+                                              const struct type* _Opt p_dest_type,
+                                              const struct object* _Opt p_object_dest,
+                                              const struct expression* _Opt p_src_expression)
 {
     if (p_dest_type == NULL || p_object_dest == NULL || p_src_expression == NULL)
         return;
@@ -4618,9 +4624,9 @@ static void flow_check_assigment(struct flow_ctx* ctx,
         Several possible targets (`*p` after `p = c ? &a : &b`): each is written
         in its own arm and the arms merged. One target: plain overwrite.
     */
-    const struct flow_branch* _Nullable target_origins[16] = { 0 };
-    const struct flow_branch* _Nullable target_narrowed_from[16] = { 0 };
-    const struct object* _Nullable target_objects[16] = { 0 };
+    const struct flow_branch* target_origins[16] = { 0 };
+    const struct flow_branch* target_narrowed_from[16] = { 0 };
+    const struct object* target_objects[16] = { 0 };
     int target_count = 0;
     for (int i = 0;
             p_expression_dest_key_alternatives != NULL &&
@@ -4803,11 +4809,11 @@ static void flow_check_assigment(struct flow_ctx* ctx,
 static const struct flow_key_alternatives* flow_pointer_pointee_on_demand_in(struct flow_ctx* ctx,
                                                                                  const struct expression* p_pointer_expression,
                                                                                  const struct object* p_key,
-                                                                                 const struct flow_key_alternatives* _Nullable p_left_alternatives);
+                                                                                 const struct flow_key_alternatives* _Opt p_left_alternatives);
 
 static const struct flow_key_alternatives* flow_pointer_pointee_on_demand(struct flow_ctx* ctx,
                                                                               const struct expression* p_pointer_expression,
-                                                                              const struct flow_key_alternatives* _Nullable p_left_alternatives)
+                                                                              const struct flow_key_alternatives* _Opt p_left_alternatives)
 {
     if (ctx->p_current_flow_branch != NULL &&
         p_left_alternatives != NULL &&
@@ -4856,7 +4862,7 @@ static const struct flow_key_alternatives* flow_pointer_pointee_on_demand(struct
 static const struct flow_key_alternatives* flow_pointer_pointee_on_demand_in(struct flow_ctx* ctx,
                                                                                  const struct expression* p_pointer_expression,
                                                                                  const struct object* p_key,
-                                                                                 const struct flow_key_alternatives* _Nullable p_left_alternatives)
+                                                                                 const struct flow_key_alternatives* _Opt p_left_alternatives)
 {
     if (p_left_alternatives != NULL)
     {
@@ -5031,10 +5037,10 @@ static void flow_check_restrict_arguments(const struct flow_ctx* ctx, int first)
     }
 }
 
-static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, const struct token* p_position_token, const char* _Nullable p_argument, const char* _Nullable p_contract);
+static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Opt p_ref, const struct token* p_position_token, const char* _Opt p_argument, const char* _Opt p_contract);
 
 /* the parameter gets the argument's values, not REFs to them: the condition resolves one REF only */
-static void flow_add_resolved_values(struct flow_ctx* ctx, struct flow_alternatives* p_dest, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, int depth)
+static void flow_add_resolved_values(struct flow_ctx* ctx, struct flow_alternatives* p_dest, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth)
 {
     const struct flow_key_alternatives* p_entry = flow_branch_search_up(ctx->p_current_flow_branch, p_object);
     if (p_entry == NULL || depth > 8)
@@ -5305,7 +5311,7 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
             const struct flow_branch* target_arms[64] = { 0 };
             int target_arm_count = 0;
 
-            const struct flow_branch* _Nullable target_origins[64] = { 0 };
+            const struct flow_branch* target_origins[64] = { 0 };
             for (int i = group_start; i < group_end; i++)
             {
                 target_origins[i - group_start] = ctx->deferred_effects[i].p_target_origin;
@@ -5348,12 +5354,23 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
                         flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch, pointee, e->p_token);
                     break;
                     case FLOW_EFFECT_ANY:
-                        flow_branch_set_object_any_n(ctx->p_current_flow_branch, pointee, e->p_token, options_default_nonnull(&ctx->ctx->options), flow_calls_release_owned_pointees(ctx), flow_calls_reach_pointees(ctx));
+                        
+                        flow_branch_set_object_any_n(ctx->p_current_flow_branch, 
+                            pointee, 
+                            e->p_token,
+                            ctx->ctx->options.enable_cake_contracts,
+                            flow_calls_release_owned_pointees(ctx), 
+                            flow_calls_reach_pointees(ctx));
+
                         flow_set_pointee_after_call(ctx, pointee, e->p_token, e->pointee_nullability);
                     break;
                     case FLOW_EFFECT_REACHABLE_ANY:
-                        flow_branch_set_reachable_any_n(ctx->p_current_flow_branch, pointee, e->p_token, options_default_nonnull(&ctx->ctx->options));
+                        flow_branch_set_reachable_any_n(ctx->p_current_flow_branch,
+                            pointee, 
+                            e->p_token,
+                            ctx->ctx->options.enable_cake_contracts);
                     break;
+
                     case FLOW_EFFECT_DTOR:
                         flow_branch_apply_dtor_or_clear_effect(ctx->p_current_flow_branch, pointee, false, e->p_token);
                     break;
@@ -5410,7 +5427,7 @@ static const struct expression* flow_owner_sink_of(const struct type* p_dest_typ
     ctx->p_subscript_being_written keeps that entry until the write.
 */
 static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
-                                                const struct expression* _Nullable p_dest)
+                                                const struct expression* _Opt p_dest)
 {
     const struct expression* p_subscript = NULL;
     if (p_dest != NULL)
@@ -5435,7 +5452,7 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
         if (!index_is_pinned)
         {
             const bool left_is_array = type_is_array(&p_subscript->left->object.type);
-            const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
+            const bool enable_cake_contracts = ctx->ctx->options.enable_cake_contracts;
 
             /*
                 Pass 0 counts the arrays the write can land in, pass 1 invalidates them:
@@ -5444,7 +5461,7 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
             */
             struct flow_branch* p_before = ctx->p_current_flow_branch;
             const struct flow_branch* target_arms[16] = { 0 };
-            const struct flow_branch* _Nullable target_origins[16] = { 0 };
+            const struct flow_branch* target_origins[16] = { 0 };
             int target_arm_count = 0;
             int target_count = 0;
             bool write_in_arms = false;
@@ -5534,7 +5551,7 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
                                 flow_branch_set_object_any_n(ctx->p_current_flow_branch,
                                                              p_target,
                                                              p_subscript->first_token,
-                                                             nullable_enabled, flow_calls_release_owned_pointees(ctx), false);
+                                                             enable_cake_contracts, flow_calls_release_owned_pointees(ctx), false);
 
                                 if (p_target_arm != NULL && p_before != NULL)
                                 {
@@ -5597,7 +5614,7 @@ static struct flow_true_false_branches flow_visit_condition(struct flow_ctx* ctx
 
 
 /* alt as a condition keeps it: now on the arm origin */
-static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* alt, const struct flow_branch* _Nullable origin, const struct token* _Nullable p_token)
+static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* alt, const struct flow_branch* _Opt origin, const struct token* _Opt p_token)
 {
     struct flow_alternative tagged = *alt;
     tagged.p_origin_map = origin;
@@ -5606,216 +5623,218 @@ static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* 
     return tagged;
 }
 
-static void narrow_by_constant(const struct flow_alternatives* src,
-                               long long c,
-                               bool is_equal, /* true for ==, false for != */
-                               struct flow_alternatives* true_alts,
-                               struct flow_alternatives* false_alts,
-                               const struct flow_branch* _Nullable origin,
-                               const struct token* _Nullable p_token,
-                               bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */)
+static void narrow_value_by_constant(const struct flow_alternative* alt,
+                                     long long c,
+                                     bool is_equal, /* true for ==, false for != */
+                                     struct flow_alternatives* true_alts,
+                                     struct flow_alternatives* false_alts,
+                                     const struct flow_branch* _Opt origin,
+                                     const struct token* _Opt p_token,
+                                     bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */)
 {
-    for (int i = 0; i < src->size; i++)
+    if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
     {
-        const struct flow_alternative* alt = src->data[i]; //lint 33
-        if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
-            continue;
+        return;
+    }
 
-        /* Extract numeric value from the alternative if possible */
-        long long val = 0;
-        bool is_ptr = object_is_pointer;
-        if (alt->value_kind == FLOW_VALUE_KIND_SIGNED)
-            val = alt->value.i;
-        else if (alt->value_kind == FLOW_VALUE_KIND_UNSIGNED)
-            val = (long long)alt->value.u;
-        else if (alt->value_kind == FLOW_VALUE_KIND_PTR)
+    /* Extract numeric value from the alternative if possible */
+    long long val = 0;
+    bool is_ptr = object_is_pointer;
+    if (alt->value_kind == FLOW_VALUE_KIND_SIGNED)
+    {
+        val = alt->value.i;
+    }
+    else if (alt->value_kind == FLOW_VALUE_KIND_UNSIGNED)
+    {
+        val = (long long)alt->value.u;
+    }
+    else if (alt->value_kind == FLOW_VALUE_KIND_PTR)
+    {
+        val = (uintptr_t)alt->value.p;
+        is_ptr = true;
+    }
+    else if (alt->value_kind == FLOW_VALUE_KIND_REF)
+    {
+        /* REF should have been resolved before calling this function */
+        return;
+    }
+    else
+    {
+        return;
+    }
+
+    if (alt->value_relation == FLOW_RELATION_EQUAL)
+    {
+        bool result = is_equal ? (val == c) : (val != c);
+        if (result)
         {
-            val = (uintptr_t)alt->value.p;
-            is_ptr = true;
-        }
-        else if (alt->value_kind == FLOW_VALUE_KIND_REF)
-        {
-            /* REF should have been resolved before calling this function */
-            continue;
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            flow_alternatives_add(true_alts, &tagged);
         }
         else
         {
-            continue;
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            flow_alternatives_add(false_alts, &tagged);
         }
-
-        if (alt->value_relation == FLOW_RELATION_EQUAL)
+    }
+    else if (alt->value_relation == FLOW_RELATION_NOT_EQUAL)
+    {
+        if (val == c)
         {
-            bool result = is_equal ? (val == c) : (val != c);
-            if (result)
+            /* Already known to be NOT_EQUAL c */
+            if (is_equal)
             {
-                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alternatives_add(true_alts, &tagged);
-            }
-            else
-            {
+                /* == c is false, keep NOT_EQUAL c in false branch only */
                 struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
                 flow_alternatives_add(false_alts, &tagged);
             }
-        }
-        else if (alt->value_relation == FLOW_RELATION_NOT_EQUAL)
-        {
-            if (val == c)
-            {
-                /* Already known to be NOT_EQUAL c */
-                if (is_equal)
-                {
-                    /* == c is false, keep NOT_EQUAL c in false branch only */
-                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(false_alts, &tagged);
-                }
-                else
-                {
-                    /* != c is true, keep NOT_EQUAL c in true branch only */
-                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(true_alts, &tagged);
-                }
-            }
             else
             {
-                /* val != c */
-                if (is_equal)
-                {
-                    /* For true branch of ==, we must enforce x == c, overriding the NOT_EQUAL val */
-                    struct flow_alternative v = { 0 };
-                    if (is_ptr)
-                    {
-                        v.value_kind = FLOW_VALUE_KIND_PTR;
-                        v.value.p = (const struct object*)(uintptr_t)c;
-                    }
-                    else
-                    {
-                        v.value_kind = FLOW_VALUE_KIND_SIGNED;
-                        v.value.i = c;
-                    }
-                    struct flow_alternative a_eq =
-                    {
-                        .value_kind = v.value_kind,
-                        .value = v.value,
-                        .value_relation = FLOW_RELATION_EQUAL,
-                        .imaginary = alt->imaginary,
-                        .p_origin_map = origin,
-                        .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                        .p_origin_token = p_token
-                    };
-                    flow_alternatives_add(true_alts, &a_eq);
-                    /* For false branch, keep the original NOT_EQUAL val (we lose the info x != c) */
-                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(false_alts, &tagged);
-                }
-                else
-                {
-                    /*
-                        For !=, the condition x != c is not determined by x != val when val != c,
-                        so we keep NOT_EQUAL val in both branches
-                    */
-                    {
-                        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                        flow_alternatives_add(true_alts, &tagged);
-                    }
-                    {
-                        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                        flow_alternatives_add(false_alts, &tagged);
-                    }
-                }
+                /* != c is true, keep NOT_EQUAL c in true branch only */
+                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                flow_alternatives_add(true_alts, &tagged);
             }
         }
-        else if (alt->value_relation == FLOW_RELATION_ANY)
+        else
         {
-            /* Unknown value – refine to EQUAL c for true, NOT_EQUAL c for false */
-            struct flow_alternative v = { 0 };
-            if (is_ptr)
-            {
-                v.value_kind = FLOW_VALUE_KIND_PTR;
-                v.value.p = (const struct object*)(uintptr_t)c;
-            }
-            else
-            {
-                v.value_kind = FLOW_VALUE_KIND_SIGNED;
-                v.value.i = c;
-            }
+            /* val != c */
             if (is_equal)
             {
+                /* For true branch of ==, we must enforce x == c, overriding the NOT_EQUAL val */
+                struct flow_alternative v = { 0 };
+                if (is_ptr)
+                {
+                    v.value_kind = FLOW_VALUE_KIND_PTR;
+                    v.value.p = (const struct object*)(uintptr_t)c;
+                }
+                else
+                {
+                    v.value_kind = FLOW_VALUE_KIND_SIGNED;
+                    v.value.i = c;
+                }
                 struct flow_alternative a_eq =
                 {
                     .value_kind = v.value_kind,
                     .value = v.value,
                     .value_relation = FLOW_RELATION_EQUAL,
-                    .imaginary = alt->imaginary,
-                    .p_origin_map = origin,
-                    .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                    .p_origin_token = p_token
-                };
-                struct flow_alternative a_ne =
-                {
-                    .value_kind = v.value_kind,
-                    .value = v.value,
-                    .value_relation = FLOW_RELATION_NOT_EQUAL,
                     .imaginary = alt->imaginary,
                     .p_origin_map = origin,
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                     .p_origin_token = p_token
                 };
                 flow_alternatives_add(true_alts, &a_eq);
-                flow_alternatives_add(false_alts, &a_ne);
+                /* For false branch, keep the original NOT_EQUAL val (we lose the info x != c) */
+                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                flow_alternatives_add(false_alts, &tagged);
             }
             else
             {
-                struct flow_alternative a_ne =
+                /*
+                    For !=, the condition x != c is not determined by x != val when val != c,
+                    so we keep NOT_EQUAL val in both branches
+                */
                 {
-                    .value_kind = v.value_kind,
-                    .value = v.value,
-                    .value_relation = FLOW_RELATION_NOT_EQUAL,
-                    .imaginary = alt->imaginary,
-                    .p_origin_map = origin,
-                    .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                    .p_origin_token = p_token
-                };
-                struct flow_alternative a_eq =
+                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                    flow_alternatives_add(true_alts, &tagged);
+                }
                 {
-                    .value_kind = v.value_kind,
-                    .value = v.value,
-                    .value_relation = FLOW_RELATION_EQUAL,
-                    .imaginary = alt->imaginary,
-                    .p_origin_map = origin,
-                    .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                    .p_origin_token = p_token
-                };
-                flow_alternatives_add(true_alts, &a_ne);
-                flow_alternatives_add(false_alts, &a_eq);
+                    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+                    flow_alternatives_add(false_alts, &tagged);
+                }
             }
+        }
+    }
+    else if (alt->value_relation == FLOW_RELATION_ANY)
+    {
+        /* Unknown value – refine to EQUAL c for true, NOT_EQUAL c for false */
+        struct flow_alternative v = { 0 };
+        if (is_ptr)
+        {
+            v.value_kind = FLOW_VALUE_KIND_PTR;
+            v.value.p = (const struct object*)(uintptr_t)c;
         }
         else
         {
-            /*
-                Half-line constraint meets ==/!=: the equality branch pins the value,
-                the other keeps the range (`x > 0 && x == 5`).
-            */
+            v.value_kind = FLOW_VALUE_KIND_SIGNED;
+            v.value.i = c;
+        }
+        if (is_equal)
+        {
             struct flow_alternative a_eq =
             {
-                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                .value = {.i = c},
+                .value_kind = v.value_kind,
+                .value = v.value,
                 .value_relation = FLOW_RELATION_EQUAL,
                 .imaginary = alt->imaginary,
                 .p_origin_map = origin,
                 .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                 .p_origin_token = p_token
             };
-            struct flow_alternative a_range = flow_alt_narrowed(alt, origin, p_token);
-            if (is_equal)
+            struct flow_alternative a_ne =
             {
-                flow_alternatives_add(true_alts, &a_eq);
-                flow_alternatives_add(false_alts, &a_range);
-            }
-            else
+                .value_kind = v.value_kind,
+                .value = v.value,
+                .value_relation = FLOW_RELATION_NOT_EQUAL,
+                .imaginary = alt->imaginary,
+                .p_origin_map = origin,
+                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+                .p_origin_token = p_token
+            };
+            flow_alternatives_add(true_alts, &a_eq);
+            flow_alternatives_add(false_alts, &a_ne);
+        }
+        else
+        {
+            struct flow_alternative a_ne =
             {
-                flow_alternatives_add(true_alts, &a_range);
-                flow_alternatives_add(false_alts, &a_eq);
-            }
+                .value_kind = v.value_kind,
+                .value = v.value,
+                .value_relation = FLOW_RELATION_NOT_EQUAL,
+                .imaginary = alt->imaginary,
+                .p_origin_map = origin,
+                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+                .p_origin_token = p_token
+            };
+            struct flow_alternative a_eq =
+            {
+                .value_kind = v.value_kind,
+                .value = v.value,
+                .value_relation = FLOW_RELATION_EQUAL,
+                .imaginary = alt->imaginary,
+                .p_origin_map = origin,
+                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+                .p_origin_token = p_token
+            };
+            flow_alternatives_add(true_alts, &a_ne);
+            flow_alternatives_add(false_alts, &a_eq);
+        }
+    }
+    else
+    {
+        /*
+            Half-line constraint meets ==/!=: the equality branch pins the value,
+            the other keeps the range (`x > 0 && x == 5`).
+        */
+        struct flow_alternative a_eq =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = c},
+            .value_relation = FLOW_RELATION_EQUAL,
+            .imaginary = alt->imaginary,
+            .p_origin_map = origin,
+            .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+            .p_origin_token = p_token
+        };
+        struct flow_alternative a_range = flow_alt_narrowed(alt, origin, p_token);
+        if (is_equal)
+        {
+            flow_alternatives_add(true_alts, &a_eq);
+            flow_alternatives_add(false_alts, &a_range);
+        }
+        else
+        {
+            flow_alternatives_add(true_alts, &a_range);
+            flow_alternatives_add(false_alts, &a_eq);
         }
     }
 }
@@ -5861,174 +5880,193 @@ static enum expression_type flow_swap_relational(enum expression_type op)
 }
 
 /*
-    Narrow `src` for `var OP c` into true/false alternatives: EQUAL values
-    go to the branch they satisfy, ANY becomes a half-line, the rest goes
-    to both branches.
+    Narrow one value of `var` for `var OP c` into true/false alternatives: an
+    EQUAL value goes to the branch it satisfies, ANY becomes a half-line, the
+    rest goes to both branches.
 */
-static void narrow_by_relational(const struct flow_alternatives* src,
-                                 long long c,
-                                 enum expression_type op, /* var OP c */
-                                 struct flow_alternatives* true_alts,
-                                 struct flow_alternatives* false_alts,
-                                 const struct flow_branch* _Nullable origin,
-                                 const struct token* _Nullable p_token)
+static void narrow_value_by_relational(const struct flow_alternative* alt,
+                                       long long c,
+                                       enum expression_type op, /* var OP c */
+                                       struct flow_alternatives* true_alts,
+                                       struct flow_alternatives* false_alts,
+                                       const struct flow_branch* _Opt origin,
+                                       const struct token* _Opt p_token)
 {
-    for (int i = 0; i < src->size; i++)
+    if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
     {
-        const struct flow_alternative* alt = src->data[i]; //lint 33
-        if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
-            continue;
-
-        long long lo = 0, hi = 0;
-        if (alt->value_relation == FLOW_RELATION_EQUAL &&
-                flow_alt_to_interval(alt, &lo, &hi))
-        {
-            /* Concrete value: route to whichever branch it satisfies. */
-            bool t = flow_scalar_relation_holds(lo, op, c);
-            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-            flow_alternatives_add(t ? true_alts : false_alts, &tagged);
-            continue;
-        }
-
-        if (alt->value_relation == FLOW_RELATION_ANY &&
-                (alt->value_kind == FLOW_VALUE_KIND_SIGNED ||
-                    alt->value_kind == FLOW_VALUE_KIND_UNSIGNED) &&
-                alt->imaginary == FLOW_IMAGINARY_NONE)
-        {
-            struct flow_alternative a_true =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, true),
-                .imaginary = FLOW_IMAGINARY_NONE,
-                .p_origin_map = origin,
-                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                .p_origin_token = p_token
-            };
-            struct flow_alternative a_false =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, false),
-                .imaginary = FLOW_IMAGINARY_NONE,
-                .p_origin_map = origin,
-                .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
-                .p_origin_token = p_token
-            };
-            flow_alternatives_add(true_alts, &a_true);
-            flow_alternatives_add(false_alts, &a_false);
-            continue;
-        }
-
-        /*
-            An existing half-line constraint is intersected with a later,
-            different relational condition's range, not copied unchanged into
-            both branches (narrow-half-line-against-relational.c). Non-numeric
-            cases fall through unchanged.
-        */
-        long long alt_lo = 0, alt_hi = 0;
-        if (alt->imaginary == FLOW_IMAGINARY_NONE && flow_alt_to_interval(alt, &alt_lo, &alt_hi))
-        {
-            struct flow_alternative cond_true =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, true)
-            };
-            struct flow_alternative cond_false =
-            {
-                .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
-                .value_relation = flow_relation_for_op(op, false)
-            };
-            long long t_lo = 0, t_hi = 0, f_lo = 0, f_hi = 0;
-            bool have_t = flow_alt_to_interval(&cond_true, &t_lo, &t_hi);
-            bool have_f = flow_alt_to_interval(&cond_false, &f_lo, &f_hi);
-
-            if (have_t && alt_lo <= t_hi && t_lo <= alt_hi)
-            {
-                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                /*
-                    Clip to the intersection -- overlapping is not enough. An
-                    alternative already known `<= 0` narrowed by `< 0` must
-                    become `< 0` on the true branch; keeping it at `<= 0` left
-                    zero live and reported a false division by zero.
-                */
-                flow_alt_set_interval(&tagged,
-                                      alt_lo > t_lo ? alt_lo : t_lo,
-                                      alt_hi < t_hi ? alt_hi : t_hi);
-                flow_alternatives_add(true_alts, &tagged);
-            }
-            if (have_f && alt_lo <= f_hi && f_lo <= alt_hi)
-            {
-                struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alt_set_interval(&tagged,
-                                      alt_lo > f_lo ? alt_lo : f_lo,
-                                      alt_hi < f_hi ? alt_hi : f_hi);
-                flow_alternatives_add(false_alts, &tagged);
-            }
-            continue;
-        }
-
-        /*
-            NOT_EQUAL, pointers, or MOVED/ENDED state: keep unchanged in both
-            branches (conservative fallback).
-        */
-        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-        flow_alternatives_add(true_alts, &tagged);
-        flow_alternatives_add(false_alts, &tagged);
+        return;
     }
+
+    long long lo = 0, hi = 0;
+    if (alt->value_relation == FLOW_RELATION_EQUAL &&
+            flow_alt_to_interval(alt, &lo, &hi))
+    {
+        /* Concrete value: route to whichever branch it satisfies. */
+        bool t = flow_scalar_relation_holds(lo, op, c);
+        struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+        flow_alternatives_add(t ? true_alts : false_alts, &tagged);
+        return;
+    }
+
+    if (alt->value_relation == FLOW_RELATION_ANY &&
+            (alt->value_kind == FLOW_VALUE_KIND_SIGNED ||
+                alt->value_kind == FLOW_VALUE_KIND_UNSIGNED) &&
+            alt->imaginary == FLOW_IMAGINARY_NONE)
+    {
+        struct flow_alternative a_true =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, true),
+            .imaginary = FLOW_IMAGINARY_NONE,
+            .p_origin_map = origin,
+            .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+            .p_origin_token = p_token
+        };
+        struct flow_alternative a_false =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, false),
+            .imaginary = FLOW_IMAGINARY_NONE,
+            .p_origin_map = origin,
+            .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
+            .p_origin_token = p_token
+        };
+        flow_alternatives_add(true_alts, &a_true);
+        flow_alternatives_add(false_alts, &a_false);
+        return;
+    }
+
+    /*
+        An existing half-line constraint is intersected with a later,
+        different relational condition's range, not copied unchanged into
+        both branches (narrow-half-line-against-relational.c). Non-numeric
+        cases fall through unchanged.
+    */
+    long long alt_lo = 0, alt_hi = 0;
+    if (alt->imaginary == FLOW_IMAGINARY_NONE && flow_alt_to_interval(alt, &alt_lo, &alt_hi))
+    {
+        struct flow_alternative cond_true =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, true)
+        };
+        struct flow_alternative cond_false =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = c},
+            .value_relation = flow_relation_for_op(op, false)
+        };
+        long long t_lo = 0, t_hi = 0, f_lo = 0, f_hi = 0;
+        bool have_t = flow_alt_to_interval(&cond_true, &t_lo, &t_hi);
+        bool have_f = flow_alt_to_interval(&cond_false, &f_lo, &f_hi);
+
+        if (have_t && alt_lo <= t_hi && t_lo <= alt_hi)
+        {
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            /*
+                Clip to the intersection -- overlapping is not enough. An
+                alternative already known `<= 0` narrowed by `< 0` must
+                become `< 0` on the true branch; keeping it at `<= 0` left
+                zero live and reported a false division by zero.
+            */
+            flow_alt_set_interval(&tagged,
+                                  alt_lo > t_lo ? alt_lo : t_lo,
+                                  alt_hi < t_hi ? alt_hi : t_hi);
+            flow_alternatives_add(true_alts, &tagged);
+        }
+        if (have_f && alt_lo <= f_hi && f_lo <= alt_hi)
+        {
+            struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+            flow_alt_set_interval(&tagged,
+                                  alt_lo > f_lo ? alt_lo : f_lo,
+                                  alt_hi < f_hi ? alt_hi : f_hi);
+            flow_alternatives_add(false_alts, &tagged);
+        }
+        return;
+    }
+
+    /*
+        NOT_EQUAL, pointers, or MOVED/ENDED state: keep unchanged in both
+        branches (conservative fallback).
+    */
+    struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
+    flow_alternatives_add(true_alts, &tagged);
+    flow_alternatives_add(false_alts, &tagged);
 }
 
-static bool flow_operand_is_single_constant(struct flow_ctx* ctx,
-                                            const struct expression* p_expr,
-                                            long long* out)
+/*
+    The constant values one operand of a comparison has, one per path, as the
+    pair walk of flow_comparison_result_alts finds them. A var compared with
+    them is narrowed on each (flow_narrow_operand). A pointer keeps one
+    value: two addresses are the sides of a same-object hypothesis (p == p2),
+    which the condition walk handles, not this narrowing (param-alias-guard.c).
+*/
+#define FLOW_CONSTANT_SET_MAX 8
+struct flow_constant_set
 {
-    const struct flow_key_alternatives* entry = flow_branch_search_up(ctx->p_current_flow_branch, &p_expr->object);
-    if (entry == NULL)
-        return false;
+    long long values[FLOW_CONSTANT_SET_MAX];
+    int count;
+    /* some value is not a known constant, or there are too many */
+    bool not_constant;
+    bool is_pointer;
+};
 
-    bool found = false;
-    long long val = 0;
-
-    for (int i = 0; i < entry->alternatives.size; i++)
+static void flow_constant_set_record(struct flow_constant_set* p_set, const struct flow_alternative* p_value)
+{
+    if (p_set->not_constant)
     {
-        const struct flow_alternative* alt = entry->alternatives.data[i]; //lint 33
-        bool is_ref = (alt->value_kind == FLOW_VALUE_KIND_REF && alt->value.p != NULL);
-        const struct flow_key_alternatives* resolved = entry;
-        if (is_ref)
-        {
-            resolved = flow_branch_search_up(ctx->p_current_flow_branch, alt->value.p);
-            if (resolved == NULL) return false;
-        }
-        int count = is_ref ? resolved->alternatives.size : 1;
-        for (int j = 0; j < count; j++)
-        {
-            const struct flow_alternative* v = is_ref ? resolved->alternatives.data[j] : alt; //lint 33
-            if (is_ref && !flow_ref_sees_value(alt, v))
-            {
-                continue;
-            }
-            if (v->value_relation != FLOW_RELATION_EQUAL)
-                return false;
-            long long c = 0;
-            if (v->value_kind == FLOW_VALUE_KIND_SIGNED) c = v->value.i;
-            else if (v->value_kind == FLOW_VALUE_KIND_UNSIGNED) c = (long long)v->value.u;
-            else if (v->value_kind == FLOW_VALUE_KIND_PTR) c = (long long)(uintptr_t)v->value.p;
-            else return false;
-            if (found && c != val)
-                return false; /* more than one distinct value */
-            val = c;
-            found = true;
-        }
+        return;
     }
 
-    if (!found)
-        return false;
-    *out = val;
-    return true;
+    if (p_value->value_relation != FLOW_RELATION_EQUAL)
+    {
+        p_set->not_constant = true;
+        return;
+    }
+
+    long long c = 0;
+    if (p_value->value_kind == FLOW_VALUE_KIND_SIGNED)
+    {
+        c = p_value->value.i;
+    }
+    else if (p_value->value_kind == FLOW_VALUE_KIND_UNSIGNED)
+    {
+        c = (long long)p_value->value.u;
+    }
+    else if (p_value->value_kind == FLOW_VALUE_KIND_PTR)
+    {
+        c = (long long)(uintptr_t)p_value->value.p;
+        p_set->is_pointer = true;
+    }
+    else
+    {
+        p_set->not_constant = true;
+        return;
+    }
+
+    for (int i = 0; i < p_set->count; i++)
+    {
+        if (p_set->values[i] == c)
+        {
+            return;
+        }
+    }
+    if (p_set->count == (p_set->is_pointer ? 1 : FLOW_CONSTANT_SET_MAX))
+    {
+        p_set->not_constant = true;
+        return;
+    }
+    p_set->values[p_set->count++] = c;
+}
+
+static bool flow_constant_set_is_known(const struct flow_constant_set* p_set)
+{
+    return !p_set->not_constant && p_set->count > 0;
 }
 
 /* p_map is on a side of a same-object hypothesis: its own, or as an implied fact */
-static bool flow_map_has_same_object_fact(const struct flow_branch* _Nullable p_map)
+static bool flow_map_has_same_object_fact(const struct flow_branch* _Opt p_map)
 {
     bool found = false;
     for (const struct flow_branch* p_branch = p_map; p_branch != NULL && !found; p_branch = p_branch->p_parent_map)
@@ -6050,7 +6088,7 @@ static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
                                        enum expression_type op,
                                        bool true_branch,
                                        const struct flow_branch* p_arm,
-                                       const struct token* _Nullable p_token)
+                                       const struct token* _Opt p_token)
 {
     enum flow_relation relation = flow_relation_for_op(op, true_branch);
     if (op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL)
@@ -6081,31 +6119,38 @@ static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
     Narrow the variable operand `p_expr` for `var OP c` (relational, == or !=),
     writing refined alternatives into p_true/p_false. Per-alternative REF
     pattern: for every REF alternative of the operand, narrow the object it
-    references.
+    references. c is each of p_constants, the values the other operand has
+    on its paths: on the true branch of `var == c` it holds for one of them.
 */
 static void flow_narrow_operand(struct flow_ctx* ctx,
                                 const struct expression* p_expr,
-                                long long c,
+                                const struct flow_constant_set* p_constants,
                                 enum expression_type op,
                                 struct flow_branch* p_true,
                                 struct flow_branch* p_false,
-                                const struct token* _Nullable p_token)
+                                const struct token* _Opt p_token)
 {
     const struct flow_key_alternatives* entry = flow_branch_search_up(ctx->p_current_flow_branch, &p_expr->object);
     if (entry == NULL)
+    {
         return;
+    }
 
     for (int i = 0; i < entry->alternatives.size; i++)
     {
         const struct flow_alternative* alt = entry->alternatives.data[i]; //lint 33
         if (alt->value_kind != FLOW_VALUE_KIND_REF || alt->value.p == NULL)
+        {
             continue;
+        }
 
         const struct object* obj = alt->value.p;
         const struct flow_key_alternatives* obj_entry =
             flow_branch_search_up(ctx->p_current_flow_branch, obj);
         if (obj_entry == NULL)
+        {
             continue;
+        }
 
         /*
             A REF reached on a same-object side (or its other side), or on an
@@ -6116,32 +6161,46 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
         */
         const bool ref_on_side = flow_map_has_same_object_fact(alt->p_origin_map) ||
             !flow_branch_is_ancestor_or_self(alt->p_origin_map, ctx->p_current_flow_branch);
-        struct flow_alternatives reached = { 0 }, other_side = { 0 };
+        const bool is_equality = op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL;
+        struct flow_alternatives other_side = { 0 };
+        struct flow_alternatives true_alts = { 0 }, false_alts = { 0 };
         for (int k = 0; k < obj_entry->alternatives.size; k++)
         {
             const struct flow_alternative* p_value = obj_entry->alternatives.data[k]; //lint 33
             /* a value merged at a join keeps its side as the narrowed-from map */
-            if (!ref_on_side || flow_ref_sees_value(alt, p_value))
-                flow_alternatives_push(&reached, p_value);
-            else
+            if (ref_on_side && !flow_ref_sees_value(alt, p_value))
+            {
                 flow_alternatives_push(&other_side, p_value);
+                continue;
+            }
+            for (int c_index = 0; c_index < p_constants->count; c_index++)
+            {
+                const long long c = p_constants->values[c_index];
+                if (is_equality)
+                {
+                    narrow_value_by_constant(p_value, c, op == EXPR_EQUALITY_EQUAL,
+                                             &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */);
+                }
+                else
+                {
+                    narrow_value_by_relational(p_value, c, op,
+                                               &true_alts, &false_alts, p_true, p_token);
+                }
+            }
         }
-
-        struct flow_alternatives true_alts = { 0 }, false_alts = { 0 };
-        if (op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL)
-            narrow_by_constant(&reached, c, op == EXPR_EQUALITY_EQUAL,
-                               &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */);
-        else
-            narrow_by_relational(&reached, c, op,
-                                 &true_alts, &false_alts, p_true, p_token);
-        flow_alternatives_clear(&reached);
         /*
             Tag each branch's alternatives with ITS OWN map so join
             correlation can tell them apart (true values belong to p_true,
             false values to p_false -- not both to p_true).
         */
-        for (int k = 0; k < true_alts.size; k++) true_alts.data[k]->p_origin_map = p_true; //lint 33
-        for (int k = 0; k < false_alts.size; k++) false_alts.data[k]->p_origin_map = p_false; //lint 33
+        for (int k = 0; k < true_alts.size; k++)
+        {
+            true_alts.data[k]->p_origin_map = p_true; //lint 33
+        }
+        for (int k = 0; k < false_alts.size; k++)
+        {
+            false_alts.data[k]->p_origin_map = p_false; //lint 33
+        }
         if (true_alts.size > 0 || false_alts.size > 0)
         {
             for (int k = 0; k < other_side.size; k++)
@@ -6158,9 +6217,13 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
             flow_narrow_map_into, a contradicted value keeps the entry from being empty.
         */
         if (true_alts.size == 0 && false_alts.size > 0)
-            flow_add_contradicted_fact(&true_alts, obj, c, op, true, p_true, p_token);
+        {
+            flow_add_contradicted_fact(&true_alts, obj, p_constants->values[0], op, true, p_true, p_token);
+        }
         else if (false_alts.size == 0 && true_alts.size > 0)
-            flow_add_contradicted_fact(&false_alts, obj, c, op, false, p_false, p_token);
+        {
+            flow_add_contradicted_fact(&false_alts, obj, p_constants->values[0], op, false, p_false, p_token);
+        }
 
         if (true_alts.size > 0)
         {
@@ -6273,7 +6336,7 @@ static int flow_evaluate_alternative_against_constant(const struct flow_alternat
     merged side has no id of its own. A new pair, kept as an implied fact on
     each side, says no path takes both.
 */
-static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Nullable p_true, struct flow_branch* _Nullable p_false)
+static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false)
 {
     const int capacity = (int)(sizeof p_true->implied_facts.data / sizeof p_true->implied_facts.data[0]);
     if (p_true == NULL || p_false == NULL || p_true == p_false ||
@@ -6291,7 +6354,7 @@ static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _
     p_false->implied_facts.count++;
 }
 
-static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Nullable chain, int branch_id)
+static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Opt chain, int branch_id)
 {
     enum flow_branch_kind side = FLOW_BRANCH_ROOT;
     for (const struct flow_branch* m = chain; m != NULL && side == FLOW_BRANCH_ROOT; m = m->p_parent_map)
@@ -6311,7 +6374,7 @@ static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Nulla
     return side;
 }
 
-static bool flow_origins_compatible(const struct flow_branch* _Nullable o1, const struct flow_branch* _Nullable o2)
+static bool flow_origins_compatible(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2)
 {
     bool compatible = true;
     if (o1 != NULL && o2 != NULL && o1 != o2)
@@ -6344,7 +6407,7 @@ static bool flow_ref_sees_value(const struct flow_alternative* p_ref, const stru
         flow_origins_compatible(p_value->p_narrowed_from, p_ref->p_origin_map);
 }
 
-static int flow_alternative_truth(struct flow_branch* _Nullable map,
+static int flow_alternative_truth(struct flow_branch* _Opt map,
                                   const struct flow_alternative* alt,
                                   int depth)
 {
@@ -6381,7 +6444,7 @@ static int flow_alternative_truth(struct flow_branch* _Nullable map,
     return -1;
 }
 
-static int flow_object_truth(struct flow_branch* _Nullable map, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, int depth)
+static int flow_object_truth(struct flow_branch* _Opt map, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth)
 {
     if (depth > 10)
     {
@@ -6535,7 +6598,7 @@ static void flow_branch_derive_implied_facts(struct flow_branch* p_arm, struct f
     each target is written in its own arm, made from the origin of the value
     that gave that target. NULL when that origin cannot happen here.
 */
-static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Nullable p_target_origin, const struct flow_branch* _Nullable p_target_narrowed_from)
+static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* ctx, struct flow_branch* p_before, const struct flow_branch* _Opt p_target_origin, const struct flow_branch* _Opt p_target_narrowed_from)
 {
     /* an entry side never closes in a join: it takes the write itself */
     if (p_target_origin != NULL && p_target_narrowed_from == NULL && p_target_origin->p_parent_map == p_before && flow_branch_kind_is_entry_side(p_target_origin->kind))
@@ -6577,7 +6640,7 @@ static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* c
     opposite sides of a branch; otherwise (loop-carried pointer) overwrite
     each target.
 */
-static bool flow_target_origins_exclusive(const struct flow_branch* _Nullable const target_origins[], const struct flow_branch* _Nullable const* _Nullable target_narrowed_from, const struct object* _Nullable const* _Nullable target_objects, int target_count)
+static bool flow_target_origins_exclusive(const struct flow_branch* const target_origins[], const struct flow_branch* const* _Opt target_narrowed_from, const struct object* const* _Opt target_objects, int target_count)
 {
     bool exclusive = true;
     for (int i = 0; i < target_count && exclusive; i++)
@@ -6636,8 +6699,8 @@ static void flow_branch_tag_pointer_target_arm(const struct flow_branch* p_arm)
     }
 }
 
-static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Nullable o1,
-                                                             const struct flow_branch* _Nullable o2)
+static const struct flow_branch* flow_origin_more_specific(const struct flow_branch* _Opt o1,
+                                                             const struct flow_branch* _Opt o2)
 {
     if (o1 == NULL) return o2;
     if (o2 == NULL) return o1;
@@ -6741,7 +6804,7 @@ static void flow_record_uninitialized_operand_value(struct flow_ctx* ctx,
     the REF is kept as it is, and the caller marks p_dest unreachable from the
     returned "some value takes this arm" of every target.
 */
-static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* _Nullable p_read, struct flow_branch* p_dest, struct flow_branch* _Nullable p_before, const struct object* p_obj_key, bool true_branch, const struct token* _Nullable p_token, const struct flow_alternative* _Nullable p_ref)
+static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* _Opt p_read, struct flow_branch* p_dest, struct flow_branch* _Opt p_before, const struct object* p_obj_key, bool true_branch, const struct token* _Opt p_token, const struct flow_alternative* _Opt p_ref)
 {
     struct flow_key_alternatives* p_existing = flow_branch_search_up(p_before, p_obj_key);
     if (p_existing == NULL || p_existing->alternatives.size == 0)
@@ -6996,8 +7059,8 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
     return any_path || (p_ref != NULL && !seen_by_ref);
 }
 
-static struct flow_branch* flow_narrow_map_branch(struct flow_ctx* ctx, const struct expression* _Nullable p_read, struct flow_branch_arena* arena, struct flow_branch* _Nullable p_before,
-                                                    const struct object* p_obj_key, bool true_branch, const struct expression* _Nullable p_expr, const struct token* _Nullable p_token)
+static struct flow_branch* flow_narrow_map_branch(struct flow_ctx* ctx, const struct expression* _Opt p_read, struct flow_branch_arena* arena, struct flow_branch* _Opt p_before,
+                                                    const struct object* p_obj_key, bool true_branch, const struct expression* _Opt p_expr, const struct token* _Opt p_token)
 {
     struct flow_branch* p_dest = flow_branch_arena_new_branch(arena, p_before, true_branch, p_expr);
     if (p_dest == NULL)
@@ -7113,17 +7176,22 @@ static int flow_pair_boolean(const struct flow_ctx* ctx,
 /*
     The comparison's result on each path: one 0/1 alternative per compatible
     pair of operand values. False (out left empty) when some pair is undecidable.
-    The same walk reports an uninitialized operand (warning 30) once.
+    The same walk reports an uninitialized operand (warning 30) once, and
+    records the constants each operand has (flow_narrow_operand uses them).
 */
 static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                                         const struct expression* p_expression,
-                                        struct flow_alternatives* out)
+                                        struct flow_alternatives* out,
+                                        struct flow_constant_set* p_left_constants,
+                                        struct flow_constant_set* p_right_constants)
 {
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
 
     if (ctx->p_current_flow_branch == NULL)
+    {
         return false;
+    }
 
     const struct expression* const p_left = p_expression->left;
     const struct expression* const p_right = p_expression->right;
@@ -7138,7 +7206,11 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
         flow_branch_search_up(ctx->p_current_flow_branch, &p_right->object);
 
     if (left_entry == NULL || right_entry == NULL)
+    {
+        p_left_constants->not_constant = true;
+        p_right_constants->not_constant = true;
         return false;
+    }
 
     bool any = false;
     /*
@@ -7156,20 +7228,29 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
         if (l_is_ref)
         {
             left_resolved = flow_branch_search_up(ctx->p_current_flow_branch, lalt->value.p);
-            if (left_resolved == NULL)
-            {
-                flow_alternatives_clear(out);
-                return false;
-            }
         }
-        int l_count = l_is_ref ? left_resolved->alternatives.size : 1;
+        /*
+            A REF to an object with no values yet: the result is unknown, but
+            the right operand is still walked for its constants and warning 30.
+        */
+        const bool l_unresolved = (left_resolved == NULL);
+        if (l_unresolved)
+        {
+            unknown = true;
+            p_left_constants->not_constant = true;
+        }
+        int l_count = (l_is_ref && left_resolved != NULL) ? left_resolved->alternatives.size : 1;
 
         for (int lvi = 0; lvi < l_count; lvi++)
         {
-            const struct flow_alternative* lval = l_is_ref ? left_resolved->alternatives.data[lvi] : lalt; //lint 33
-            if (l_is_ref && !flow_ref_sees_value(lalt, lval))
+            const struct flow_alternative* lval = NULL;
+            if (!l_unresolved)
             {
-                continue;
+                lval = (l_is_ref && left_resolved != NULL) ? left_resolved->alternatives.data[lvi] : lalt; //lint 33
+                if (l_is_ref && !flow_ref_sees_value(lalt, lval))
+                {
+                    continue;
+                }
             }
             /*
                 facts about the right operand alone are recorded once, with the
@@ -7177,7 +7258,11 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
             */
             const bool first_left_value = !right_values_recorded;
             right_values_recorded = true;
-            flow_record_uninitialized_operand_value(ctx, p_left, lval, &marker); //lint 35 assert line 5880
+            if (lval != NULL)
+            {
+                flow_record_uninitialized_operand_value(ctx, p_left, lval, &marker); //lint 35 assert line 5880
+                flow_constant_set_record(p_left_constants, lval);
+            }
 
             for (int ri = 0; ri < right_entry->alternatives.size; ri++)
             {
@@ -7189,8 +7274,10 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                     right_resolved = flow_branch_search_up(ctx->p_current_flow_branch, ralt->value.p);
                     if (right_resolved == NULL)
                     {
-                        flow_alternatives_clear(out);
-                        return false;
+                        /* as an unresolved left REF: unknown, the walk goes on */
+                        unknown = true;
+                        p_right_constants->not_constant = true;
+                        continue;
                     }
                 }
                 int r_count = r_is_ref ? right_resolved->alternatives.size : 1;
@@ -7203,11 +7290,18 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                         continue;
                     }
                     if (first_left_value)
+                    {
                         flow_record_uninitialized_operand_value(ctx, p_right, rval, &marker); //lint 35 assert line 5881
-                    if (unknown)
+                        flow_constant_set_record(p_right_constants, rval);
+                    }
+                    if (unknown || lval == NULL)
+                    {
                         continue;
+                    }
                     if (!flow_origins_compatible(lval->p_origin_map, rval->p_origin_map))
+                    {
                         continue;
+                    }
 
                     int b = flow_pair_boolean(ctx, lval, rval, op, &p_left->object, &p_right->object); //lint 33 33 assert line, p_left and p_right of this function
                     if (b == -1)
@@ -7245,20 +7339,25 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
     true on every path, 0 when false on every path, -1 otherwise.
 */
 static int flow_seed_comparison_result(struct flow_ctx* ctx,
-                                       const struct expression* p_expression)
+                                       const struct expression* p_expression,
+                                       struct flow_constant_set* p_left_constants,
+                                       struct flow_constant_set* p_right_constants)
 {
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
 
     struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
-    if (e == NULL) return -1;
+    if (e == NULL)
+    {
+        return -1;
+    }
 
     flow_alternatives_clear(&e->alternatives);
 
     int fold = -1;
     struct flow_alternatives per_path = { 0 };
     flow_findings_begin(ctx);
-    const bool known = flow_comparison_result_alts(ctx, p_expression, &per_path);
+    const bool known = flow_comparison_result_alts(ctx, p_expression, &per_path, p_left_constants, p_right_constants);
     flow_findings_end(ctx);
     if (known)
     {
@@ -7266,9 +7365,13 @@ static int flow_seed_comparison_result(struct flow_ctx* ctx,
         for (int i = 0; i < per_path.size; i++)
         {
             if (per_path.data[i]->value.i) //lint 33
+            {
                 all_false = false;
+            }
             else
+            {
                 all_true = false;
+            }
         }
         fold = all_true ? 1 : all_false ? 0 : -1;
         e->alternatives = per_path; /* move */
@@ -7297,7 +7400,7 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                                             const struct expression* p_right,
                                             const struct expression* p_result,
                                             char op,
-                                            const struct token* _Nullable p_value_token)
+                                            const struct token* _Opt p_value_token)
 {
     if (ctx->p_current_flow_branch == NULL)
         return;
@@ -7737,8 +7840,8 @@ static void flow_seed_constant_result(struct flow_ctx* ctx, const struct express
     flow_alternatives_add(&e->alternatives, &a);
 }
 
-/* p_member_expression, when known, names the member in the labels of its _Nullable sides */
-static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Nullable member_obj, const struct expression* _Nullable p_member_expression, const struct token* _Nullable p_token)
+/* p_member_expression, when known, names the member in the labels of its _Opt sides */
+static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* _Opt member_obj, const struct expression* _Opt p_member_expression, const struct token* _Opt p_token)
 {
     try
     {
@@ -7747,34 +7850,33 @@ static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* 
         if (flow_branch_search_up(ctx->p_current_flow_branch, member_obj) != NULL)
             return; /* already has flow state */
 
-        const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
         if (type_is_pointer(&member_obj->type))
         {
             /*
                 Seed an unseeded pointer member from its declared nullability:
-                non-_Nullable -> non-null, _Nullable -> possibly null (never empty).
+                _Nonnull -> non-null, _Opt or no annotation -> possibly null (never empty).
             */
-            const bool is_nullable = type_is_nullable(&member_obj->type, nullable_enabled);
+            const bool is_opt = !type_is_nonnull(&member_obj->type);
             struct flow_key_alternatives* me = flow_branch_find_add(ctx->p_current_flow_branch, member_obj);
             if (me == NULL)
                 return; /* no entry to seed */
 
             /*
-                Model an _Nullable member like an _Nullable parameter, p = new_opt(): the non-null
+                Model an _Opt member like an _Opt parameter, p = new_opt(): the non-null
                 arm has a concrete pointee, so narrowing on `a->b` has a stable object
-                to attach to (codegen.c:533). A non-_Nullable member is p = new() with no target.
+                to attach to (codegen.c:533). A non-_Opt member is p = new() with no target.
             */
             struct type pointed_type = type_remove_pointer(&member_obj->type);
-            const bool make_pointee = is_nullable && !type_is_void(&pointed_type);
+            const bool make_pointee = is_opt && !type_is_void(&pointed_type);
             struct object* p_pointed = NULL;
             struct flow_branch* p_nonnull_map = NULL;
             struct osstream member_ss = { 0 };
-            if (is_nullable && p_member_expression != NULL)
+            if (is_opt && p_member_expression != NULL)
             {
                 flow_expression_to_string(p_member_expression, &member_ss);
             }
             const bool seeded = flow_seed_pointer_new(ctx, me, make_pointee ? &pointed_type : NULL, MAKE_STATE_ANY,
-                                                      is_nullable,
+                                                      is_opt,
                                                       member_ss.c_str, p_token, &p_pointed, &p_nonnull_map);
             ss_close(&member_ss);
             type_destroy(&pointed_type);
@@ -7793,8 +7895,8 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
                                 const struct flow_alternative* alt,
                                 const struct type* p_target_type,
                                 struct flow_alternatives* out,
-                                const struct flow_branch* _Nullable origin,
-                                const struct token* _Nullable p_token)
+                                const struct flow_branch* _Opt origin,
+                                const struct token* _Opt p_token)
 {
 
 
@@ -7905,8 +8007,8 @@ static void flow_record_ended_pointee(struct flow_ctx* ctx,
                                       const struct object* p_pointee,
                                       const struct marker* p_marker,
                                       int ended_line,
-                                      const struct flow_branch* _Nullable ended_origin,
-                                      const struct flow_branch* _Nullable p_pointer_origin)
+                                      const struct flow_branch* _Opt ended_origin,
+                                      const struct flow_branch* _Opt p_pointer_origin)
 {
     const struct flow_alternative ended = { .p_origin_map = ended_origin };
     struct osstream name_ss = { 0 };
@@ -7930,7 +8032,7 @@ static void flow_record_ended_pointee(struct flow_ctx* ctx,
 static bool flow_value_may_be_null_here(const struct flow_ctx* ctx, const struct flow_alternative* p_value)
 {
     return flow_alternative_can_be_zero(p_value) &&
-        (options_default_nonnull(&ctx->ctx->options) || p_value->value_relation != FLOW_RELATION_ANY) &&
+        (ctx->ctx->options.enable_cake_contracts || p_value->value_relation != FLOW_RELATION_ANY) &&
         !ctx->expression_is_not_evaluated &&
         flow_origins_compatible(p_value->p_origin_map, ctx->p_current_flow_branch) &&
         flow_origins_compatible(p_value->p_narrowed_from, ctx->p_current_flow_branch);
@@ -7940,7 +8042,7 @@ static bool flow_value_may_be_null_here(const struct flow_ctx* ctx, const struct
 static void flow_check_dereferenced_value(struct flow_ctx* ctx,
                                           const struct expression* p_expression,
                                           const struct flow_alternative* p_value,
-                                          const struct flow_branch* _Nullable p_ref_origin,
+                                          const struct flow_branch* _Opt p_ref_origin,
                                           const struct marker* p_marker,
                                           const struct flow_key_alternatives* p_pointer_alternatives)
 {
@@ -8118,7 +8220,7 @@ static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression*
     otherwise the entry is emptied, not ANY, so a stale value of an earlier
     evaluation is shadowed. False when out of memory.
 */
-static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expression* p_expression, struct flow_branch* p_before, struct flow_branch* _Nullable p_right_map, int decisive)
+static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expression* p_expression, struct flow_branch* p_before, struct flow_branch* _Opt p_right_map, int decisive)
 {
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
@@ -8215,11 +8317,11 @@ struct flow_arms_reached
     values it had: the arm is then only for the other targets.
 */
 static void flow_narrow_target_into_arms(struct flow_ctx* ctx,
-                                         const struct expression* _Nullable p_read,
+                                         const struct expression* _Opt p_read,
                                          struct flow_branch* p_true,
                                          struct flow_branch* p_false,
                                          const struct object* p_target,
-                                         const struct token* _Nullable p_token,
+                                         const struct token* _Opt p_token,
                                          const struct flow_alternative* p_ref,
                                          struct flow_arms_reached* p_reached)
 {
@@ -8253,13 +8355,13 @@ static bool flow_arrow_member_of_value(struct flow_ctx* ctx,
                                        const struct marker* p_marker,
                                        const struct marker* p_access_marker,
                                        const struct flow_alternative* p_value,
-                                       const struct flow_alternative* _Nullable p_ref,
+                                       const struct flow_alternative* _Opt p_ref,
                                        bool has_object,
                                        struct flow_branch* p_true,
                                        struct flow_branch* p_false,
                                        struct flow_key_alternatives* p_result,
                                        struct flow_arms_reached* p_reached,
-                                       const struct flow_key_alternatives* _Nullable p_pointer_alternatives)
+                                       const struct flow_key_alternatives* _Opt p_pointer_alternatives)
 {
     assert(p_expression->left != NULL);
 
@@ -8317,10 +8419,10 @@ static bool flow_arrow_member_of_value(struct flow_ctx* ctx,
     return true;
 }
 
-static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Nullable p_expression)
+static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Opt p_expression)
 {
     /*
-        left/right are _Owner _Nullable in the AST, and callers hand them straight
+        left/right are _Owner _Opt in the AST, and callers hand them straight
         in; an absent operand is nothing to visit.
     */
     if (p_expression == NULL || ctx->p_current_flow_branch == NULL)
@@ -8381,7 +8483,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         {
                             a.value_kind = FLOW_VALUE_KIND_PTR;
                             a.value.p = NULL;
-                            a.value_relation = type_is_nullable(&p_expression->object.type, options_default_nonnull(&ctx->ctx->options))
+                            a.value_relation = !type_is_nonnull(&p_expression->object.type)
                             ? FLOW_RELATION_ANY
                             : FLOW_RELATION_NOT_EQUAL;
                         }
@@ -8614,7 +8716,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 */
                 flow_findings_begin(ctx);
 
-                /* Fabricate an unresolvable pointer's pointee on demand, at the access (not eagerly per call), via make_object rather than flow_object_init (which would wrongly assert every _Nullable member as possibly-null) so a guard like `if (pX->p)` can actually narrow it (safety-049). */
+                /* Fabricate an unresolvable pointer's pointee on demand, at the access (not eagerly per call), via make_object rather than flow_object_init (which would wrongly assert every _Opt member as possibly-null) so a guard like `if (pX->p)` can actually narrow it (safety-049). */
                 if (p_left_alternatives != NULL)
                 {
                     p_left_alternatives = flow_pointer_pointee_on_demand(ctx, p_expression->left, p_left_alternatives); //lint 35 assert line 6919
@@ -8686,9 +8788,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 {
                     /*
                         No object behind the member: seed from its declared type, never empty
-                        (non-_Nullable pointer non-null, _Nullable possibly null, integer ANY).
+                        (non-_Opt pointer non-null, _Opt possibly null, integer ANY).
                     */
-                    const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
                     struct flow_key_alternatives* e_unres = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
                     if (e_unres == NULL) throw;
                     if (e_unres != NULL && e_unres->alternatives.size == 0)
@@ -8703,7 +8804,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         {
                             a.value_kind = FLOW_VALUE_KIND_PTR;
                             a.value.p = NULL;
-                            a.value_relation = type_is_nullable(&p_expression->object.type, nullable_enabled)
+                            a.value_relation = !type_is_nonnull(&p_expression->object.type)
                             ? FLOW_RELATION_ANY : FLOW_RELATION_NOT_EQUAL;
                             flow_alternatives_add(&e_unres->alternatives, &a);
                         }
@@ -8960,7 +9061,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 element pointer type, so vlist_many[j] below needs
                                 no '&'.
                             */
-                            struct flow_alternative* _Owner _Nullable const* vlist_many = NULL;
+                            struct flow_alternative* _Owner const* vlist_many = NULL;
                             if (value_alts != NULL)
                             {
                                 vlist_many = value_alts->alternatives.data;
@@ -9109,11 +9210,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     }
                 }
                 else if (type_is_pointer(&p_expression->object.type) &&
-                 options_default_nonnull(&ctx->ctx->options) &&
-                 !type_is_nullable(&p_expression->object.type, options_default_nonnull(&ctx->ctx->options)))
+                 type_is_nonnull(&p_expression->object.type))
                 {
                     /*
-                        An unresolved element of a non-_Nullable pointer array is non-null
+                        An unresolved element of a non-_Opt pointer array is non-null
                         (`argv[i]`).
                     */
                     struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
@@ -9178,7 +9278,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             }
                             if (flow_alternative_can_be_zero(p_alt) &&
                                 (p_alt->value_relation != FLOW_RELATION_ANY ||
-                                 type_is_nullable(&p_expression->left->object.type, options_default_nonnull(&ctx->ctx->options))) &&
+                                 !type_is_nonnull(&p_expression->left->object.type)) &&
                                 flow_origins_compatible(p_alt->p_origin_map, ctx->p_current_flow_branch))
                             {
                                 struct osstream name_ss = { 0 };
@@ -9203,7 +9303,6 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 struct flow_branch* p_assert_scratch =
                     flow_visit_function_arguments(ctx, &p_expression->left->object.type, &p_expression->argument_expression_list); //lint 33 assert line 7437
 
-                const bool nullable_enabled = options_default_nonnull(&ctx->ctx->options);
                 const struct type* p_ret_type = &p_expression->object.type;
                 const struct token* p_call_token = p_expression->first_token;
                 /*
@@ -9216,10 +9315,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 const bool ret_uninit = type_is_pointer(p_ret_type) &&
                 type_is_pointed_uninit(p_ret_type);
 
-                if (nullable_enabled && type_is_pointer(p_ret_type))
+                if (ctx->ctx->options.enable_cake_contracts && type_is_pointer(p_ret_type)) /* without contracts the code has no annotations: assume nothing */
                 {
-                    /* p = new_opt() for an _Nullable result, else p = new(): non-null, with a concrete pointee so free/use-after-free can track it */
-                    const bool is_opt = type_is_nullable(p_ret_type, nullable_enabled);
+                    /* p = new_opt() for a result that can be null (_Opt or no annotation), else (_Nonnull) p = new(): non-null, with a concrete pointee so free/use-after-free can track it */
+                    const bool is_opt = !type_is_nonnull(p_ret_type);
                     struct flow_key_alternatives* p_result_alternatives = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
                     if (p_result_alternatives == NULL) throw;
 
@@ -9240,16 +9339,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                     if (p_pointed != NULL)
                     {
-                        /* the pointee is seeded as a parameter's, on the live path: `*f()` of a `T**` result is a non-null `T*` */
-                        struct type pointee_type = type_remove_pointer(p_ret_type);
-                        const bool pointee_is_opt = type_is_nullable(&pointee_type, nullable_enabled);
-                        type_destroy(&pointee_type);
+                        /* the pointee is seeded on the live path: `*f()` of a `T**` result is nullable unless _Nonnull */
                         struct osstream call_name_ss = { 0 };
                         flow_expression_to_string(p_expression, &call_name_ss);
                         struct osstream pointee_ss = { 0 };
                         ss_fprintf(&pointee_ss, "*%s", call_name_ss.c_str ? call_name_ss.c_str : "");
                         ss_close(&call_name_ss);
-                        flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_call_token, 1, pointee_is_opt);
+                        flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_call_token, 1, false);
                         ss_close(&pointee_ss);
                         /*
                             Return-type contract on the pointee: _Clear (calloc) seeds members 0,
@@ -10002,8 +10098,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         flow_alternatives_add(&result_entry->alternatives, &a);
                     }
                     else if (type_is_pointer(&p_expression->object.type) &&
-                     options_default_nonnull(&ctx->ctx->options) &&
-                     !type_is_nullable(&p_expression->object.type, options_default_nonnull(&ctx->ctx->options)))
+                     type_is_nonnull(&p_expression->object.type))
                     {
                         struct flow_alternative a =
                         {
@@ -10205,7 +10300,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     several possible targets: each is folded and written in its own
                     arm, see flow_branch_new_pointer_target_arm
                 */
-                const struct flow_branch* _Nullable target_origins[16] = { 0 };
+                const struct flow_branch* target_origins[16] = { 0 };
                 int target_count = 0;
                 for (int left_index = 0; p_left_expression_entry != NULL && left_index < left_alternatives_count; left_index++)
                 {
@@ -10580,7 +10675,9 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     ||/&& / compile_assert can reason per path, and fold it across
                     ALL alternatives of both operands.
                 */
-                int fold_result = flow_seed_comparison_result(ctx, p_expression);
+                struct flow_constant_set left_constants = { 0 };
+                struct flow_constant_set right_constants = { 0 };
+                int fold_result = flow_seed_comparison_result(ctx, p_expression, &left_constants, &right_constants);
 
                 if (fold_result != -1)
                 {
@@ -10611,31 +10708,35 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     false: var !OP c), also for _Assert.
                 */
                 {
-                    long long cst = 0;
+                    const struct flow_constant_set* p_constants = NULL;
                     const struct expression* p_var_expr = NULL;
                     enum expression_type narrow_op = p_expression->expression_type;
 
-                    if (flow_operand_is_single_constant(ctx, p_expression->right, &cst)) //lint 35 assert line 8915
+                    if (flow_constant_set_is_known(&right_constants))
                     {
                         /* var OP const */
+                        p_constants = &right_constants;
                         p_var_expr = p_expression->left;
                     }
-                    else if (flow_operand_is_single_constant(ctx, p_expression->left, &cst)) //lint 35 assert line 8916
+                    else if (flow_constant_set_is_known(&left_constants))
                     {
+                        p_constants = &left_constants;
                         /* const OP var  ==  var swapped(OP) const */
                         p_var_expr = p_expression->right;
                         narrow_op = flow_swap_relational(p_expression->expression_type);
                     }
 
-                    if (p_var_expr)
+                    if (p_var_expr != NULL && p_constants != NULL)
                     {
                         struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
                         struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
                         if (p_true == NULL || p_false == NULL)
+                        {
                             throw;
+                        }
 
                         flow_tag_branch_pair(ctx, p_true, p_false);
-                        flow_narrow_operand(ctx, p_var_expr, cst, narrow_op,
+                        flow_narrow_operand(ctx, p_var_expr, p_constants, narrow_op,
                                             p_true, p_false, p_expression->first_token);
                         
                         return (struct flow_true_false_branches) { p_true, p_false };
@@ -11157,13 +11258,13 @@ static void flow_visit_compound_statement(struct flow_ctx* ctx, struct compound_
 */
 static void flow_merge_loop_exits(struct flow_ctx* ctx,
                                   struct flow_branch* p_before,
-                                  struct flow_branch* _Nullable p_pass1_exit,
+                                  struct flow_branch* _Opt p_pass1_exit,
                                   struct flow_branch* p_break_join,
-                                  struct flow_branch* _Nullable const false_arms[],
+                                  struct flow_branch* const false_arms[],
                                   int num_false_arms,
                                   const struct token* p_token)
 {
-    struct flow_branch* _Nullable exit_arms[4] = { 0 };
+    struct flow_branch* exit_arms[4] = { 0 };
     const struct flow_branch* arms[4] = { p_before, p_before, p_before, p_before };
     int num_arms = 0;
 
@@ -11239,11 +11340,11 @@ static bool flow_alternative_is_step(const struct flow_alternative* alt)
     one pass and {0, 1, 2} after two, a range still moving like a single value
     (loop-counter-in-branch-widened.c).
 */
-static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Nullable e,
+static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Opt e,
                                      long long* p_min,
                                      long long* p_max,
                                      bool allow_repeated_value,
-                                     bool* _Nullable p_is_step)
+                                     bool* _Opt p_is_step)
 {
     if (e == NULL || e->alternatives.size == 0)
     {
@@ -11312,11 +11413,11 @@ static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Nullab
 
 
 static void flow_widen_loop_variant_objects(
-        struct flow_branch* _Nullable p_pass1_exit,
-        struct flow_branch* _Nullable p_pass2_exit,
-        struct flow_branch* _Nullable* arms,
+        struct flow_branch* _Opt p_pass1_exit,
+        struct flow_branch* _Opt p_pass2_exit,
+        struct flow_branch** arms,
         int num_arms,
-        const struct token* _Nullable p_token,
+        const struct token* _Opt p_token,
         bool allow_repeated_value)
 {
     if (p_pass1_exit == NULL || p_pass2_exit == NULL || num_arms <= 0)
@@ -11459,9 +11560,9 @@ static bool flow_alternatives_are_plain_values(const struct flow_alternatives* a
 }
 
 static void flow_join_first_iteration_values(const struct flow_allocated_object_arena* p_arena,
-                                             struct flow_branch* _Nullable p_body_entry,
-                                             struct flow_branch* _Nullable p_pass1_exit,
-                                             const struct token* _Nullable p_token)
+                                             struct flow_branch* _Opt p_body_entry,
+                                             struct flow_branch* _Opt p_pass1_exit,
+                                             const struct token* _Opt p_token)
 {
     if (p_body_entry == NULL || p_pass1_exit == NULL || p_pass1_exit->is_unreachable)
     {
@@ -11580,8 +11681,8 @@ static void flow_join_first_iteration_values(const struct flow_allocated_object_
 
 /* joins falling off the body end with every `continue`; returns the map after the body */
 static struct flow_branch* flow_loop_body_end(struct flow_ctx* ctx,
-                                                   struct flow_branch* _Nullable p_body_entry,
-                                                   const struct flow_branch* _Nullable p_continue_join)
+                                                   struct flow_branch* _Opt p_body_entry,
+                                                   const struct flow_branch* _Opt p_continue_join)
 {
     struct flow_branch* p_end = ctx->p_current_flow_branch;
 
@@ -11614,8 +11715,8 @@ static struct flow_branch* flow_loop_body_end(struct flow_ctx* ctx,
 */
 static void flow_visit_loop(struct flow_ctx* ctx,
                             struct iteration_statement* p_iteration_statement,
-                            struct expression* _Nullable p_condition,
-                            struct expression* _Nullable p_next,
+                            struct expression* _Opt p_condition,
+                            struct expression* _Opt p_next,
                             bool join_zero_iterations,
                             bool condition_first)
 {
@@ -11730,7 +11831,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         }
 
         /* do-while widens only the arm that iterates again; the false arm must stay unwidened */
-        struct flow_branch* _Nullable widen_arms[1] = { p_pass1_exit };
+        struct flow_branch* widen_arms[1] = { p_pass1_exit };
         if (!condition_first && pair2.p_true != NULL)
         {
             widen_arms[0] = pair2.p_true;
@@ -11856,7 +11957,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         Loop exit paths: condition false before the first iteration, after one
         iteration, after two or more, or break.
     */
-    struct flow_branch* _Nullable false_arms[3] = { pair1.p_false, pair2.p_false, pair3.p_false };
+    struct flow_branch* false_arms[3] = { pair1.p_false, pair2.p_false, pair3.p_false };
     flow_merge_loop_exits(ctx, p_before, p_pass1_exit, p_break_join, false_arms, 3,
                           p_iteration_statement->first_token);
 
@@ -11947,7 +12048,7 @@ static void flow_visit_iteration_statement(struct flow_ctx* ctx, struct iteratio
 
 /* Render a _Clear/_Out/_Dtor exit-check's subject as source code would spell it ('source->tail') instead of '(.tail)' pointee notation -- strip member_designator's leading dot and use '->' for the first hop since param_name is always a pointer, keeping any further dots as-is. User-reported. */
 static void flow_param_member_name_to_string(const char* param_name,
-                                             const char* _Nullable member_designator, struct osstream* ss)
+                                             const char* _Opt member_designator, struct osstream* ss)
 {
     ss_clear(ss);
     ss_fprintf(ss, "%s", param_name);
@@ -12091,7 +12192,7 @@ static void flow_check_non_dtor_param_owner_not_consumed_at_exit(struct flow_ctx
                                                                  bool in_view,
                                                                  bool top_level,
                                                                  bool root_is_pointer,
-                                                                 const struct flow_branch* _Nullable p_pointer_origin)
+                                                                 const struct flow_branch* _Opt p_pointer_origin)
 {
     const bool view = in_view || type_is_view(p_type);
 
@@ -12422,7 +12523,7 @@ static void flow_check_exiting_object_r(struct flow_ctx* ctx,
 
 /* must run after the exit's end of lifetime */
 static void flow_check_exiting_objects(struct flow_ctx* ctx,
-                                       const struct expression* _Nullable p_return_expression,
+                                       const struct expression* _Opt p_return_expression,
                                        const struct marker* marker)
 {
     if (p_return_expression != NULL)
@@ -12959,7 +13060,7 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
 }
 
 /* 'name', or the type when the object has no name (a pointee, a temporary). */
-static void flow_print_object_name_or_type(struct osstream* ss, const struct object* _Nullable p, const struct platform* target)
+static void flow_print_object_name_or_type(struct osstream* ss, const struct object* _Opt p, const struct platform* target)
 {
     if (p == NULL)
         ss_fprintf(ss, "?");
@@ -13162,7 +13263,7 @@ static void object_static_debug_collect(struct flow_ctx* ctx, const struct objec
     }
 }
 
-static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Nullable p_ref, const struct token* p_position_token, const char* _Nullable p_argument, const char* _Nullable p_contract)
+static void check_object_true(struct flow_ctx* ctx, const struct object* p_object, const struct flow_alternative* _Opt p_ref, const struct token* p_position_token, const char* _Opt p_argument, const char* _Opt p_contract)
 {
     struct flow_key_alternatives* p_entry = flow_branch_search_up(ctx->p_current_flow_branch, p_object);
     if (p_entry == NULL)
@@ -13277,7 +13378,7 @@ static void flow_visit_static_assertion(struct flow_ctx* ctx, struct static_asse
 }
 
 #define FLOW_ALIAS_MAX_PARAMETERS 16
-static int flow_alias_parameters(const struct function_declarator* _Nullable p_function, const struct declarator* out[], int max);
+static int flow_alias_parameters(const struct function_declarator* _Opt p_function, const struct declarator* out[], int max);
 static bool flow_alias_same_pointee(const struct declarator* a, const struct declarator* b);
 static bool flow_alias_is_restrict(const struct declarator* p);
 
@@ -13296,7 +13397,7 @@ static void flow_seed_parameter(struct flow_ctx* ctx, struct parameter_declarati
 }
 
 /* the parameters of a function made at its entry (a definition already had them seeded by its declarator) */
-static void flow_seed_parameters(struct flow_ctx* ctx, struct function_declarator* _Nullable p_function_declarator)
+static void flow_seed_parameters(struct flow_ctx* ctx, struct function_declarator* _Opt p_function_declarator)
 {
     ctx->restrict_pointees_count = 0;
     if (p_function_declarator == NULL ||
@@ -13325,7 +13426,7 @@ static void flow_seed_parameters(struct flow_ctx* ctx, struct function_declarato
 */
 /* the parameter seeding below is shared by the definition and the literal; p_function_opt (the declarator of a definition) has the file scope objects the function uses */
 static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
-                                               const struct function_declarator* _Nullable p_function_declarator,
+                                               const struct function_declarator* _Opt p_function_declarator,
                                                const struct declarator* p_function_opt)
 {
     const struct declarator* params[FLOW_ALIAS_MAX_PARAMETERS] = { 0 };
@@ -13590,7 +13691,7 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
                                       const struct marker* marker,
                                       const struct token* p_exit_token,
                                       bool in_view,
-                                      const char* _Nullable p_root_name_opt,
+                                      const char* _Opt p_root_name_opt,
                                       bool root_is_pointer)
 {
     /* Under a _View ancestor, _Owner members are views: not reported at exit. */
@@ -13718,8 +13819,8 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
 }
 
 static void flow_check_write_qualifier_placement(const struct flow_ctx* ctx,
-                                                 const struct type* _Nullable p_type,
-                                                 const struct token* _Nullable p_token)
+                                                 const struct type* _Opt p_type,
+                                                 const struct token* _Opt p_token)
 {
     if (p_type == NULL || p_token == NULL)
         return;
@@ -13820,7 +13921,7 @@ static void flow_check_write_qualifier_declarator(const struct flow_ctx* ctx, st
     function uses) and p_declaration_opt the definition, NULL for a literal.
 */
 static void flow_analyze_function_body(struct flow_ctx* ctx,
-                                       struct function_declarator* _Nullable p_function_declarator,
+                                       struct function_declarator* _Opt p_function_declarator,
                                        struct compound_statement* p_body,
                                        const struct type* p_function_type,
                                        const struct declarator* p_function,
@@ -13918,7 +14019,7 @@ static void flow_analyze_function_body(struct flow_ctx* ctx,
     all the functions share (the arenas, the findings, the limits) is given back after.
 */
 static void flow_visit_function_body(struct flow_ctx* ctx,
-                                     struct function_declarator* _Nullable p_function_declarator,
+                                     struct function_declarator* _Opt p_function_declarator,
                                      struct compound_statement* p_body,
                                      const struct type* p_function_type,
                                      const struct declarator* p_function,
@@ -14055,7 +14156,7 @@ static void flow_analyze_declaration(struct flow_ctx* ctx, struct declaration* p
 }
 
 /* Pointer parameters of the function definition that point to objects (not void, not functions). */
-static int flow_alias_parameters(const struct function_declarator* _Nullable p_function, const struct declarator* out[], int max)
+static int flow_alias_parameters(const struct function_declarator* _Opt p_function, const struct declarator* out[], int max)
 {
     if (p_function == NULL ||
             p_function->parameter_type_list_opt == NULL ||

@@ -4,7 +4,7 @@
 
 typedef unsigned long size_t;
 _Uninitialized void* _Owner malloc(size_t sz);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 char* _Owner strdup(const char* s);
 
 struct person {
@@ -44,7 +44,7 @@ void person_destroy(_Dtor struct person* p)
 }
 
 /* must NOT warn: p itself is _Owner, covered by the "owner not moved" check instead */
-void person_take_and_destroy(struct person* _Owner _Nullable p)
+void person_take_and_destroy(struct person* _Owner _Opt p)
 {
     if (p)
     {

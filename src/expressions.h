@@ -157,7 +157,7 @@ struct generic_association
     struct generic_association* _Owner next;
 };
 
-void generic_association_delete(_Dtor struct generic_association* _Owner _Nullable p);
+void generic_association_delete(_Dtor struct generic_association* _Owner _Opt p);
 
 struct generic_assoc_list
 {
@@ -198,7 +198,7 @@ struct generic_selection
     struct token* _Nonnull last_token;
 };
 
-void generic_selection_delete(_Dtor struct generic_selection* _Owner _Nullable p);
+void generic_selection_delete(_Dtor struct generic_selection* _Owner _Opt p);
 
 /*
   offsetof member-designator (n3958):
@@ -229,7 +229,7 @@ struct offsetof_designator
     struct offsetof_designator* _Owner next;
 };
 
-void offsetof_designator_delete(_Dtor struct offsetof_designator* _Owner _Nullable p);
+void offsetof_designator_delete(_Dtor struct offsetof_designator* _Owner _Opt p);
 
 struct expression
 {
@@ -275,7 +275,7 @@ void check_malloc_size_multiple_of_sizeof(const struct parser_ctx* ctx,
                                           const struct type* p_pointer_type,
                                           const struct expression* p_right_expression);
 
-void expression_delete(_Dtor struct expression* _Owner _Nullable p);
+void expression_delete(_Dtor struct expression* _Owner _Opt p);
 
 /*cake extension*/
 struct expression* _Owner checked_expression(struct parser_ctx* ctx, bool is_discarded);
@@ -287,7 +287,7 @@ bool expression_is_subjected_to_lvalue_conversion(const struct expression*);
 
 
 bool expression_is_lvalue(const struct expression* expr);
-void expression_mark_discarded_write(const struct expression* _Nullable p_expression);
+void expression_mark_discarded_write(const struct expression* _Opt p_expression);
 
 bool expression_has_side_effects(const struct expression* expr);
 

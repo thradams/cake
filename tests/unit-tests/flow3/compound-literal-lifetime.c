@@ -3,7 +3,7 @@
 /* issue 489: a block-scope compound literal's lifetime ends at the end of the enclosing block */
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable ptr);
+void free(void* _Owner _Opt ptr);
 
 struct X { char* _Owner name; };
 

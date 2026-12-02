@@ -24,4 +24,4 @@ int ss_putc(char ch, struct osstream* stream);
 void ss_clear(struct osstream* stream);
 void ss_swap(struct osstream* a, struct osstream* b);
 
-const char* _Nonnull empty_if_null(const char* _Nullable s);
+const char* _Nonnull empty_if_null(const char* _Opt s);

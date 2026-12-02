@@ -100,7 +100,7 @@ keyword ::= //one of
 	| "_Out"
 	| "_Obj_owner"
 	| "_View"
-	| "_Nullable"
+	| "_Opt"
 	| "static_debub"
 	| "assert_state"
 	| "override_state"

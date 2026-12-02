@@ -1,4 +1,4 @@
-struct X { int i; void* _Nullable p; };
+struct X { int i; void* p; };
 void f(struct X* p) {}
 
 int main()

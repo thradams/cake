@@ -364,6 +364,7 @@ enum diagnostic_id {
     C_ERROR_CONSTEXPR_POINTER_NOT_NULL = 2380,
     C_ERROR_CODEGEN_UNSUPPORTED = 2390,
     C_ERROR_ANNOTATION_IN_CAST = 2400,
+    C_ERROR_OPT_NOT_ON_PARAMETER = 2410,
 };
 
 
@@ -504,7 +505,7 @@ struct options
     bool test_mode;             /* -testmode : reports success with 0 errors/warnings */
     bool clear_error_at_end;    /* used by tests*/
 
-    bool safety_enabled;        /* -safety: Cake contracts (_Owner, _Nullable, _Out..., non-null default) are checked */
+    bool enable_cake_contracts; /* -safety: Cake contracts (_Owner, _Opt, _Out..., non-null default) are checked */
     bool preprocess_only;       /* -E: preprocess only */
 
     bool preprocess_def_macro;  /* -preprocess-def-macro : preprocess #def */
@@ -671,7 +672,7 @@ void print_help();
 void options_set_error(struct options* options, enum diagnostic_id w, bool value);
 void options_set_warning(struct options* options, enum diagnostic_id w, bool value);
 bool diagnostic_can_happen(const struct options* options, enum diagnostic_id w);
-bool options_default_nonnull(const struct options* options);
+
 void options_set_note(struct options* options, enum diagnostic_id w, bool value);
 void options_set_all_warnings(struct options* options);
 void options_set_clear_all_warnings(struct options* options);

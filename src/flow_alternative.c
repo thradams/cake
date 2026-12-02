@@ -25,7 +25,7 @@ union flow_alt_pool_node
 struct flow_alt_pool
 {
     union flow_alt_pool_node* free_list;
-    union flow_alt_pool_node* _Owner _Nullable* _Owner blocks;
+    union flow_alt_pool_node* _Owner* _Owner blocks;
     int blocks_size;
     int blocks_capacity;
     int live_count; /* nodes handed out and not yet returned */
@@ -45,7 +45,7 @@ static struct flow_alternative* _Owner flow_alt_pool_alloc(struct flow_alt_pool*
         if (pool->blocks_size == pool->blocks_capacity)
         {
             int new_capacity = pool->blocks_capacity == 0 ? 8 : pool->blocks_capacity * 2;
-            union flow_alt_pool_node* _Owner _Nullable* _Owner new_blocks =
+            union flow_alt_pool_node* _Owner* _Owner new_blocks =
                 realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
             if (new_blocks == NULL)
             {
@@ -106,7 +106,7 @@ void flow_alternatives_pool_shutdown(void)
     flow_alt_pool_free_all(&g_flow_alt_pool);
 }
 
-static void flow_alt_pool_free(struct flow_alt_pool* pool, struct flow_alternative* _Owner _Nullable p)
+static void flow_alt_pool_free(struct flow_alt_pool* pool, struct flow_alternative* _Owner _Opt p)
 {
     if (p == NULL)
         return;
@@ -139,7 +139,7 @@ static bool flow_alternatives_grow(struct flow_alternatives* vs)
         else
             new_capacity = vs->capacity + vs->capacity / 2; /* +50% */
 
-        struct flow_alternative* _Owner _Nullable* _Owner p =
+        struct flow_alternative* _Owner* _Owner p =
             realloc(vs->data, (size_t)new_capacity * sizeof(struct flow_alternative*));
 
         if (p == NULL) throw;
@@ -223,7 +223,7 @@ struct flow_alt_sort_item
     int index;
 };
 
-static int flow_alt_compare_ptr(const void* _Nullable p_left, const void* _Nullable p_right)
+static int flow_alt_compare_ptr(const void* _Opt p_left, const void* _Opt p_right)
 {
     int result = 0;
     if ((uintptr_t)p_left < (uintptr_t)p_right)
@@ -294,7 +294,7 @@ static int flow_alt_sort_item_compare(const void* p_left_void, const void* p_rig
     return result;
 }
 
-static int flow_branch_depth(const struct flow_branch* _Nullable p)
+static int flow_branch_depth(const struct flow_branch* _Opt p)
 {
     int depth = 0;
     for (; p; p = p->p_parent_map)
@@ -303,7 +303,7 @@ static int flow_branch_depth(const struct flow_branch* _Nullable p)
 }
 
 /* The deepest map both a and b are under (NULL when they share none). */
-static const struct flow_branch* flow_branch_common_ancestor(const struct flow_branch* _Nullable a, const struct flow_branch* _Nullable b)
+static const struct flow_branch* flow_branch_common_ancestor(const struct flow_branch* _Opt a, const struct flow_branch* _Opt b)
 {
     int depth_a = flow_branch_depth(a);
     int depth_b = flow_branch_depth(b);

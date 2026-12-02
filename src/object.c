@@ -348,7 +348,7 @@ void object_destroy(_Dtor struct object* p)
     }
 } //lint 29 assert line 484
 
-void object_delete(struct object* _Nullable _Owner p)
+void object_delete(struct object* _Opt _Owner p)
 {
     if (p)
     {
@@ -1068,7 +1068,7 @@ const struct object* object_get_array_of_element(const struct object* p_object, 
 int object_set(
     struct parser_ctx* ctx,
     struct object* to,
-    struct expression* _Nullable p_init_expression,
+    struct expression* _Opt p_init_expression,
     const struct object* from,
     bool is_constant,
     bool requires_constant_initialization)

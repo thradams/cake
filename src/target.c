@@ -592,7 +592,7 @@ void print_target_options()
     printf("\n");
 }
 
-static bool str_is(const char* _Nullable a, const char* b)
+static bool str_is(const char* _Opt a, const char* b)
 {
     return a != NULL && strcmp(a, b) == 0;
 }

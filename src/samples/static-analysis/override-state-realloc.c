@@ -1,8 +1,8 @@
 #pragma safety enable
 
-void* _Owner realloc(void* _Nullable ptr, unsigned size);
+void* _Owner realloc(void* _Opt ptr, unsigned size);
 _Uninitialized void* _Owner malloc(unsigned long size);
-void free(void* _Owner _Nullable ptr);
+void free(void* _Owner _Opt ptr);
 
 void f()
 {

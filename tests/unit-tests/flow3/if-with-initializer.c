@@ -11,7 +11,7 @@ struct node
 struct node* get();
 struct node* get_a();
 struct node* get_b();
-struct node* get_next(struct node* _Nullable p);
+struct node* get_next(struct node* _Opt p);
 
 void true_branch_narrowed(void)
 {

@@ -1,12 +1,12 @@
 #pragma safety enable
 
 void* _Owner malloc(unsigned long n);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 int* find(int* p);
 int* find_restrict(int* restrict p);
 
-/* the _Nullable result may be the argument */
+/* the _Opt result may be the argument */
 int opt_result_is_argument(void)
 {
     int* _Owner p = malloc(sizeof(int));

@@ -3,8 +3,8 @@
 /* passing &item to a _Dtor parameter ends its _Owner members, so the scope-exit check must not report "owner not moved" (hashmap.c) */
 
 struct payload { int x; };
-void payload_free(struct payload* _Owner _Nullable p);
-void free(void* _Owner _Nullable p);
+void payload_free(struct payload* _Owner _Opt p);
+void free(void* _Owner _Opt p);
 
 struct item_set
 {

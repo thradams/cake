@@ -4,7 +4,7 @@
 // through one is read through the other. When p points to a[j], p[k] is
 // a[j + k].
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 void pointer_parameter(int* p)
 {

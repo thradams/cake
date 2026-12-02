@@ -2,7 +2,7 @@
 
 /* `(void*)p` of an owner is still that owner: passing it moves p */
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { const char* _Owner name; };
 

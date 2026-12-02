@@ -36,8 +36,8 @@ struct json_error
   size_t column; /* 1-based, counted in bytes */
 };
 
-struct json_value *_Owner json_parse(const char * _Nullable text, struct json_error * _Nullable error);
-void json_delete(struct json_value * _Owner _Nullable value);
+struct json_value *_Owner json_parse(const char * _Opt text, struct json_error * _Opt error);
+void json_delete(struct json_value * _Owner _Opt value);
 
 struct json_value * json_find_member(struct json_value *object, const char *key);
 const struct json_value * json_find_member_const(const struct json_value *object, const char *key);
@@ -57,12 +57,12 @@ struct json_value * json_set_object(struct json_value *object, const char *key);
 struct json_value * json_set_array(struct json_value *object, const char *key);
 
 /* Append an element to an array. */
-struct json_value * json_add_string(struct json_value * _Nullable array, const char *text);
-struct json_value * json_add_number(struct json_value * _Nullable array, double number);
-struct json_value * json_add_bool(struct json_value * _Nullable array, int boolean_value);
-struct json_value * json_add_null(struct json_value * _Nullable array);
-struct json_value * json_add_object(struct json_value * _Nullable array);
-struct json_value * json_add_array(struct json_value * _Nullable array);
+struct json_value * json_add_string(struct json_value * _Opt array, const char *text);
+struct json_value * json_add_number(struct json_value * _Opt array, double number);
+struct json_value * json_add_bool(struct json_value * _Opt array, int boolean_value);
+struct json_value * json_add_null(struct json_value * _Opt array);
+struct json_value * json_add_object(struct json_value * _Opt array);
+struct json_value * json_add_array(struct json_value * _Opt array);
 
 int json_write_file(const char *path, const struct json_value *root);
 

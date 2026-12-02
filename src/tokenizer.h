@@ -37,10 +37,10 @@ struct include_dir_list
 */
 struct include_listener
 {
-    void (* _Nonnull callback)(void* _Nullable data, const char* source_file, const char* included_file);
+    void (* _Nonnull callback)(void* _Opt data, const char* source_file, const char* included_file);
 
     /* optional: called when each source file is done, with its error count */
-    void (* file_done)(void* _Nullable data, const char* source_file, int error_count);
+    void (* file_done)(void* _Opt data, const char* source_file, int error_count);
     void* data;
 };
 
@@ -88,8 +88,8 @@ struct preprocessor_ctx
 
 void preprocessor_ctx_destroy( _Dtor struct preprocessor_ctx* p);
 
-void pre_unexpected_end_of_file(const struct token* _Nullable p_token, struct preprocessor_ctx* ctx);
-bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Nullable p_token, const char* fmt, ...);
+void pre_unexpected_end_of_file(const struct token* _Opt p_token, struct preprocessor_ctx* ctx);
+bool preprocessor_diagnostic(enum diagnostic_id w, struct preprocessor_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...);
 
 
 struct tokenizer_ctx
@@ -99,7 +99,7 @@ struct tokenizer_ctx
     int n_errors;    
 };
 
-struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Nullable filename_opt, int level, enum token_flags addflags);
+struct token_list tokenizer(struct tokenizer_ctx* ctx, const char* text, const char* _Opt filename_opt, int level, enum token_flags addflags);
 void add_standard_macros(struct preprocessor_ctx* ctx, const struct platform* target);
 struct include_dir* include_dir_add(struct include_dir_list* list, const char* path);
 
@@ -116,17 +116,17 @@ struct token* _Owner token_list_pop_front_get(struct token_list* list);
 void remove_line_continuation(char* s);
 bool token_list_is_equal(const struct token_list* list_a, const struct token_list* list_b);
 void token_list_insert_before(struct token_list* token_list, struct token* after, struct token_list* append_list);
-struct token_list tokenizer(struct tokenizer_ctx* p, const char* text, const char* _Nullable filename_opt, int level, enum token_flags addflags);
+struct token_list tokenizer(struct tokenizer_ctx* p, const char* text, const char* _Opt filename_opt, int level, enum token_flags addflags);
 
 void print_code_as_we_see(const struct token_list* list, bool remove_comments);
 const char* _Owner get_code_as_compiler_see(const struct token_list* list);
 
 const char* _Owner get_code_as_we_see(const struct token_list* list, bool remove_comments);
 
-void print_tokens(bool color_enabled, const struct token* _Nullable p_token);
+void print_tokens(bool color_enabled, const struct token* _Opt p_token);
 void print_preprocessed(const struct token* p_token);
 const char* _Owner print_preprocessed_to_string(const struct token* p_token);
-const char* _Owner print_preprocessed_to_string2(const struct token* _Nullable p_token);
+const char* _Owner print_preprocessed_to_string2(const struct token* _Opt p_token);
 void preprocessor_mark_predefined_macros(struct preprocessor_ctx* ctx);
 
 /*
@@ -170,7 +170,7 @@ void preprocessor_register_unused_macros(const struct preprocessor_ctx* ctx, str
 
 const char* _Nonnull get_token_name(enum token_type tk);
 const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk);
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Nullable p_token);
+const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token);
 void print_all_macros(const struct preprocessor_ctx* prectx);
 
 

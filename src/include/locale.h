@@ -77,7 +77,7 @@
     #endif
     };
 
-    char* setlocale(int category, const char* _Nullable locale);
+    char* setlocale(int category, const char* _Opt locale);
     struct lconv* _Nonnull localeconv(void);
 
 #else

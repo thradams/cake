@@ -22,7 +22,7 @@ void non_owner_stays_non_owner(char* p)
     take(q);
 }
 
-void nullable_stays_nullable(void* _Nullable p)
+void nullable_stays_nullable(void* _Opt p)
 {
     char* q = (char*)p;
     (void)*q; //lint 33

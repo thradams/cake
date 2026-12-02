@@ -7,7 +7,7 @@
 
 struct token { int type; struct token* next; };
 
-void with_for(struct token* _Nullable head)
+void with_for(struct token* _Opt head)
 {
     struct token* a = 0;
     struct token* b = 0;
@@ -31,7 +31,7 @@ void with_for(struct token* _Nullable head)
     }
 }
 
-void with_while(struct token* _Nullable head)
+void with_while(struct token* _Opt head)
 {
     struct token* a = 0;
     struct token* b = 0;

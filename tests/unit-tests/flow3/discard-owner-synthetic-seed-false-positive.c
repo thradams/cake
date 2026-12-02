@@ -4,7 +4,7 @@
 /* overwriting an _Owner member reached through a plain pointer parameter warns even when the move is legitimate: unknown is treated as possibly live, not as safe */
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct token
 {

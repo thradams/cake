@@ -235,190 +235,196 @@
 <li>
 <a href="#toc_7">1.5 One Function at a Time</a>
 </li>
-</ul>
-</li>
 <li>
-<a href="#toc_8">Chapter 2 - Pointers and Nullability</a>
-<ul>
-<li>
-<a href="#toc_9">2.1 Where <code>_Nullable</code> Goes</a>
-</li>
-<li>
-<a href="#toc_10">2.2 A Pointer to a Pointer</a>
-</li>
-<li>
-<a href="#toc_11">2.3 Leaving the Path</a>
-</li>
-<li>
-<a href="#toc_12">2.4 What a Call Forgets</a>
-</li>
-<li>
-<a href="#toc_13">2.5 Objects Under Construction</a>
+<a href="#toc_8">1.6 Flow Analysis Without Annotations</a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_14">Chapter 3 - Ownership</a>
+<a href="#toc_9">Chapter 2 - Pointers and Nullability</a>
 <ul>
 <li>
-<a href="#toc_15">3.1 Two Kinds of Pointers</a>
+<a href="#toc_10">2.1 Where <code>_Nonnull</code> and <code>_Opt</code> Go</a>
 </li>
 <li>
-<a href="#toc_16">3.2 Assignment</a>
+<a href="#toc_11">2.2 A Pointer to a Pointer</a>
 </li>
 <li>
-<a href="#toc_17">3.3 Owner Members</a>
+<a href="#toc_12">2.3 Leaving the Path</a>
 </li>
 <li>
-<a href="#toc_18">3.4 Two Resources</a>
+<a href="#toc_13">2.4 What a Call Forgets</a>
 </li>
 <li>
-<a href="#toc_19">3.5 Heap Objects Must Have an Owner</a>
+<a href="#toc_14">2.5 Objects Under Construction</a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_20">Chapter 4 - Functions and Their Contracts</a>
+<a href="#toc_15">Chapter 3 - Ownership</a>
 <ul>
 <li>
-<a href="#toc_21">4.1 The Plain Pointer Parameter</a>
+<a href="#toc_16">3.1 Two Kinds of Pointers</a>
 </li>
 <li>
-<a href="#toc_22">4.2 Output Parameters: <code>_Out</code></a>
+<a href="#toc_17">3.2 Assignment</a>
 </li>
 <li>
-<a href="#toc_23">4.3 Destructors: <code>_Dtor</code></a>
+<a href="#toc_18">3.3 Owner Members</a>
 </li>
 <li>
-<a href="#toc_24">4.4 Reset: <code>_Clear</code></a>
+<a href="#toc_19">3.4 Two Resources</a>
 </li>
 <li>
-<a href="#toc_25">4.5 Passing by Value Without Moving: <code>_View</code></a>
-</li>
-<li>
-<a href="#toc_26">4.6 Putting Annotations Together</a>
-</li>
-<li>
-<a href="#toc_27">4.7 Parameters That May Be the Same Object: <code>restrict</code></a>
-</li>
-<li>
-<a href="#toc_28">4.8 The Result May Be an Argument</a>
-</li>
-<li>
-<a href="#toc_29">4.9 What Is Assumed About a Parameter</a>
-</li>
-<li>
-<a href="#toc_30">4.10 Conditions as Contracts (experimental)</a>
+<a href="#toc_20">3.5 Heap Objects Must Have an Owner</a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_31">Chapter 5 - How the Analysis Sees a Program</a>
+<a href="#toc_21">Chapter 4 - Functions and Their Contracts</a>
 <ul>
 <li>
-<a href="#toc_32">5.1 Paths</a>
+<a href="#toc_22">4.1 The Plain Pointer Parameter</a>
 </li>
 <li>
-<a href="#toc_33">5.2 Paths That End</a>
+<a href="#toc_23">4.2 Output Parameters: <code>_Out</code></a>
 </li>
 <li>
-<a href="#toc_34">5.3 Loops</a>
+<a href="#toc_24">4.3 Destructors: <code>_Dtor</code></a>
 </li>
 <li>
-<a href="#toc_35">5.4 One Report per Fact</a>
+<a href="#toc_25">4.4 Reset: <code>_Clear</code></a>
 </li>
 <li>
-<a href="#toc_36">5.5 The Entry Flow</a>
+<a href="#toc_26">4.5 Passing by Value Without Moving: <code>_View</code></a>
 </li>
 <li>
-<a href="#toc_37">5.6 Seeing the Paths: <code>static_debug</code></a>
+<a href="#toc_27">4.6 Putting Annotations Together</a>
+</li>
+<li>
+<a href="#toc_28">4.7 Parameters That May Be the Same Object: <code>restrict</code></a>
+</li>
+<li>
+<a href="#toc_29">4.8 The Result May Be an Argument</a>
+</li>
+<li>
+<a href="#toc_30">4.9 What Is Assumed About a Parameter</a>
+</li>
+<li>
+<a href="#toc_31">4.10 Conditions as Contracts (experimental)</a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_38">Chapter 6 - Limitations</a>
+<a href="#toc_32">Chapter 5 - How the Analysis Sees a Program</a>
 <ul>
 <li>
-<a href="#toc_39">6.1 Conditional Contracts</a>
+<a href="#toc_33">5.1 Paths</a>
 </li>
 <li>
-<a href="#toc_40">6.2 What the Analysis Assumes About <code>const</code></a>
+<a href="#toc_34">5.2 Paths That End</a>
 </li>
 <li>
-<a href="#toc_41">6.3 Functions That Are Too Large</a>
+<a href="#toc_35">5.3 Loops</a>
 </li>
 <li>
-<a href="#toc_42">6.4 Backward <code>goto</code></a>
+<a href="#toc_36">5.4 One Report per Fact</a>
 </li>
 <li>
-<a href="#toc_43">6.5 Arrays Whose Size Is Not Known</a>
+<a href="#toc_37">5.5 The Entry Flow</a>
+</li>
+<li>
+<a href="#toc_38">5.6 Seeing the Paths: <code>static_debug</code></a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_44">Appendix A - Rules</a>
+<a href="#toc_39">Chapter 6 - Limitations</a>
 <ul>
 <li>
-<a href="#toc_45">A1. Definitions</a>
+<a href="#toc_40">6.1 Conditional Contracts</a>
 </li>
 <li>
-<a href="#toc_46">A2. Plain parameters: <code>struct X* p</code></a>
+<a href="#toc_41">6.2 What the Analysis Assumes About <code>const</code></a>
 </li>
 <li>
-<a href="#toc_47">A3. Results: <code>struct X* F(void)</code></a>
+<a href="#toc_42">6.3 Functions That Are Too Large</a>
 </li>
 <li>
-<a href="#toc_48">A4. <code>_Nullable</code> and <code>_Nonnull</code></a>
+<a href="#toc_43">6.4 Backward <code>goto</code></a>
 </li>
 <li>
-<a href="#toc_49">A5. Assignment <code>a = b</code></a>
+<a href="#toc_44">6.5 Arrays Whose Size Is Not Known</a>
 </li>
 <li>
-<a href="#toc_50">A6. <code>_Out</code></a>
-</li>
-<li>
-<a href="#toc_51">A7. <code>_Dtor</code></a>
-</li>
-<li>
-<a href="#toc_52">A8. <code>_Clear</code></a>
-</li>
-<li>
-<a href="#toc_53">A9. <code>_Uninitialized</code></a>
-</li>
-<li>
-<a href="#toc_54">A10. <code>_View</code></a>
-</li>
-<li>
-<a href="#toc_55">A11. <code>_Owner</code></a>
-</li>
-<li>
-<a href="#toc_56">A12. Combination</a>
-</li>
-<li>
-<a href="#toc_57">A13. Casts</a>
-</li>
-<li>
-<a href="#toc_58">A14. Flow analysis</a>
-</li>
-<li>
-<a href="#toc_59">A15. Compatibility of annotated types</a>
-</li>
-<li>
-<a href="#toc_60">A16. <code>restrict</code> and parameters that may alias</a>
+<a href="#toc_45">6.6 Shared Ownership</a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_61">Appendix B - Hypotheses</a>
+<a href="#toc_46">Appendix A - Rules</a>
 <ul>
 <li>
-<a href="#toc_62">B.1 The Result of a Call</a>
+<a href="#toc_47">A1. Definitions</a>
 </li>
 <li>
-<a href="#toc_63">B.2 Parameters That May Be the Same Object</a>
+<a href="#toc_48">A2. Plain parameters: <code>struct X* p</code></a>
 </li>
 <li>
-<a href="#toc_64">B.3 <code>restrict</code></a>
+<a href="#toc_49">A3. Results: <code>struct X* F(void)</code></a>
+</li>
+<li>
+<a href="#toc_50">A4. <code>_Opt</code> and <code>_Nonnull</code></a>
+</li>
+<li>
+<a href="#toc_51">A5. Assignment <code>a = b</code></a>
+</li>
+<li>
+<a href="#toc_52">A6. <code>_Out</code></a>
+</li>
+<li>
+<a href="#toc_53">A7. <code>_Dtor</code></a>
+</li>
+<li>
+<a href="#toc_54">A8. <code>_Clear</code></a>
+</li>
+<li>
+<a href="#toc_55">A9. <code>_Uninitialized</code></a>
+</li>
+<li>
+<a href="#toc_56">A10. <code>_View</code></a>
+</li>
+<li>
+<a href="#toc_57">A11. <code>_Owner</code></a>
+</li>
+<li>
+<a href="#toc_58">A12. Combination</a>
+</li>
+<li>
+<a href="#toc_59">A13. Casts</a>
+</li>
+<li>
+<a href="#toc_60">A14. Flow analysis</a>
+</li>
+<li>
+<a href="#toc_61">A15. Compatibility of annotated types</a>
+</li>
+<li>
+<a href="#toc_62">A16. <code>restrict</code> and parameters that may alias</a>
+</li>
+</ul>
+</li>
+<li>
+<a href="#toc_63">Appendix B - Hypotheses</a>
+<ul>
+<li>
+<a href="#toc_64">B.1 The Result of a Call</a>
+</li>
+<li>
+<a href="#toc_65">B.2 Parameters That May Be the Same Object</a>
+</li>
+<li>
+<a href="#toc_66">B.3 <code>restrict</code></a>
 </li>
 </ul>
 </li>
@@ -435,101 +441,54 @@
 
 <p>C trusts the programmer, and most of its bugs come from that trust: a null pointer, a double free, a value never set. Every C program already follows conventions (this pointer is never null, that function frees what it receives), but they live in comments or in the programmer&#39;s head. The annotations described here write those conventions down as contracts in the declarations, and a flow analysis checks both sides of every contract. Removing them does not change what the program means; they exist only to be checked, as <code>_Noreturn</code> and <code>[[nodiscard]]</code> already are.</p>
 
-<p>This matters more as more C is written by AI tools: a model reads the contracts, and when it breaks one, the analysis reports it in a single line it can act on.</p>
-
-<p>Chapter 1 is a quick tour, in the style of Kernighan and Ritchie; the chapters after it go over the same ground more carefully, and Appendix A has the precise, numbered rules. Every example can be compiled with cake or run in the <a href="https://cakecc.org/playground.html">playground</a>.</p>
-
 <h2 id="toc_2">Chapter 1 - A Tutorial Introduction</h2>
 
 <p>Let us begin with a quick introduction. Our aim is to show the essential ideas through real programs, without getting bogged down in details, rules and exceptions.</p>
 
 <h3 id="toc_3">1.1 Getting Started</h3>
 
-<p>The checks are off by default. A file turns them on with this line at its beginning:</p>
+<p>The checks are off by default. A file turns them on with <code>#pragma safety enable</code> (or every file, with the command line option <code>-safety</code>). It is a diagnostic mode: it does not change what the program means, it only checks the contracts written with <code>_Opt</code>, <code>_Nonnull</code>, <code>_Owner</code>, <code>_Out</code>, <code>_Dtor</code>, <code>_Clear</code>, <code>_Uninitialized</code> and <code>_View</code>, and the defaults of declarations that say nothing.</p>
 
-<pre><code class="language-c">#pragma safety enable
-</code></pre>
+<p>Look only at a declaration, not at the body. Can you use the pointer <code>find_point</code> returns without a test? The cheaper mistake is to test it: a result <em>may be null</em>. Can you pass null to <code>point_print</code>? The cheaper mistake is not to: a parameter is passed <em>non-null</em>. A member and a file-scope variable are like a result, written somewhere else.</p>
 
-<p>In that file, the compiler reads the annotations <code>_Nullable</code>, <code>_Nonnull</code>, <code>_Owner</code>, <code>_Out</code>, <code>_Dtor</code>, <code>_Clear</code>, <code>_Uninitialized</code> and <code>_View</code>, and warns when the code does not agree with them.</p>
-
-<p>Before any rule, a question. You are given only this declaration; the body of the function is somewhere you cannot see:</p>
-
-<pre><code class="language-c">struct point* find_point(int id);
-</code></pre>
-
-<p>Can you use the pointer it returns without testing it? Assume it is never null and be wrong, and the program may crash. Assume it may be null and be wrong, and you wrote a test that never fails. The default, the reading used when the declaration says nothing, should be the one whose mistake costs less: for a result, <em>it may be null</em>.</p>
-
-<p>Now a second declaration, and again you cannot see the body:</p>
-
-<pre><code class="language-c">void point_print(struct point* p);
-</code></pre>
-
-<p>Can you pass it a null pointer? Assume it accepts null and be wrong, and the program may crash inside <code>point_print</code>. Assume it needs a valid pointer and be wrong, and you wrote a test you did not need. So for a parameter the default is: <em>do not pass null</em>.</p>
-
-<p>So what comes out of a function may be null, and what goes in must not be. To say otherwise, a declaration uses <code>_Nullable</code> on a parameter or <code>_Nonnull</code> on a result.
-A member is like a result: it was written somewhere else. So is a file-scope variable. A local variable needs no rule, because the analysis sees every assignment to it.</p>
-
-<table>
-<thead>
-<tr>
-<th>Declaration</th>
-<th>When nothing is said</th>
-<th>To say the opposite</th>
-</tr>
-</thead>
-
-<tbody>
-<tr>
-<td>parameter</td>
-<td><code>_Nonnull</code> for the caller; inside the function it starts non-null and is <code>_Nullable</code>, like a local</td>
-<td><code>_Nullable</code></td>
-</tr>
-<tr>
-<td>result</td>
-<td><code>_Nullable</code></td>
-<td><code>_Nonnull</code></td>
-</tr>
-<tr>
-<td>member</td>
-<td><code>_Nullable</code></td>
-<td><code>_Nonnull</code></td>
-</tr>
-<tr>
-<td>file-scope variable</td>
-<td><code>_Nullable</code></td>
-<td><code>_Nonnull</code></td>
-</tr>
-<tr>
-<td>local variable</td>
-<td><code>_Nullable</code></td>
-<td><code>_Nonnull</code></td>
-</tr>
-</tbody>
-</table>
-
-<p>A <code>_Nonnull</code> member creates an expectation: when the object goes into a function or comes out of one, that member is not null.</p>
+<p>The type is the same everywhere: <code>T* p</code> is nullable. A parameter adds a contract, so it starts non-null; after entry it is an ordinary nullable pointer. <code>_Opt</code> removes the contract of a parameter, and <code>_Nonnull</code> keeps a pointer from going back to null:</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
 
+struct point { int x; };
+struct point* find_point(int id);
+
 struct person {
-    const char* _Nonnull name; /* never null */
+    const char* _Nonnull name;
     const char* nickname;      /* may be null */
 };
 
-void print(const char* s);
-
-void f(const struct person* p)
+void point_print(struct point* p)
 {
-    print(p-&gt;name);            /* ok */
+    p-&gt;x = 1;                  /* ok: the caller passes non-null */
+    p = 0;                     /* ok: p is nullable */
 }
 
-void g(struct person* p)
+void person_print(struct person* _Opt p)
 {
-    p-&gt;name = 0;               /* warning 35 null assigned to non-nullable */
+    if (p)
+    {
+        p-&gt;name = 0;           //warning 35: name is _Nonnull
+    }
+}
+
+void f(void)
+{
+    struct point* q = find_point(1);
+    q-&gt;x = 1;                  //warning 33: q may be null
+    point_print(0);            //warning 35: the parameter is not _Opt
+    person_print(0);           /* ok */
 }
 </code></pre>
+
+<p>Chapter 2 has the details.</p>
 
 <h3 id="toc_4">1.2 Testing Before Use</h3>
 
@@ -681,7 +640,7 @@ void point_init(_Out struct point* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; };
 
@@ -707,26 +666,66 @@ int main()
 
 <p>A file-scope object is treated the same way. To each function it is a parameter that does not appear in the list: the function knows only what its declaration says, and must leave it valid when it returns.</p>
 
-<h2 id="toc_8">Chapter 2 - Pointers and Nullability</h2>
+<h3 id="toc_8">1.6 Flow Analysis Without Annotations</h3>
 
-<h3 id="toc_9">2.1 Where <code>_Nullable</code> Goes</h3>
+<p>All of chapter 1 assumes <code>#pragma safety enable</code>. The flow analysis can also run on its own, for ordinary C code that has no annotations:</p>
 
-<p><code>_Nullable</code> and <code>_Nonnull</code> apply to the pointer itself, so they go after the <code>*</code>, where <code>const</code> would go for a constant pointer. Each declaration has a default, and only the exception is written:</p>
+<pre><code class="language-c">#pragma flow enable
+</code></pre>
+
+<p>The command line option <code>-flow</code> does the same for every file compiled.</p>
+
+<p>The rules about what may be null are the same, but such code was never written against them, so the analysis assumes nothing from the declarations. A pointer it knows nothing about is neither null nor non-null, and no contract is checked: the caller may pass null to a parameter and a result is not treated as possibly null. Only what the analysis sees in the code is reported.</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma flow enable
+
+struct point { int x; };
+struct point* find_point(int id);
+
+void f(struct point* p)
+{
+    p-&gt;x = 1;                         /* ok */
+
+    struct point* q = find_point(1);
+    q-&gt;x = 1;                         /* ok: nothing is known about q */
+
+    struct point* r = 0;
+    r-&gt;x = 1;                         /* warning 33 r is null here */
+}
+
+void g(void)
+{
+    f(0);                             /* ok: no annotations, no contract */
+}
+</code></pre>
+
+<h2 id="toc_9">Chapter 2 - Pointers and Nullability</h2>
+
+<h3 id="toc_10">2.1 Where <code>_Nonnull</code> and <code>_Opt</code> Go</h3>
+
+<p>Both apply to the pointer itself, so they go after the <code>*</code>, where <code>const</code> would go for a constant pointer. Only what differs from the default is written:</p>
+
+<ul>
+<li><code>_Nonnull</code> is a qualifier on the pointer: it may start uninitialized or zero and become non-null, but it cannot go back to null, on a parameter, result, member, file-scope variable or local.</li>
+<li><code>_Opt</code> changes the state of a parameter at entry: the caller may pass null.</li>
+</ul>
 
 <table>
 <thead>
 <tr>
 <th>Declaration</th>
 <th>Default</th>
-<th>Exception</th>
+<th>Written</th>
 </tr>
 </thead>
 
 <tbody>
 <tr>
 <td>parameter</td>
-<td>non-null at entry; inside the function it is a local</td>
-<td><code>_Nullable</code></td>
+<td>nullable type; contract: the caller passes non-null</td>
+<td><code>_Opt</code> removes the contract</td>
 </tr>
 <tr>
 <td>result</td>
@@ -751,14 +750,47 @@ int main()
 </tbody>
 </table>
 
-<pre><code class="language-c">void f(struct X* _Nullable p); /* p may be null */
+<pre><code class="language-c">void f(struct X* _Opt p); /* the caller may pass null */
 struct X* _Nonnull g(void);    /* never returns null */
 struct Y { struct X* _Nonnull x; };
 </code></pre>
 
-<p>Writing the default is redundant and is reported (warning 122). A cast keeps the nullability of its operand, and writing one in a cast is an error (A13).</p>
+<p>A state contract is still part of the type: <code>_Nonnull</code> is a qualifier, and <code>_Opt</code> is part of the parameter in the function type. Both count for compatibility (A15). What they describe is a state, and the check is on the state: a nullable pointer can be assigned to a <code>_Nonnull</code> one once the flow analysis has proved it is not null.</p>
 
-<h3 id="toc_10">2.2 A Pointer to a Pointer</h3>
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma safety enable
+
+int* get(void);
+
+void f(void)
+{
+    int* p = get();          /* nullable */
+    int* _Nonnull a = p;     //warning 35: p may be null here
+    if (p)
+    {
+        int* _Nonnull b = p; /* ok: proved non-null */
+        (void)b;
+    }
+    (void)a;
+}
+</code></pre>
+
+<p><strong><code>_Opt</code> is for parameters only.</strong> It does not make a different pointer type: it is the contract of a parameter at entry. Every pointer is already nullable, so on a member, result, file-scope variable or local there is nothing for <code>_Opt</code> to say. It goes on the top level of a pointer parameter, after the <code>*</code>:</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma safety enable
+
+void f(int* _Opt p);       /* ok: the caller may pass null */
+void g(int _Opt i);        //error 2410: not a pointer
+int* _Opt h(void);         //error 2410: a result is already nullable
+struct Z { int* _Opt m; }; //error 2410: a member is already nullable
+</code></pre>
+
+<p><code>_Opt</code> anywhere else, including below the top level (<code>T* _Opt* pp</code>) or before the pointed type, is an error (2410): those pointers are already nullable. A cast keeps the nullability of its operand, and writing one in a cast is an error (A13).</p>
+
+<h3 id="toc_11">2.2 A Pointer to a Pointer</h3>
 
 <p>Ask the question of 1.1 again, one level deeper. You see only this declaration:</p>
 
@@ -769,13 +801,83 @@ struct Y { struct X* _Nonnull x; };
 
 <p>This holds at every level of a type: a pointer reached through another pointer may be null, unless the declaration says otherwise with <code>_Nonnull</code>. The default is part of the type, so <code>struct token**</code> means the same in a parameter, a result, a member or a local.</p>
 
-<pre><code class="language-c">void next_token(struct token* _Nonnull* pp); /* *pp is never null: the function may use it    */
+<pre><code class="language-c">void next_token(struct token* _Nonnull* pp); /* *pp is non-null: the function may use it      */
                                              /* without a test, and must not write null to it */
 </code></pre>
 
 <p>With <code>_Nonnull</code> both sides are held to it: the caller must pass a non-null <code>*pp</code>, the function must not store null into it, and after the call the caller may use it without a test.</p>
 
-<h3 id="toc_11">2.3 Leaving the Path</h3>
+<p>Like <code>const</code>, <code>_Nonnull</code> applies to the pointer written just before it, so its position says which level cannot go back to null:</p>
+
+<table>
+<thead>
+<tr>
+<th>Declaration</th>
+<th><code>p</code></th>
+<th><code>*p</code></th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td><code>void f(int** p)</code></td>
+<td>non-null at entry (parameter contract)</td>
+<td>may be null</td>
+</tr>
+<tr>
+<td><code>void f(int* _Nonnull* p)</code></td>
+<td>non-null at entry (parameter contract)</td>
+<td>non-null, cannot go back to null</td>
+</tr>
+<tr>
+<td><code>void f(int** _Nonnull p)</code></td>
+<td>non-null, and cannot go back to null inside <code>f</code></td>
+<td>may be null</td>
+</tr>
+<tr>
+<td><code>void f(int* _Nonnull* _Nonnull p)</code></td>
+<td>non-null, cannot go back to null</td>
+<td>non-null, cannot go back to null</td>
+</tr>
+<tr>
+<td><code>void f(int* _Nonnull* _Opt p)</code></td>
+<td>may be null at entry</td>
+<td>non-null when <code>p</code> is not null, cannot go back to null</td>
+</tr>
+</tbody>
+</table>
+
+<p>In <code>int* _Nonnull* p</code>, the <code>_Nonnull</code> is part of the pointed type: <code>p</code> points to an <code>int* _Nonnull</code>. So:</p>
+
+<ul>
+<li>inside the function, <code>**p</code> may be read without testing <code>*p</code>, and <code>*p = 0;</code> is a warning (35);</li>
+<li>the caller must pass the address of a non-null pointer, and it can be only a pointer that is <code>_Nonnull</code> too: <code>&amp;q</code> with <code>int* q</code> is incompatible (warning 54), because <code>f</code> could rely on <code>*p</code> while the caller writes null into <code>q</code> (A15);</li>
+<li>after the call the caller may use <code>*p</code> without a test.</li>
+</ul>
+
+<p><code>_Opt</code> is never written below the top level: <code>*p</code> is already nullable without it.</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma safety enable
+
+void f(int* _Nonnull* p)
+{
+    int i = **p; /* ok: *p is non-null */
+    (void)i;
+    *p = 0;      //warning 35: *p is _Nonnull
+}
+
+void caller(int* _Nonnull* a, int** b)
+{
+    f(a);        /* ok */
+    f(b);        //warning 54: int** is not int* _Nonnull*
+    int* _Nonnull q = *a;
+    (void)q;
+}
+</code></pre>
+
+<h3 id="toc_12">2.3 Leaving the Path</h3>
 
 <p>Any way of leaving a path narrows what comes after it, not only an <code>if</code> around the code. An early <code>return</code> is the most common:</p>
 
@@ -785,7 +887,7 @@ struct Y { struct X* _Nonnull x; };
 
 struct point { int x; int y; };
 
-void point_print(const struct point* _Nullable p)
+void point_print(const struct point* _Opt p)
 {
     if (p == 0) return;
     int x = p-&gt;x;   /* ok, p is non-null here */
@@ -794,7 +896,7 @@ void point_print(const struct point* _Nullable p)
 
 <p><code>break</code>, <code>continue</code>, <code>goto</code> and <code>throw</code> work the same way.</p>
 
-<h3 id="toc_12">2.4 What a Call Forgets</h3>
+<h3 id="toc_13">2.4 What a Call Forgets</h3>
 
 <p>A test holds only until something may change the object. A function that receives a non-<code>const</code> pointer may change every object reachable from it, so after the call a nullable member must be tested again.</p>
 
@@ -836,7 +938,7 @@ int point_sum(struct point* p) /* warning 82 &#39;p&#39; could be const */
 }
 </code></pre>
 
-<h3 id="toc_13">2.5 Objects Under Construction</h3>
+<h3 id="toc_14">2.5 Objects Under Construction</h3>
 
 <p>There is one moment when a non-nullable member may be null: while the object is being built. <code>struct person p = {}</code> sets every member to zero, <code>name</code> included; so does <code>calloc</code> for an object on the heap. That is allowed, but the object may not be used until <code>name</code> is set.</p>
 
@@ -867,9 +969,9 @@ void f2(void)
 
 <p><strong>Experiment 2-1.</strong> In <code>f2</code>, <code>p.name</code> is set before <code>use(&amp;p)</code>. <a href="playground.html?code=I3ByYWdtYSBzYWZldHkgZW5hYmxlCgpzdHJ1Y3QgcGVyc29uIHsKICAgIGNvbnN0IGNoYXIqIF9Ob25udWxsIG5hbWU7CiAgICBjb25zdCBjaGFyKiBuaWNrbmFtZTsKfTsKCnZvaWQgdXNlKGNvbnN0IHN0cnVjdCBwZXJzb24qIHApOwoKdm9pZCBmMSh2b2lkKQp7CiAgICBzdHJ1Y3QgcGVyc29uIHAgPSB7fTsgLyogb2ssIHAubmFtZSBpcyBudWxsIGZvciBub3cgKi8KICAgIHAubmFtZSA9ICJBbmEiOwogICAgdXNlKCZwKTsgICAgICAgICAgICAgIC8qIG9rICovCn0KCnZvaWQgZjIodm9pZCkKewogICAgc3RydWN0IHBlcnNvbiBwID0ge307CiAgICBwLm5hbWUgPSAiQmlhIjsKICAgIHVzZSgmcCk7Cn0K&amp;to=-2&amp;options=" target="_blank">Open it in the playground</a> and observe the result.</p>
 
-<h2 id="toc_14">Chapter 3 - Ownership</h2>
+<h2 id="toc_15">Chapter 3 - Ownership</h2>
 
-<h3 id="toc_15">3.1 Two Kinds of Pointers</h3>
+<h3 id="toc_16">3.1 Two Kinds of Pointers</h3>
 
 <p>An owner is an object that holds a link to another object. That link is the principal one: ownership of the object is transferred only through it. Other pointers to the same object are views; they can look at it, but cannot move it.</p>
 
@@ -885,7 +987,7 @@ void f2(void)
 <li>a non-owner may not be made into an owner.</li>
 </ul>
 
-<h3 id="toc_16">3.2 Assignment</h3>
+<h3 id="toc_17">3.2 Assignment</h3>
 
 <p>Assigning one owner to another transfers the ownership. Assigning an owner to a non-owner does not: the non-owner becomes a <em>view</em>, and the original owner still has to be moved. When the owner is released, the view is no longer valid, and the analysis follows it.</p>
 
@@ -893,7 +995,7 @@ void f2(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { int i; };
 
@@ -926,7 +1028,7 @@ void f(void)
 }
 </code></pre>
 
-<h3 id="toc_17">3.3 Owner Members</h3>
+<h3 id="toc_18">3.3 Owner Members</h3>
 
 <p>A struct with an <code>_Owner</code> member owns what that member points to. Overwriting the member without releasing it first loses the object:</p>
 
@@ -935,7 +1037,7 @@ void f(void)
 <pre><code class="language-c">#pragma safety enable
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; };
 
@@ -949,7 +1051,7 @@ void x_destroy(_Dtor struct X* p)
 } /* warning 29 &#39;p-&gt;text&#39; still owns its resource */
 </code></pre>
 
-<h3 id="toc_18">3.4 Two Resources</h3>
+<h3 id="toc_19">3.4 Two Resources</h3>
 
 <p>A pointer to a struct owns <em>two</em> things: the memory, and the object stored in it. The object may own other objects through its <code>_Owner</code> members, and those may own others. Owners and the objects they point to form a chain, and the owner at the top is responsible for the whole chain. <code>free</code> takes a <code>void*</code>; it knows nothing about the members and releases only the memory. Everything below it in the chain must be released first. If a link of the chain is lost, everything that hangs from it is lost too.</p>
 
@@ -957,7 +1059,7 @@ void x_destroy(_Dtor struct X* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; };
 
@@ -975,7 +1077,7 @@ void x_delete(struct X* _Owner p)
 
 <p><strong>Experiment 3-1.</strong> In <code>x_delete</code>, the two calls to <code>free</code> are swapped. <a href="playground.html?code=I3ByYWdtYSBzYWZldHkgZW5hYmxlCgp2b2lkIGZyZWUodm9pZCogX093bmVyIF9OdWxsYWJsZSBwKTsKCnN0cnVjdCBYIHsgY2hhciogX093bmVyIHRleHQ7IH07Cgp2b2lkIHhfZGVsZXRlX2JhZChzdHJ1Y3QgWCogX093bmVyIHApCnsKICAgIGZyZWUocCk7ICAgICAgIC8qIHdhcm5pbmcgMjkgJ3AtPnRleHQnIHN0aWxsIG93bnMgaXRzIHJlc291cmNlICovCn0KCnZvaWQgeF9kZWxldGUoc3RydWN0IFgqIF9Pd25lciBwKQp7CiAgICBmcmVlKHApOyAgICAgICAvKiB0aGUgbWVtb3J5ICovCiAgICBmcmVlKHAtPnRleHQpOyAvKiB0aGUgb2JqZWN0ICovCn0K&amp;to=-2&amp;options=" target="_blank">Open it in the playground</a> and observe the result.</p>
 
-<h3 id="toc_19">3.5 Heap Objects Must Have an Owner</h3>
+<h3 id="toc_20">3.5 Heap Objects Must Have an Owner</h3>
 
 <p>A function that returns an owner hands the object to its caller. Ignoring the result loses it.</p>
 
@@ -991,9 +1093,9 @@ void f(void)
 }
 </code></pre>
 
-<h2 id="toc_20">Chapter 4 - Functions and Their Contracts</h2>
+<h2 id="toc_21">Chapter 4 - Functions and Their Contracts</h2>
 
-<h3 id="toc_21">4.1 The Plain Pointer Parameter</h3>
+<h3 id="toc_22">4.1 The Plain Pointer Parameter</h3>
 
 <p>The most common parameter in C is <code>struct X* p</code>. With no annotation, it means:</p>
 
@@ -1010,7 +1112,7 @@ void f(void)
 <pre><code class="language-c">#pragma safety enable
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; };
 
@@ -1034,7 +1136,7 @@ void h(struct X* p)
 
 <p>A <code>const</code> pointer promises more: nothing reachable from <code>*p</code> changes, so the caller may keep using what it knew before the call (Section 6.2).</p>
 
-<h3 id="toc_22">4.2 Output Parameters: <code>_Out</code></h3>
+<h3 id="toc_23">4.2 Output Parameters: <code>_Out</code></h3>
 
 <p><code>_Out</code> says the function initializes <code>*p</code> and does not read it. The function must write every member on every path, including the paths that fail.</p>
 
@@ -1066,7 +1168,7 @@ void point_init(_Out struct point* p)
 }
 </code></pre>
 
-<h3 id="toc_23">4.3 Destructors: <code>_Dtor</code></h3>
+<h3 id="toc_24">4.3 Destructors: <code>_Dtor</code></h3>
 
 <p>A destructor releases everything the object owns and leaves its memory to the caller. <code>_Dtor</code> says exactly that: on every path, every owner member is moved; after the call, the object holds nothing.</p>
 
@@ -1075,7 +1177,7 @@ void point_init(_Out struct point* p)
 <pre><code class="language-c">#pragma safety enable
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; };
 
@@ -1098,7 +1200,7 @@ void f(void)
 
 _Clear void* _Owner calloc(unsigned long n, unsigned long size);
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X {
     char* _Nonnull _Owner name;
@@ -1142,7 +1244,7 @@ struct X* _Owner x_create(const char* name, const char* email)
 
 <p><strong>Experiment 4-2.</strong> In the same example, <code>x_destroy</code> takes a plain <code>struct X* p</code> instead of <code>_Dtor struct X* p</code>. <a href="playground.html?code=I3ByYWdtYSBzYWZldHkgZW5hYmxlCgpfQ2xlYXIgdm9pZCogX093bmVyIGNhbGxvYyh1bnNpZ25lZCBsb25nIG4sIHVuc2lnbmVkIGxvbmcgc2l6ZSk7CmNoYXIqIF9Pd25lciBzdHJkdXAoY29uc3QgY2hhciogcyk7CnZvaWQgZnJlZSh2b2lkKiBfT3duZXIgX051bGxhYmxlIHApOwoKc3RydWN0IFggewogICAgY2hhciogX05vbm51bGwgX093bmVyIG5hbWU7CiAgICBjaGFyKiBfTm9ubnVsbCBfT3duZXIgZW1haWw7Cn07Cgp2b2lkIHhfZGVzdHJveShzdHJ1Y3QgWCogcCkKewogICAgZnJlZShwLT5uYW1lKTsgICAgLyogb2ssIG1heSBiZSBudWxsICovCiAgICBmcmVlKHAtPmVtYWlsKTsgICAvKiBvaywgbWF5IGJlIG51bGwgKi8KfQoKc3RydWN0IFgqIF9Pd25lciB4X2NyZWF0ZShjb25zdCBjaGFyKiBuYW1lLCBjb25zdCBjaGFyKiBlbWFpbCkKewogICAgc3RydWN0IFgqIF9Pd25lciBwID0gY2FsbG9jKDEsIHNpemVvZiAqIHApOwogICAgaWYgKHAgPT0gMCkKICAgICAgICByZXR1cm4gMDsKCiAgICBjaGFyKiBfT3duZXIgcyA9IHN0cmR1cChuYW1lKTsKICAgIGlmIChzID09IDApCiAgICB7CiAgICAgICAgZnJlZShwKTsKICAgICAgICByZXR1cm4gMDsKICAgIH0KICAgIHAtPm5hbWUgPSBzOwoKICAgIHMgPSBzdHJkdXAoZW1haWwpOwogICAgaWYgKHMgPT0gMCkKICAgIHsKICAgICAgICB4X2Rlc3Ryb3kocCk7IC8qIG9rLCBwLT5lbWFpbCBpcyBzdGlsbCBudWxsICovCiAgICAgICAgZnJlZShwKTsKICAgICAgICByZXR1cm4gMDsKICAgIH0KICAgIHAtPmVtYWlsID0gczsKCiAgICByZXR1cm4gcDsKfQo%3D&amp;to=-2&amp;options=" target="_blank">Open it in the playground</a> and observe the result.</p>
 
-<h3 id="toc_24">4.4 Reset: <code>_Clear</code></h3>
+<h3 id="toc_25">4.4 Reset: <code>_Clear</code></h3>
 
 <p><code>_Clear</code> is a destructor that leaves the object zeroed and ready to be used again.</p>
 
@@ -1151,7 +1253,7 @@ struct X* _Owner x_create(const char* name, const char* email)
 <pre><code class="language-c">#pragma safety enable
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; int n; };
 
@@ -1173,7 +1275,7 @@ void f(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void use(int i);
 
 struct X { int a; int b; };
@@ -1193,7 +1295,7 @@ void f(void)
 }
 </code></pre>
 
-<h3 id="toc_25">4.5 Passing by Value Without Moving: <code>_View</code></h3>
+<h3 id="toc_26">4.5 Passing by Value Without Moving: <code>_View</code></h3>
 
 <p>A struct passed by value moves its owner members into the function. With <code>_View</code> nothing is moved: the function may only look at them, and the caller still owns them.</p>
 
@@ -1201,7 +1303,7 @@ void f(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { char* _Owner text; };
 
@@ -1215,11 +1317,11 @@ void f(void)
 }
 </code></pre>
 
-<h3 id="toc_26">4.6 Putting Annotations Together</h3>
+<h3 id="toc_27">4.6 Putting Annotations Together</h3>
 
 <p>Annotations combine, and each keeps its own meaning. <code>_Uninitialized struct X* _Owner F(void)</code> returns a pointer that may be null, that the caller must free, and whose object holds nothing yet. That is a precise description of <code>malloc</code>.</p>
 
-<h3 id="toc_27">4.7 Parameters That May Be the Same Object: <code>restrict</code></h3>
+<h3 id="toc_28">4.7 Parameters That May Be the Same Object: <code>restrict</code></h3>
 
 <p>Two pointer parameters of the same type may point to the same object: 
 the caller is free to pass <code>f(a, a)</code>. 
@@ -1234,7 +1336,7 @@ the other, and both branches are analysed.</p>
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { int i; };
 
@@ -1265,7 +1367,7 @@ void f(struct X* a)
 }
 </code></pre>
 
-<h3 id="toc_28">4.8 The Result May Be an Argument</h3>
+<h3 id="toc_29">4.8 The Result May Be an Argument</h3>
 
 <p>A pointer returned by a call may be a new object or one of its pointer
 arguments with the same pointed type (any argument when the result is
@@ -1278,7 +1380,7 @@ are the same object is reported in that case.</p>
 <pre><code class="language-c">#pragma safety enable
 
 void* _Owner malloc(unsigned long n);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 int* _Nonnull first(int* p);
 int* _Nonnull copy_of(int* restrict p);
@@ -1294,8 +1396,7 @@ int f(void)
     free(p);
 
     int v = *r;
-    /* warning 31: in case first(p) == p */
-    return v + *q;
+    return v + *q; /* warning 31: in case first(p) == p */
 }
 </code></pre>
 
@@ -1304,7 +1405,7 @@ for it: returning a pointer to the object of a <code>restrict</code> parameter i
 warning 102. An argument passed to an <code>_Owner</code> parameter is kept alive by the
 callee, so a pointer returned to it stays valid.</p>
 
-<h3 id="toc_29">4.9 What Is Assumed About a Parameter</h3>
+<h3 id="toc_30">4.9 What Is Assumed About a Parameter</h3>
 
 <p>A function is analysed without its callers. So at its entry each parameter holds only what its declaration lets the function assume:</p>
 
@@ -1322,7 +1423,7 @@ callee, so a pointer returned to it stays valid.</p>
 <td><code>p</code> is not null and points to one valid object. The real size of that object is not known: <code>p[0]</code> is <code>*p</code>, and any other index is some element the function does not see, so it is not checked.</td>
 </tr>
 <tr>
-<td><code>T* _Nullable p</code></td>
+<td><code>T* _Opt p</code></td>
 <td>the same, or <code>p</code> is null</td>
 </tr>
 <tr>
@@ -1382,7 +1483,7 @@ void g(void)
 }
 </code></pre>
 
-<h3 id="toc_30">4.10 Conditions as Contracts (experimental)</h3>
+<h3 id="toc_31">4.10 Conditions as Contracts (experimental)</h3>
 
 <blockquote>
 <p><strong>Experimental.</strong> The syntax and the rules of this section may change.</p>
@@ -1450,9 +1551,9 @@ void h(void)
 
 <p>Limits of the experiment: the conditions must be repeated in the definition, because the body uses those on its own declarator; relations between two variables (<code>a &gt; b</code>) are not proved from separate tests of <code>a</code> and <code>b</code>; and <code>runtime_assert</code> is not checked at run time by the generated code yet. This differs from the <code>_Assert</code> statement (manual, section 11.1), which flow analysis does not assume: here the condition is part of the contract and the function is analysed under it.</p>
 
-<h2 id="toc_31">Chapter 5 - How the Analysis Sees a Program</h2>
+<h2 id="toc_32">Chapter 5 - How the Analysis Sees a Program</h2>
 
-<h3 id="toc_32">5.1 Paths</h3>
+<h3 id="toc_33">5.1 Paths</h3>
 
 <p>The analysis reads a function the way the machine would run it, but it follows every path at once. At each point it knows the set of things each object may be: null or not, which value, owned or moved. A warning is a question asked of that set. &quot;Can <code>p</code> be null here?&quot; If any path says yes, the warning is reported.</p>
 
@@ -1475,7 +1576,7 @@ L:
 
 <p><code>compile_assert</code> fails to compile unless its condition holds on every path. It is the most direct way to ask the analysis what it knows.</p>
 
-<h3 id="toc_33">5.2 Paths That End</h3>
+<h3 id="toc_34">5.2 Paths That End</h3>
 
 <p>A path that returns does not arrive anywhere. Code after it in the same block is never reached, and the analysis says so.</p>
 
@@ -1495,7 +1596,7 @@ void f(int x)
 }
 </code></pre>
 
-<h3 id="toc_34">5.3 Loops</h3>
+<h3 id="toc_35">5.3 Loops</h3>
 
 <p>A loop that may run zero times may leave a variable unset. The analysis does not use a first test known to be true: <code>h &lt; 1</code> below is treated like <code>h &lt; n</code>.</p>
 
@@ -1520,7 +1621,7 @@ void h(int n)
 }
 </code></pre>
 
-<h3 id="toc_35">5.4 One Report per Fact</h3>
+<h3 id="toc_36">5.4 One Report per Fact</h3>
 
 <p>When the same mistake is reachable from many paths, it is reported once. The message says how many other paths lead to it.</p>
 
@@ -1542,7 +1643,7 @@ void f(int a, int b)
 
 <p><strong>Experiment 5-1.</strong> Three more <code>else if</code> branches set <code>p</code> to null. <a href="playground.html?code=I3ByYWdtYSBzYWZldHkgZW5hYmxlCgp2b2lkIHVzZShpbnQqIHApOwppbnQgZzsKCnZvaWQgZihpbnQgYSwgaW50IGIsIGludCBjLCBpbnQgZCwgaW50IGUpCnsKICAgIGludCogcCA9ICZnOwogICAgaWYgKGEpIHAgPSAwOwogICAgZWxzZSBpZiAoYikgcCA9IDA7CiAgICBlbHNlIGlmIChjKSBwID0gMDsKICAgIGVsc2UgaWYgKGQpIHAgPSAwOwogICAgZWxzZSBpZiAoZSkgcCA9IDA7CiAgICB1c2UocCk7IC8qIHdhcm5pbmcgMzUgKi8KfQo%3D&amp;to=-2&amp;options=" target="_blank">Open it in the playground</a> and observe the result.</p>
 
-<h3 id="toc_36">5.5 The Entry Flow</h3>
+<h3 id="toc_37">5.5 The Entry Flow</h3>
 
 <p>A function is analysed as if some code ran before it: the code of the caller,
 which the analysis does not see. That code is a set of <code>if</code>s outside the
@@ -1552,7 +1653,7 @@ sides of each one, and they never join: the continuation is unknown.</p>
 <p><code>new()</code> below is any valid object (local, static or allocated, it is not
 known); it never fails. Its real size is not known either (section 4.9). For</p>
 
-<pre><code class="language-c">void f(int* _Nullable p1, int* _Nullable p2);
+<pre><code class="language-c">void f(int* _Opt p1, int* _Opt p2);
 </code></pre>
 
 <p>the entry flow is</p>
@@ -1569,7 +1670,7 @@ else
 }
 </code></pre>
 
-<p>The <code>if (not null)</code> is <code>_Nullable</code>: without <code>_Nullable</code> it is only <code>p1 = new();</code>. The
+<p>The <code>if (not null)</code> is <code>_Opt</code>: without <code>_Opt</code> it is only <code>p1 = new();</code>. The
 <code>if (same)</code> exists for two pointers that may point to the same object
 (section 4.7); <code>restrict</code> removes it.</p>
 
@@ -1589,7 +1690,7 @@ else p3 = new();
 </code></pre>
 
 <p>These are the 5 ways of grouping three pointers into objects: all the same,
-<code>p1 == p2</code>, <code>p1 == p3</code>, <code>p2 == p3</code>, all different. With <code>_Nullable</code>, each
+<code>p1 == p2</code>, <code>p1 == p3</code>, <code>p2 == p3</code>, all different. With <code>_Opt</code>, each
 <code>p = new();</code> becomes <code>if (not null) p = new(); else p = 0;</code>.</p>
 
 <p>A <code>restrict</code> parameter is different from all the others, <code>restrict</code> or not;
@@ -1646,12 +1747,8 @@ two sides of an <code>if</code>.</p>
 <td><code>p = new();</code></td>
 </tr>
 <tr>
-<td>parameter <code>T* _Nullable p</code></td>
+<td>parameter <code>T* _Opt p</code></td>
 <td><code>if (not null) p = new(); else p = 0;</code></td>
-</tr>
-<tr>
-<td><code>_Nullable T* p</code></td>
-<td><code>p = new();</code>, and pointers read through it are <code>_Nullable</code></td>
 </tr>
 <tr>
 <td><code>_Out T* p</code></td>
@@ -1720,7 +1817,7 @@ two sides of an <code>if</code>.</p>
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 char* _Owner strdup(const char* s);
 
 struct box { char* _Owner text; };
@@ -1745,7 +1842,7 @@ the same pass. A problem that only one hypothesis has is reported with it:
 &quot;in case q == p: ...&quot;. <code>restrict</code> removes a
 hypothesis (sections 4.7 and 4.8); Appendix B has the details.</p>
 
-<h3 id="toc_37">5.6 Seeing the Paths: <code>static_debug</code></h3>
+<h3 id="toc_38">5.6 Seeing the Paths: <code>static_debug</code></h3>
 
 <p><code>static_debug()</code> prints the paths the analysis is following at that point,
 and the values each one gave to each object. <code>static_debug(x)</code> prints only
@@ -1776,11 +1873,11 @@ after this point <code>*p</code> is 1 or 2. Each value is printed under the path
 it was set, with the line that set it. The manual (section 11.12) has the
 full notation.</p>
 
-<h2 id="toc_38">Chapter 6 - Limitations</h2>
+<h2 id="toc_39">Chapter 6 - Limitations</h2>
 
 <p>The rules describe what a declaration can say today. Some programs are correct but cannot be described, and some bugs cannot be seen. This chapter lists the ones a programmer will meet first.</p>
 
-<h3 id="toc_39">6.1 Conditional Contracts</h3>
+<h3 id="toc_40">6.1 Conditional Contracts</h3>
 
 <p>A conditional contract holds only under a condition, usually the result of
 the call. The best known is <code>realloc</code>: ownership of its argument moves only
@@ -1795,10 +1892,10 @@ silences it, and complains if it does not happen.</p>
 
 <pre><code class="language-c">#pragma safety enable
 
-void* _Owner realloc(void* _Nullable p, unsigned long size);
-void free(void* _Owner _Nullable p);
+void* _Owner realloc(void* _Opt p, unsigned long size);
+void free(void* _Owner _Opt p);
 
-void f(int* _Owner _Nullable p)
+void f(int* _Owner _Opt p)
 {
     int* _Owner q = realloc(p, 10 * sizeof(int));
     if (q == 0)
@@ -1813,7 +1910,7 @@ void f(int* _Owner _Nullable p)
 
 <p><strong>Experiment 6-1.</strong> In the example above, the <code>/* lint 26 (realloc) */</code> comment is removed. <a href="playground.html?code=I3ByYWdtYSBzYWZldHkgZW5hYmxlCgp2b2lkKiBfT3duZXIgcmVhbGxvYyh2b2lkKiBfTnVsbGFibGUgcCwgdW5zaWduZWQgbG9uZyBzaXplKTsKdm9pZCBmcmVlKHZvaWQqIF9Pd25lciBfTnVsbGFibGUgcCk7Cgp2b2lkIGYoaW50KiBfT3duZXIgX051bGxhYmxlIHApCnsKICAgIGludCogX093bmVyIHEgPSByZWFsbG9jKHAsIDEwICogc2l6ZW9mKGludCkpOwogICAgaWYgKHEgPT0gMCkKICAgIHsKICAgICAgICBmcmVlKHApOyAvKiBmYWlsZWQ6IHAgc3RpbGwgb3ducyB0aGUgbWVtb3J5ICovCiAgICAgICAgcmV0dXJuOwogICAgfQogICAgcCA9IHE7CiAgICBmcmVlKHApOwp9Cg%3D%3D&amp;to=-2&amp;options=" target="_blank">Open it in the playground</a> and observe the result.</p>
 
-<h3 id="toc_40">6.2 What the Analysis Assumes About <code>const</code></h3>
+<h3 id="toc_41">6.2 What the Analysis Assumes About <code>const</code></h3>
 
 <p>In C, <code>const struct X* p</code> protects only <code>*p</code>: <code>p-&gt;m-&gt;x</code> can still be written. The analysis assumes more: after a call through <code>const</code>, nothing reachable from <code>*p</code> changed.</p>
 
@@ -1848,7 +1945,7 @@ int f(struct list* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct Z { char* _Owner text; int i; };
 struct Y { struct Z* _Nonnull z; char* _Owner text; };
@@ -1871,11 +1968,11 @@ void move_deep(const struct Y* p)
 
 <p>A function that hands out something reachable from a <code>const</code> argument as non-<code>const</code> (like <code>strchr</code>) should come in two versions: <code>T* find(const C*)</code> and <code>const T* find_const(const C*)</code>.</p>
 
-<h3 id="toc_41">6.3 Functions That Are Too Large</h3>
+<h3 id="toc_42">6.3 Functions That Are Too Large</h3>
 
 <p>The analysis follows every path, and in a very large function the number of objects and paths can grow too much. When that happens the analysis stops, reports warning 97 once, and reports nothing else for that function. The next function is analysed normally. Splitting the function brings the analysis back.</p>
 
-<h3 id="toc_42">6.4 Backward <code>goto</code></h3>
+<h3 id="toc_43">6.4 Backward <code>goto</code></h3>
 
 <p>A <code>while</code> or <code>for</code> loop is analysed as a loop: what one iteration does reaches the next. A label is not. A <code>goto</code> that jumps back to a label above it has no effect on what the analysis knows, so the result is too optimistic:</p>
 
@@ -1899,7 +1996,7 @@ L:
 
 <p>Write the loop with <code>while</code> or <code>for</code> instead.</p>
 
-<h3 id="toc_43">6.5 Arrays Whose Size Is Not Known</h3>
+<h3 id="toc_44">6.5 Arrays Whose Size Is Not Known</h3>
 
 <p>Indexes are checked only against arrays whose size is a constant. A variable length array, or a pointer to <code>n</code> items, has a size known only at run time, and an index past its end is not reported.</p>
 
@@ -1928,11 +2025,68 @@ void f(void)
 }
 </code></pre>
 
-<h2 id="toc_44">Appendix A - Rules</h2>
+<h3 id="toc_45">6.6 Shared Ownership</h3>
+
+<p>The analysis assumes that each object has one owner. Shared ownership, where several owners point to the same object, cannot be expressed. The example below shows one way to implement it with a reference count, using <code>//lint</code> to mark the two places where the rule is broken on purpose: <code>x_share</code> creates a new owner from a plain pointer (78), and <code>x_release</code> returns without freeing while other owners remain (29).</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma safety enable
+
+void* _Owner _Opt calloc(unsigned long n, unsigned long size);
+void free(void* _Owner _Opt p);
+
+struct X
+{
+    int ref_count;
+};
+
+struct X* _Owner _Opt x_create(void)
+{
+    struct X* _Owner _Opt p = calloc(1, sizeof * p);
+    if (p)
+    {
+        p-&gt;ref_count = 1;
+    }
+    return p;
+}
+
+struct X* _Owner x_share(struct X* p)
+{
+    p-&gt;ref_count++;
+    return p; //lint 78 shared ownership: a new owner of the same object
+}
+
+void x_release(struct X* _Owner p)
+{
+    p-&gt;ref_count--;
+    if (p-&gt;ref_count == 0)
+    {
+        free(p);
+    }
+} //lint 29 shared ownership: other owners may remain
+
+int main(void)
+{
+    struct X* _Owner _Opt p1 = x_create();
+    if (!p1)
+    {
+        return 1;
+    }
+
+    struct X* _Owner p2 = x_share(p1);
+
+    x_release(p1);
+    x_release(p2);
+    return 0;
+}
+</code></pre>
+
+<h2 id="toc_46">Appendix A - Rules</h2>
 
 <p>This appendix states the rules more precisely.</p>
 
-<h3 id="toc_45">A1. Definitions</h3>
+<h3 id="toc_47">A1. Definitions</h3>
 
 <ul>
 <li>A1.1 <strong>Valid</strong>: the object and every object reachable from it are fully initialized, their non-nullable pointer members are non-null, and no owner among them is moved. For example, &quot;<code>*p</code> is valid&quot; is a statement about <code>*p</code> and everything that can be reached through <code>p</code>: its members, the objects they point to, and so on.</li>
@@ -1954,7 +2108,7 @@ void f(void)
 
 <ul>
 <li>A1.2 <strong>Uninitialized</strong>: the object holds no value and no resources.</li>
-<li>A1.3 <strong>Nullable / non-nullable</strong>: a parameter is like a local variable, except that the caller must pass it non-null unless it is declared <code>_Nullable</code>; results, members and file-scope variables are nullable unless declared <code>_Nonnull</code>; local variables are nullable unless declared <code>_Nonnull</code>. Below the top level of a type, a pointer (reached through another pointer) is nullable unless declared <code>_Nonnull</code>.</li>
+<li>A1.3 <strong>Nullable / non-nullable</strong>: an unannotated pointer type is nullable everywhere. A parameter adds a contract: the caller passes it non-null, unless it is declared <code>_Opt</code>; the function assumes it, so the parameter starts non-null, and after entry it is like a local variable; results, members and file-scope variables are nullable unless declared <code>_Nonnull</code>; local variables are nullable unless declared <code>_Nonnull</code>. Below the top level of a type, a pointer (reached through another pointer) is nullable unless declared <code>_Nonnull</code>.</li>
 </ul>
 
 <!-- runnable -->
@@ -1965,7 +2119,7 @@ int* find(void);
 
 void f(int* p)
 {
-    *p = 1;         /* ok: a parameter is non-nullable */
+    *p = 1;         /* ok: the contract assumes the caller passes non-null */
     int* r = find();
     *r = 1;         /* warning 33: possible null dereference, find() may return null */
 }
@@ -1975,10 +2129,10 @@ void f(int* p)
 <li>A1.4 <strong>Empty</strong>: uninitialized, null or moved.</li>
 </ul>
 
-<h3 id="toc_46">A2. Plain parameters: <code>struct X* p</code></h3>
+<h3 id="toc_48">A2. Plain parameters: <code>struct X* p</code></h3>
 
 <ul>
-<li>A2.1 The implementation assumes the caller passed a non-null <code>p</code>, that <code>*p</code> is valid, and that <code>p</code> does not own <code>*p</code>. From there on <code>p</code> is a <code>_Nullable</code> local variable whose state is checked by the flow analysis: assigning null to it is allowed.</li>
+<li>A2.1 The implementation assumes the caller passed a non-null <code>p</code>, that <code>*p</code> is valid, and that <code>p</code> does not own <code>*p</code>. From there on <code>p</code> is an ordinary (nullable) local variable whose state is checked by the flow analysis: assigning null to it is allowed.</li>
 </ul>
 
 <!-- runnable -->
@@ -2000,7 +2154,7 @@ void f(int* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 
 void f(struct X* p)
@@ -2019,7 +2173,7 @@ void f(struct X* p)
 
 void change(int* p);
 
-void f(int* _Nullable q)
+void f(int* _Opt q)
 {
     change(q); /* warning 35: q may be null */
 }
@@ -2070,7 +2224,7 @@ int* f(const struct Y* p)
 }
 </code></pre>
 
-<h3 id="toc_47">A3. Results: <code>struct X* F(void)</code></h3>
+<h3 id="toc_49">A3. Results: <code>struct X* F(void)</code></h3>
 
 <ul>
 <li>A3.1 The result may be null (with <code>_Nonnull</code> it is not null) and <code>*result</code> is valid. The caller does not own it.</li>
@@ -2104,7 +2258,7 @@ int f(int c)
 } /* warning 98 */
 </code></pre>
 
-<h3 id="toc_48">A4. <code>_Nullable</code> and <code>_Nonnull</code></h3>
+<h3 id="toc_50">A4. <code>_Opt</code> and <code>_Nonnull</code></h3>
 
 <ul>
 <li>A4.1 On a nullable parameter or result, null may be passed or returned, and the receiver must test before use.</li>
@@ -2114,7 +2268,7 @@ int f(int c)
 
 <pre><code class="language-c">#pragma safety enable
 
-void f(int* _Nullable q)
+void f(int* _Opt q)
 {
     *q = 1; /* warning 33: test before use */
 }
@@ -2154,31 +2308,33 @@ void f(struct X* x)
 </code></pre>
 
 <ul>
-<li>A4.4 Writing the default of the declaration (<code>_Nullable</code> on a result, member, file-scope variable or local; <code>_Nonnull</code> on a parameter) is redundant (warning 122).</li>
+<li>A4.4 <code>_Opt</code> is accepted only on the top level of a parameter (<code>T* _Opt p</code>, <code>T a[_Opt N]</code>, <code>T (* _Opt f)(void)</code>, or <code>PT _Opt p</code> with a pointer typedef <code>PT</code>); on a parameter that is not a pointer it is also error 2410. Anywhere else it is error 2410: every other pointer is already nullable. <code>_Nonnull</code> is accepted everywhere.</li>
 </ul>
 
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
 
-void f(int* _Nonnull p); /* warning 122: already the default */
+struct X { int* _Opt p; }; /* error 2410 */
+void f(int* _Opt p);       /* ok */
+void g(int* _Nonnull p);        /* ok: p is non-null, inside f too */
 </code></pre>
 
 <ul>
-<li>A4.5 Nullability is part of the type only below the top level (<code>T* _Nullable* p</code>); at the top level it is a contract of the declaration.</li>
+<li>A4.5 Below the top level of a type a pointer is nullable unless it is <code>_Nonnull</code> (<code>T** pp</code>: <code>*pp</code> may be null); at the top level of a parameter nullability is a contract of the declaration.</li>
 </ul>
 
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
 
-void f(int* _Nullable* pp)
+void f(int** pp)
 {
     *pp = 0; /* ok: *pp is nullable */
 }
 </code></pre>
 
-<h3 id="toc_49">A5. Assignment <code>a = b</code></h3>
+<h3 id="toc_51">A5. Assignment <code>a = b</code></h3>
 
 <ul>
 <li>A5.1 <code>a</code> and its owner members must be empty.</li>
@@ -2188,7 +2344,7 @@ void f(int* _Nullable* pp)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 char* _Owner make(void);
 
 void f(void)
@@ -2223,7 +2379,7 @@ void f(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void f(char* view)
 {
     char* _Owner c = view; /* warning 78: a view cannot become an owner */
@@ -2257,9 +2413,9 @@ void f(int* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 char* _Owner make(void);
-void sink(char* _Owner _Nullable p);
+void sink(char* _Owner _Opt p);
 
 void f(void)
 {
@@ -2273,7 +2429,7 @@ void f(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 char* _Owner make(void);
 
 void f(void)
@@ -2294,7 +2450,7 @@ void f(void)
 <pre><code class="language-c">#pragma safety enable
 
 void* _Owner malloc(unsigned long size);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 void f(void)
 {
@@ -2303,7 +2459,7 @@ void f(void)
 }
 </code></pre>
 
-<h3 id="toc_50">A6. <code>_Out</code></h3>
+<h3 id="toc_52">A6. <code>_Out</code></h3>
 
 <ul>
 <li>A6.1 <code>*p</code> is uninitialized at entry and must be fully initialized on every exit. Owner members not created are null.</li>
@@ -2342,7 +2498,7 @@ void f(_Out struct X* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 void init(_Out struct X* p);
 
@@ -2355,7 +2511,7 @@ void f(void)
 }
 </code></pre>
 
-<h3 id="toc_51">A7. <code>_Dtor</code></h3>
+<h3 id="toc_53">A7. <code>_Dtor</code></h3>
 
 <ul>
 <li>A7.1 The caller must pass a valid object (A1.1), with one exception: its non-nullable pointer members may be null, so a partially constructed object is accepted. The implementation assumes the same.</li>
@@ -2408,7 +2564,7 @@ void f(const _Dtor struct X* p); /* error 1930 */
 <li>A7.5 <code>_Dtor</code> may be used only on the pointed type of a parameter.</li>
 </ul>
 
-<h3 id="toc_52">A8. <code>_Clear</code></h3>
+<h3 id="toc_54">A8. <code>_Clear</code></h3>
 
 <ul>
 <li>A8.1 On a parameter, the caller must pass a valid object (A1.1), without the exception of A7.1. At every exit every owner member is moved and every member is zero.</li>
@@ -2429,7 +2585,7 @@ void f(_Clear struct X* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 
 void f(_Clear struct X* p)
@@ -2447,7 +2603,7 @@ void f(_Clear struct X* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 _Clear struct X* _Owner x_new(void);
 
@@ -2475,7 +2631,7 @@ struct X { int i; };
 void f(const _Clear struct X* p); /* error 1930 */
 </code></pre>
 
-<h3 id="toc_53">A9. <code>_Uninitialized</code></h3>
+<h3 id="toc_55">A9. <code>_Uninitialized</code></h3>
 
 <ul>
 <li>A9.1 <code>_Uninitialized</code> may be used only on the pointed type of a result: <code>*result</code> is uninitialized.</li>
@@ -2521,7 +2677,7 @@ int* _Owner f(int c)
 }
 </code></pre>
 
-<h3 id="toc_54">A10. <code>_View</code></h3>
+<h3 id="toc_56">A10. <code>_View</code></h3>
 
 <ul>
 <li>A10.1 An object declared <code>_View</code> does not own its owner members: assigning to it, or passing it by value, moves nothing, and the source still owns them. Without <code>_View</code>, they are moved.</li>
@@ -2531,7 +2687,7 @@ int* _Owner f(int c)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 void by_view(_View struct X x);
 
@@ -2546,7 +2702,7 @@ void f(struct X x)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 void by_value(struct X x);
 
@@ -2566,7 +2722,7 @@ void f(struct X x)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 struct X { char* _Owner text; };
 
 void f(struct X x)
@@ -2576,7 +2732,7 @@ void f(struct X x)
 }
 </code></pre>
 
-<h3 id="toc_55">A11. <code>_Owner</code></h3>
+<h3 id="toc_57">A11. <code>_Owner</code></h3>
 
 <ul>
 <li>A11.1 An <code>_Owner</code> parameter must be moved on every exit; the argument is moved.</li>
@@ -2662,31 +2818,31 @@ void f(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void f(char* _Owner const* p)
 {
     free(*p); /* warning 99: const owner cannot be moved */
 }
 </code></pre>
 
-<h3 id="toc_56">A12. Combination</h3>
+<h3 id="toc_58">A12. Combination</h3>
 
 <ul>
 <li>A12.1 Annotations combine; each adds its own contract and does not change the others.</li>
 </ul>
 
-<h3 id="toc_57">A13. Casts</h3>
+<h3 id="toc_59">A13. Casts</h3>
 
 <ul>
 <li>A13.1 A cast changes the type only: it keeps the top-level <code>_Owner</code> and nullability of its operand; <code>const</code> is not kept.</li>
-<li>A13.2 Writing a Cake annotation at any level of a cast (<code>_Owner</code>, <code>_View</code>, <code>_Nullable</code>, <code>_Nonnull</code>, <code>_Dtor</code>, <code>_Out</code>, <code>_Uninitialized</code>, <code>_Clear</code>) is an error (2400). To convert a non-owner to an owner, use <code>//lint 78</code> at the assignment.</li>
+<li>A13.2 Writing a Cake annotation at any level of a cast (<code>_Owner</code>, <code>_View</code>, <code>_Opt</code>, <code>_Nonnull</code>, <code>_Dtor</code>, <code>_Out</code>, <code>_Uninitialized</code>, <code>_Clear</code>) is an error (2400). To convert a non-owner to an owner, use <code>//lint 78</code> at the assignment.</li>
 </ul>
 
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void f(int* p)
 {
     void* _Owner o = (void* _Owner)p; /* error 2400 */
@@ -2702,7 +2858,7 @@ void f(int* p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void f(int* p)
 {
     free((void*)p); /* warning 78: still a non-owner */
@@ -2721,7 +2877,7 @@ void f(void)
 }
 </code></pre>
 
-<h3 id="toc_58">A14. Flow analysis</h3>
+<h3 id="toc_60">A14. Flow analysis</h3>
 
 <ul>
 <li>A14.1 The analysis runs on one function at a time. A call is described only by the declaration of the callee.</li>
@@ -2749,7 +2905,7 @@ void f(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void f(int* _Nullable p)
+void f(int* _Opt p)
 {
     if (p == 0) { return; }
     *p = 1; /* ok: the null path does not arrive */
@@ -2764,7 +2920,7 @@ void f(int* _Nullable p)
 
 <pre><code class="language-c">#pragma safety enable
 
-void f(int* _Nullable p)
+void f(int* _Opt p)
 {
     if (p) { *p = 1; } /* ok: only non-null remains */
     else { *p = 2; }   /* warning 33 */
@@ -2828,26 +2984,26 @@ void f(int c)
 <li>A14.9 An implementation that stops analysing a function must report warning 97 once and nothing else in that function.</li>
 </ul>
 
-<h3 id="toc_59">A15. Compatibility of annotated types</h3>
+<h3 id="toc_61">A15. Compatibility of annotated types</h3>
 
-<p><code>_Nullable</code> is checked in two places. The flow analysis checks the value (whether it can be null at that point, branch by branch). The type checks the pointed objects, because writes through a pointer happen later, where the flow analysis does not see them.</p>
-
-<ul>
-<li>A15.1 The value copied by an assignment, argument or return (the top level) may drop <code>_Nullable</code> (<code>T* _Nullable</code> to <code>T*</code>); whether it is null there is checked by the flow analysis (A4.1). It may drop <code>_Owner</code> (A5.3), but it cannot gain <code>_Owner</code>.</li>
-<li>A15.2 Through a pointer, the pointed object is shared, so its annotations must allow every access the destination can make:
+<p><code>_Opt</code> is checked in two places. The flow analysis checks the value (whether it can be null at that point, branch by branch). The type checks the pointed objects, because writes through a pointer happen later, where the flow analysis does not see them.</p>
 
 <ul>
-<li>when the destination pointee is mutable, <code>_Nullable</code> and <code>_Owner</code> must match exactly at every level;</li>
-<li>when the destination pointee is <code>const</code> (read only, as in <code>int * const *</code>), it may add <code>_Nullable</code> but not remove it;</li>
-<li>when the destination pointee is <code>_Out</code> (write only), it may remove <code>_Nullable</code> but not add it: <code>char * _Out *</code> cannot receive <code>char * _Nonnull *</code>, because null may be stored there (issue #523);</li>
+<li>A15.1 The value copied by an assignment, argument or return (the top level) may drop <code>_Opt</code> (<code>T* _Opt</code> to <code>T*</code>); whether it is null there is checked by the flow analysis (A4.1). It may drop <code>_Owner</code> (A5.3), but it cannot gain <code>_Owner</code>.</li>
+<li>A15.2 Through a pointer, the pointed object is shared, so its annotations must allow every access the destination can make. Below the top level a pointer is nullable unless <code>_Nonnull</code> (A4.5):
+
+<ul>
+<li>when the destination pointee is mutable, nullability and <code>_Owner</code> must match exactly at every level;</li>
+<li>when the destination pointee is <code>const</code> (read only, as in <code>int * const *</code>), it may be nullable where the source is <code>_Nonnull</code>, but not the opposite;</li>
+<li>when the destination pointee is <code>_Out</code> (write only), it may be <code>_Nonnull</code> where the source is nullable, but not the opposite: <code>char * _Out *</code> cannot receive <code>char * _Nonnull *</code>, because null may be stored there (issue #523);</li>
 <li><code>&amp;local</code>, a parameter included, is not checked here: the local is nullable and the flow analysis follows its value. As an argument, it is checked against the parameter: <code>&amp;q</code> passed to <code>int * _Nonnull *</code> is warning 35 when <code>q</code> may be null.</li>
 </ul></li>
-<li>A15.3 A function pointer may point to a function that accepts more and promises more: each parameter of the function may add <code>_Nullable</code> (<code>void (*pf)(int *p)</code> may point to <code>void f(int * _Nullable p)</code>, but not the opposite), and its result may remove <code>_Nullable</code>. <code>_Owner</code> on parameters and results must match exactly.</li>
+<li>A15.3 A function pointer may point to a function that accepts more and promises more: each parameter of the function may add <code>_Opt</code> (<code>void (*pf)(int *p)</code> may point to <code>void f(int * _Opt p)</code>, but not the opposite), and its result may remove <code>_Opt</code>. <code>_Owner</code> on parameters and results must match exactly.</li>
 <li>A15.4 A <code>[[nodiscard]]</code> function pointer may point to a function that is not <code>[[nodiscard]]</code>; a pointer without <code>[[nodiscard]]</code> cannot point to a <code>[[nodiscard]]</code> function. This is only between function types: the result of a call is a value, so <code>struct X * _Owner p = malloc(sizeof *p);</code> is fine even though <code>malloc</code> is <code>[[nodiscard]]</code>.</li>
 <li>A15.5 <code>[[noreturn]]</code>/<code>_Noreturn</code> must match exactly.</li>
-<li>A15.6 Only <code>_Nullable</code> and <code>_Owner</code> (and, between functions, <code>[[nodiscard]]</code> and <code>[[noreturn]]</code>) are compared. <code>_Clear</code>, <code>_Uninitialized</code>, <code>_Dtor</code> and <code>_View</code> describe the state of an object and are not part of compatibility: <code>struct X * _Owner p = calloc(1, sizeof *p);</code> is fine with <code>_Clear void * _Owner calloc(...)</code>. <code>const</code> and <code>_Out</code> only select the A15.2 rule.</li>
+<li>A15.6 Only <code>_Opt</code> and <code>_Owner</code> (and, between functions, <code>[[nodiscard]]</code> and <code>[[noreturn]]</code>) are compared. <code>_Clear</code>, <code>_Uninitialized</code>, <code>_Dtor</code> and <code>_View</code> describe the state of an object and are not part of compatibility: <code>struct X * _Owner p = calloc(1, sizeof *p);</code> is fine with <code>_Clear void * _Owner calloc(...)</code>. <code>const</code> and <code>_Out</code> only select the A15.2 rule.</li>
 <li>A15.7 These rules apply only when the extensions are on (<code>#pragma safety enable</code>); otherwise compatibility is the one in C23 6.2.7.</li>
-<li>A15.8 In <code>c ? a : b</code> the <code>_Nullable</code> of the result value is decided by the flow analysis, per branch (<code>p ? p : 0</code> may be null, <code>p ? p : q</code> is not), and <code>_Owner</code> stays in the type. Below the value, <code>a</code> and <code>b</code> point to shared objects, so <code>_Nullable</code> and <code>_Owner</code> must match at every pointee level: with <code>int ** n</code> and <code>int * _Nonnull * nn</code>, <code>c ? n : nn</code> is incompatible.</li>
+<li>A15.8 In <code>c ? a : b</code> the <code>_Opt</code> of the result value is decided by the flow analysis, per branch (<code>p ? p : 0</code> may be null, <code>p ? p : q</code> is not), and <code>_Owner</code> stays in the type. Below the value, <code>a</code> and <code>b</code> point to shared objects, so nullability (A4.5) and <code>_Owner</code> must match at every pointee level: with <code>int ** n</code> and <code>int * _Nonnull * nn</code>, <code>c ? n : nn</code> is incompatible.</li>
 </ul>
 
 <p>Examples. Each line says what could go wrong if it were accepted.</p>
@@ -2857,14 +3013,14 @@ void f(int c)
 <pre><code class="language-c">#pragma safety enable
 
 void f_ptr(int* p);
-void f_opt(int* _Nullable p);
+void f_opt(int* _Opt p);
 int* g_opt(void);
 int* _Nonnull g_nonnull(void);
 void get(char* _Out _Owner* p);
 void take(int* _Nonnull* p);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
-void examples(int* _Nullable q, int* _Owner o, int* _Nonnull* nn, int** n, char* _Owner _Nonnull* ps, int c)
+void examples(int* _Opt q, int* _Owner o, int* _Nonnull* nn, int** n, char* _Owner _Nonnull* ps, int c)
 {
     /* A15.1 the copied value */
     int* _Nonnull a = q;         /* warning 35: q may be null here */
@@ -2884,7 +3040,7 @@ void examples(int* _Nullable q, int* _Owner o, int* _Nonnull* nn, int** n, char*
 
     /* A15.3 function pointers: calls through pf go to the function */
     void (*pf1)(int* p) = f_opt; /* ok: f_opt accepts more than pf1 passes */
-    void (*pf2)(int* _Nullable p) = f_ptr; /* warning 54: pf2(0) would reach f_ptr */
+    void (*pf2)(int* _Opt p) = f_ptr; /* warning 54: pf2(0) would reach f_ptr */
     int* (*pg1)(void) = g_nonnull; /* ok: g_nonnull promises more */
     int* _Nonnull (*pg2)(void) = g_opt; /* warning 54: g_opt may return null */
 
@@ -2912,7 +3068,7 @@ void attributes(void)
 }
 </code></pre>
 
-<h3 id="toc_60">A16. <code>restrict</code> and parameters that may alias</h3>
+<h3 id="toc_62">A16. <code>restrict</code> and parameters that may alias</h3>
 
 <ul>
 <li>A16.1 Two pointer parameters with the same pointed type, neither <code>restrict</code>, may point to the same object. The implementation must be correct in that case.</li>
@@ -2994,14 +3150,14 @@ int* f(int* restrict p)
 }
 </code></pre>
 
-<h2 id="toc_61">Appendix B - Hypotheses</h2>
+<h2 id="toc_63">Appendix B - Hypotheses</h2>
 
 <p>A hypothesis is a possibility the declarations do not rule out, such as two
 pointers being the same object. Each hypothesis is a branch, like a side of
 an <code>if</code>, and its values are alternatives of the same pass. A diagnostic that
 only a hypothesis supports names it: &quot;in case b == a: ...&quot;.</p>
 
-<h3 id="toc_62">B.1 The Result of a Call</h3>
+<h3 id="toc_64">B.1 The Result of a Call</h3>
 
 <p>At the caller, a pointer returned by a call is a new object or one of the
 arguments:</p>
@@ -3020,7 +3176,7 @@ B.2: a write through the result changes one object per path.</li>
 
 <p>All hypotheses are alternatives of one pass: nothing is analysed again.</p>
 
-<h3 id="toc_63">B.2 Parameters That May Be the Same Object</h3>
+<h3 id="toc_65">B.2 Parameters That May Be the Same Object</h3>
 
 <p>In the callee, all hypotheses are made at the entry of the function:</p>
 
@@ -3039,7 +3195,7 @@ hypothesis, as the two sides of an <code>if</code>: they are never on the same p
 <p><code>a == b</code> is false on one side and true on the other: both branches are
 analysed. As in B.1, everything is one pass.</p>
 
-<h3 id="toc_64">B.3 <code>restrict</code></h3>
+<h3 id="toc_66">B.3 <code>restrict</code></h3>
 
 <p><code>restrict</code> removes a hypothesis, and the check moves to the other side:</p>
 

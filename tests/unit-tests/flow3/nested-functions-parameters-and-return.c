@@ -8,7 +8,7 @@
 
 typedef unsigned long size_t;
 _Uninitialized void* _Owner malloc(size_t sz);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct S { int a; int b; };
 struct person { char* _Owner name; };

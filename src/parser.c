@@ -59,7 +59,7 @@ int initializer_init_new(struct parser_ctx* ctx,
 
 struct defer_statement* _Owner defer_statement(struct parser_ctx* ctx);
 
-void defer_statement_delete(struct defer_statement* _Owner _Nullable p)
+void defer_statement_delete(struct defer_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -650,7 +650,7 @@ static void check_indentation_style(const struct parser_ctx* ctx, const struct t
     }
 }
 
-static void format_refix_preceding_comments(const struct parser_ctx* ctx, const struct token* _Nullable boundary)
+static void format_refix_preceding_comments(const struct parser_ctx* ctx, const struct token* _Opt boundary)
 {
     /*
         -format only: outside it this is pure extra work, and worse than
@@ -1034,7 +1034,7 @@ static void diagnostic_print(const struct diagnostic_item* e, struct parser_ctx*
 }
 
 /* Free one entry and all its children. next must already be detached. */
-static void diagnostic_free(struct diagnostic_item* _Owner _Nullable e)
+static void diagnostic_free(struct diagnostic_item* _Owner _Opt e)
 {
     if (e)
     {
@@ -1246,7 +1246,7 @@ static void stringfy(const char* input, char* json_str_message, int output_size)
     json_str_message[k] = '\0';
 }
 
-static void ss_print_sarif_uri(struct osstream* ss, const char* _Nullable path)
+static void ss_print_sarif_uri(struct osstream* ss, const char* _Opt path)
 {
     static const char* const hex = "0123456789ABCDEF";
 
@@ -1298,8 +1298,8 @@ static void ss_append_indented(struct osstream* dest, const char* text)
 
 _Bool diagnostic(enum diagnostic_id w,
     const struct parser_ctx* ctx,
-    const struct token* _Nullable p_token_opt,
-    const struct marker* _Nullable p_marker_temp,
+    const struct token* _Opt p_token_opt,
+    const struct marker* _Opt p_marker_temp,
     const char* fmt, ...)
 {
     if (options_diagnostic_is_muted(&ctx->options, w))
@@ -1676,7 +1676,7 @@ bool first_of_type_qualifier_token(const struct token* p_token)
         p_token->type == TK_KEYWORD_CAKE_UNINITIALIZED ||
         p_token->type == TK_KEYWORD_CAKE_CLEAR ||
         p_token->type == TK_KEYWORD_CAKE_VIEW ||
-        p_token->type == TK_KEYWORD_CAKE_NULLABLE ||
+        p_token->type == TK_KEYWORD_CAKE_OPT ||
         p_token->type == TK_KEYWORD_CAKE_NONNULL;
 
     // __fastcall
@@ -1691,7 +1691,7 @@ bool first_of_type_qualifier(const struct parser_ctx* ctx)
     return first_of_type_qualifier_token(ctx->current);
 }
 
-struct map_entry* find_tag(struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct map_entry* find_tag(struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     if (ppscope_opt != NULL)
         *ppscope_opt = NULL; // out
@@ -1711,7 +1711,7 @@ struct map_entry* find_tag(struct parser_ctx* ctx, const char* lexeme, struct sc
     return NULL;
 }
 
-struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct map_entry* find_variables(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     if (ppscope_opt != NULL)
         *ppscope_opt = NULL; // out
@@ -1777,7 +1777,7 @@ struct struct_or_union_specifier* find_struct_or_union_specifier(const struct pa
     return p;
 }
 
-struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     struct map_entry* p_entry = find_variables(ctx, lexeme, ppscope_opt);
 
@@ -1798,7 +1798,7 @@ struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lex
     return NULL;
 }
 
-struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope* _Nullable* _Nullable ppscope_opt)
+struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt)
 {
     struct map_entry* p_entry = find_variables(ctx, lexeme, ppscope_opt);
 
@@ -2340,8 +2340,8 @@ enum token_type is_keyword(const char* text, const struct platform* target)
         if (strcmp("_Clear", text) == 0)
             return TK_KEYWORD_CAKE_CLEAR; /* extension: param zeroes pointee / return pointee all-zero */
 
-        if (strcmp("_Nullable", text) == 0)
-            return TK_KEYWORD_CAKE_NULLABLE; /* extension */
+        if (strcmp("_Opt", text) == 0)
+            return TK_KEYWORD_CAKE_OPT; /* extension */
 
         if (strcmp("_Nonnull", text) == 0)
             return TK_KEYWORD_CAKE_NONNULL; /* extension: return never null */
@@ -2711,7 +2711,7 @@ static void check_dianostic_suppression_after(struct parser_ctx* ctx, const stru
     check_dianostic_suppression_phase(ctx, p_token, 1);
 }
 
-static void parser_skip_blanks(struct parser_ctx* ctx, struct token* _Nullable* _Nullable pp_token_lint)
+static void parser_skip_blanks(struct parser_ctx* ctx, struct token** _Opt pp_token_lint)
 {
     while (ctx->current && !(ctx->current->flags & TK_FLAG_FINAL))
     {
@@ -2813,7 +2813,7 @@ void find_definition_report(const struct parser_ctx* ctx)
         ctx->p_find_definition->lexeme);
 }
 
-void find_definition_set(struct parser_ctx* ctx, const struct token* _Nullable p_definition)
+void find_definition_set(struct parser_ctx* ctx, const struct token* _Opt p_definition)
 {
     if (ctx->p_find_definition == NULL)
         ctx->p_find_definition = p_definition;
@@ -2862,7 +2862,7 @@ void ctx_print(const struct parser_ctx* ctx, const char* fmt, ...)
     va_end(args);
 }
 
-bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Nullable p_token)
+bool complete_is_cursor(const struct parser_ctx* ctx, const struct token* _Opt p_token)
 {
     if (ctx->options.request != REQUEST_COMPLETE || p_token == NULL ||
         (p_token->flags & TK_FLAG_MACRO_EXPANDED) ||
@@ -3016,7 +3016,7 @@ void unexpected_end_of_file(const struct parser_ctx* ctx)
 }
 
 NODISCARD
-static int parser_match_tk_core(struct parser_ctx* ctx, enum token_type type, struct token* _Nullable* _Nullable pp_token_lint)
+static int parser_match_tk_core(struct parser_ctx* ctx, enum token_type type, struct token** _Opt pp_token_lint)
 {
     int error = 0;
     if (ctx->current != NULL)
@@ -3053,7 +3053,7 @@ int parser_match_tk(struct parser_ctx* ctx, enum token_type type)
 }
 
 NODISCARD
-int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token* _Nullable* pp_token_lint)
+int parser_match_tk_lint(struct parser_ctx* ctx, enum token_type type, struct token** pp_token_lint)
 {
     return parser_match_tk_core(ctx, type, pp_token_lint);
 }
@@ -3240,7 +3240,7 @@ int add_specifier(const struct parser_ctx* ctx,
     return 0;
 }
 
-void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Nullable p)
+void declaration_specifiers_delete(_Dtor struct declaration_specifiers* _Owner _Opt p)
 {
     if (p)
     {
@@ -3273,7 +3273,7 @@ void declaration_specifiers_add(struct declaration_specifiers* list, struct decl
 }
 
 static void apply_gcc_struct_attributes(struct struct_or_union_specifier* p_struct,
-                                        const struct attribute_specifier_sequence* _Nullable p_attributes);
+                                        const struct attribute_specifier_sequence* _Opt p_attributes);
 
 struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* ctx,
     enum storage_class_specifier_flags default_storage_flag)
@@ -3293,7 +3293,7 @@ struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* 
     if (ctx->current == NULL)
         return NULL;
 
-    _Nullable struct declaration_specifiers* _Owner p_declaration_specifiers = calloc(1, sizeof(struct declaration_specifiers));
+    struct declaration_specifiers* _Owner p_declaration_specifiers = calloc(1, sizeof(struct declaration_specifiers));
 
     try
     {
@@ -3538,8 +3538,10 @@ struct declaration_specifiers* _Owner declaration_specifiers(struct parser_ctx* 
     return p_declaration_specifiers;
 }
 
+static void report_misplaced_opt(struct parser_ctx* ctx, struct token* _Opt p_first);
+
 struct declaration* _Owner declaration_core(struct parser_ctx* ctx,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence /* SINK */,
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence /* SINK */,
     bool can_be_function_definition,
     bool* is_function_definition,
     enum storage_class_specifier_flags default_storage_class_specifier_flags,
@@ -3688,6 +3690,8 @@ struct declaration* _Owner declaration_core(struct parser_ctx* ctx,
 
                 p_declaration->last_token = ctx->current;
 
+                report_misplaced_opt(ctx, p_declaration->first_token);
+
                 if (ctx->current->type == '{')
                 {
                     if (can_be_function_definition)
@@ -3768,7 +3772,7 @@ struct declaration* _Owner declaration_core(struct parser_ctx* ctx,
 }
 
 struct declaration* _Owner declaration(struct parser_ctx* ctx,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence,
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence,
     enum storage_class_specifier_flags storage_specifier_flags,
     bool extern_declaration);
 
@@ -3794,7 +3798,7 @@ struct declaration* _Owner function_definition_or_declaration(struct parser_ctx*
 
 struct simple_declaration* _Owner simple_declaration(struct parser_ctx* ctx,
     bool ignore_semicolon,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
 
     if (ctx->current == NULL)
@@ -3807,7 +3811,7 @@ struct simple_declaration* _Owner simple_declaration(struct parser_ctx* ctx,
     enum storage_class_specifier_flags storage_specifier_flags = STORAGE_SPECIFIER_BLOCK_SCOPE;
     /*
     * simple-declaration:
-    * declaration-specifiers init-declarator-list _Nullable ;
+    * declaration-specifiers init-declarator-list _Opt ;
     * attribute-specifier-sequence declaration-specifiers init-declarator-list ;
     */
 
@@ -3895,7 +3899,7 @@ static void check_const_candidate_parameters(const struct parser_ctx* ctx, struc
 static void check_unused_parameters(const struct parser_ctx* ctx, struct parameter_list* parameter_list);
 
 /* the parameter checks of a function body: a function definition, a local function or a function literal */
-void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Nullable p_function_declarator)
+void check_function_parameters(const struct parser_ctx* ctx, struct function_declarator* _Opt p_function_declarator)
 {
     if (p_function_declarator &&
         p_function_declarator->parameter_type_list_opt &&
@@ -4046,7 +4050,7 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
 struct secondary_block* _Owner secondary_block(struct parser_ctx* ctx);
 
 struct declaration* _Owner declaration(struct parser_ctx* ctx,
-    struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence,
+    struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence,
     enum storage_class_specifier_flags storage_specifier_flags,
     bool extern_declaration)
 {
@@ -4253,7 +4257,7 @@ struct declaration* _Owner declaration(struct parser_ctx* ctx,
 // declaration-specifier attribute-specifier-sequenceopt
 // declaration-specifier declaration-specifiers
 
-void declaration_specifier_delete(struct declaration_specifier* _Owner _Nullable p)
+void declaration_specifier_delete(struct declaration_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -4308,24 +4312,24 @@ struct declaration_specifier* _Owner declaration_specifier(struct parser_ctx* ct
     return p_declaration_specifier;
 }
 
-struct init_declarator* _Nonnull _Owner init_declarator_add_ref(struct init_declarator* p)
+struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void init_declarator_delete(struct init_declarator* _Owner _Nullable p)
+void init_declarator_release(struct init_declarator* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29
         }
 
         initializer_delete(p->initializer);
-        declarator_delete(p->p_declarator);
+        declarator_release(p->p_declarator);
         assert(p->next == NULL);
         free(p); //lint 29 assert line 4312
     }
@@ -4454,7 +4458,7 @@ static bool trying_to_use_vm_type_from_enclosing_function(const struct type* p_t
 static void check_array_bracket_qualifiers(const struct parser_ctx* ctx,
                                            const struct type* p_type,
                                            bool is_parameter,
-                                           const struct token* _Nullable p_token)
+                                           const struct token* _Opt p_token)
 {
     const struct type* p = p_type;
     bool outermost = true;
@@ -4498,6 +4502,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
         p_init_declarator = calloc(1, sizeof(struct init_declarator));
         if (p_init_declarator == NULL)
             throw;
+        p_init_declarator->ref_count = 1;
 
         struct token* tkname = NULL;
 
@@ -4544,25 +4549,6 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
             type_destroy(&t);
         }
 
-        /*
-            a pointer variable is nullable unless _Nonnull: a local has its value tracked by
-            flow; a file scope or static one was written somewhere else, like a member
-        */
-        if (
-            !(p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_TYPEDEF) &&
-            type_is_pointer(&p_init_declarator->p_declarator->object.type) &&
-            !(p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            if (p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-            {
-                const bool is_local = is_automatic_variable(p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags);
-                if (ctx->options.safety_enabled) diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_init_declarator->p_declarator->first_token_opt ? p_init_declarator->p_declarator->first_token_opt : ctx->current, NULL,
-                           is_local ?
-                           "redundant '_Nullable': a local pointer is always nullable" :
-                           "redundant '_Nullable': a file scope or static pointer is nullable by default");
-            }
-            p_init_declarator->p_declarator->object.type.type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-        }
 
         if ((p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_RESTRICT) &&
             !(p_init_declarator->p_declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_ARRAY_BRACKET) /*error 1000*/ &&
@@ -4947,14 +4933,14 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                 * }
                 */
                 struct hash_item_set item = { 0 };
-                item.p_declarator = declarator_add_ref(p_previous_declarator);
+                item.p_declarator = declarator_share(p_previous_declarator);
                 hashmap_set(&ctx->scopes.tail->variables, declarator_name, &item);
                 hash_item_set_destroy(&item);
             }
             else
             {
                 struct hash_item_set item = { 0 };
-                item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+                item.p_init_declarator = init_declarator_share(p_init_declarator);
                 hashmap_set(&ctx->scopes.tail->variables, declarator_name, &item);
                 hash_item_set_destroy(&item);
 
@@ -4987,7 +4973,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
         {
             /* first time we see this declarator */
             struct hash_item_set item = { 0 };
-            item.p_init_declarator = init_declarator_add_ref(p_init_declarator);
+            item.p_init_declarator = init_declarator_share(p_init_declarator);
             hashmap_set(&ctx->scopes.tail->variables, declarator_name, &item);
             hash_item_set_destroy(&item);
         }
@@ -5246,12 +5232,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
 
                     type_set_qualifiers_using_declarator(&t, p_init_declarator->p_declarator);
 
-                    /* nothing was written: like any variable, an auto pointer is nullable (only parameters are non-null by default) */
-                    if (type_is_pointer(&t))
-                    {
-                        t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_NONNULL;
-                        t.type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-                    }
+                    t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_NONNULL;
 
                     type_visit_to_mark_anonymous(&t);
                     type_swap(&p_init_declarator->p_declarator->object.type, &t);
@@ -5585,7 +5566,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
     }
     catch
     {
-        init_declarator_delete(p_init_declarator);
+        init_declarator_release(p_init_declarator);
         p_init_declarator = NULL;
     }
 
@@ -5613,7 +5594,7 @@ void init_declarator_list_destroy(_Dtor struct init_declarator_list* p)
     {
         struct init_declarator* _Owner next = item->next;
         item->next = NULL;
-        init_declarator_delete(item);
+        init_declarator_release(item);
         item = next;
     }
 }
@@ -5660,7 +5641,7 @@ struct init_declarator_list init_declarator_list(struct parser_ctx* ctx,
     return init_declarator_list;
 }
 
-void storage_class_specifier_delete(struct storage_class_specifier* _Owner _Nullable p)
+void storage_class_specifier_delete(struct storage_class_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -5765,7 +5746,7 @@ void storage_class_specifiers_push(struct storage_class_specifiers* p,
     }
 
 }
-void storage_class_specifier_node_delete(struct storage_class_specifier_node* _Owner _Nullable p)
+void storage_class_specifier_node_delete(struct storage_class_specifier_node* _Owner _Opt p)
 {
     if (p)
     {
@@ -5774,7 +5755,7 @@ void storage_class_specifier_node_delete(struct storage_class_specifier_node* _O
     }
 }
 
-void storage_class_specifiers_delete(struct storage_class_specifiers* _Nullable _Owner p)
+void storage_class_specifiers_delete(struct storage_class_specifiers* _Opt _Owner p)
 {
     if (p)
     {
@@ -5968,7 +5949,7 @@ struct typeof_specifier* _Owner typeof_specifier(struct parser_ctx* ctx)
     return p_typeof_specifier;
 }
 
-void typeof_specifier_argument_delete(struct typeof_specifier_argument* _Owner _Nullable p)
+void typeof_specifier_argument_delete(struct typeof_specifier_argument* _Owner _Opt p)
 {
     if (p)
     {
@@ -5978,7 +5959,7 @@ void typeof_specifier_argument_delete(struct typeof_specifier_argument* _Owner _
     }
 }
 
-void typeof_specifier_delete(struct typeof_specifier* _Owner _Nullable p)
+void typeof_specifier_delete(struct typeof_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -5988,13 +5969,13 @@ void typeof_specifier_delete(struct typeof_specifier* _Owner _Nullable p)
     }
 }
 
-void type_specifier_delete(struct type_specifier* _Owner _Nullable p)
+void type_specifier_delete(struct type_specifier* _Owner _Opt p)
 {
     if (p)
     {
-        struct_or_union_specifier_delete(p->struct_or_union_specifier);
+        struct_or_union_specifier_release(p->struct_or_union_specifier);
         typeof_specifier_delete(p->typeof_specifier);
-        enum_specifier_delete(p->enum_specifier);
+        enum_specifier_release(p->enum_specifier);
         atomic_type_specifier_delete(p->atomic_type_specifier);
         expression_delete(p->bitint_constant_expression);
         free(p);
@@ -6255,7 +6236,7 @@ enum msvc_declspec_flags msvc_declspec_sequence_opt(struct parser_ctx* ctx)
     return msvc_declspec_flags;
 }
 
-static void gcc_attribute(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Nullable p_out)
+static void gcc_attribute(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Opt p_out)
 {
     /*
     * attribute :
@@ -6361,7 +6342,7 @@ static void gcc_attribute(struct parser_ctx* ctx, struct attribute_specifier_seq
     }
 }
 
-static void gcc_attribute_list(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Nullable p_out)
+static void gcc_attribute_list(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Opt p_out)
 {
     /*
     * attribute-list:
@@ -6396,7 +6377,7 @@ static void gcc_attribute_list(struct parser_ctx* ctx, struct attribute_specifie
     }
 }
 
-void gcc_attribute_specifier_opt(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Nullable p_out)
+void gcc_attribute_specifier_opt(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Opt p_out)
 {
     /*
     * attribute-specifier:
@@ -6809,9 +6790,9 @@ struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const s
     return NULL;
 }
 
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_add_ref(struct struct_or_union_specifier* p)
+struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
@@ -6820,13 +6801,13 @@ bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* 
     return p->first_token->type == TK_KEYWORD_UNION;
 }
 
-void struct_or_union_specifier_delete(struct struct_or_union_specifier* _Owner _Nullable p)
+void struct_or_union_specifier_release(struct struct_or_union_specifier* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29 (not leak)
         }
 
@@ -6843,7 +6824,7 @@ void struct_or_union_specifier_delete(struct struct_or_union_specifier* _Owner _
     declaration, not to the type.
 */
 static void apply_gcc_struct_attributes(struct struct_or_union_specifier* p_struct,
-                                        const struct attribute_specifier_sequence* _Nullable p_attributes)
+                                        const struct attribute_specifier_sequence* _Opt p_attributes)
 {
     if (p_attributes == NULL || p_struct->member_declaration_list.head == NULL)
         return;
@@ -6873,6 +6854,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
         p_struct_or_union_specifier = calloc(1, sizeof * p_struct_or_union_specifier);
         if (p_struct_or_union_specifier == NULL)
             throw;
+        p_struct_or_union_specifier->ref_count = 1;
 
         ctx->unique_tag_id++;
         p_struct_or_union_specifier->unique_id = ctx->unique_tag_id;
@@ -6971,7 +6953,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                     }
 
                     struct hash_item_set item = { 0 };
-                    item.p_struct_or_union_specifier = struct_or_union_specifier_add_ref(p_struct_or_union_specifier);
+                    item.p_struct_or_union_specifier = struct_or_union_specifier_share(p_struct_or_union_specifier);
                     hashmap_set(&ctx->scopes.tail->tags,
                         p_struct_or_union_specifier->tagtoken->lexeme,
                         &item);
@@ -6993,7 +6975,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                         p_struct_or_union_specifier->scope_level = ctx->scopes.tail->scope_level;
 
                         struct hash_item_set item = { 0 };
-                        item.p_struct_or_union_specifier = struct_or_union_specifier_add_ref(p_struct_or_union_specifier);
+                        item.p_struct_or_union_specifier = struct_or_union_specifier_share(p_struct_or_union_specifier);
                         hashmap_set(&ctx->scopes.tail->tags,
                             p_struct_or_union_specifier->tagtoken->lexeme,
                             &item);
@@ -7046,7 +7028,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
             p_struct_or_union_specifier->scope_level = ctx->scopes.tail->scope_level;
 
             struct hash_item_set item = { 0 };
-            item.p_struct_or_union_specifier = struct_or_union_specifier_add_ref(p_struct_or_union_specifier);
+            item.p_struct_or_union_specifier = struct_or_union_specifier_share(p_struct_or_union_specifier);
             hashmap_set(&ctx->scopes.tail->tags, p_struct_or_union_specifier->tag_name, &item);
             hash_item_set_destroy(&item);
         }
@@ -7241,7 +7223,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
     }
     catch
     {
-        struct_or_union_specifier_delete(p_struct_or_union_specifier);
+        struct_or_union_specifier_release(p_struct_or_union_specifier);
         p_struct_or_union_specifier = NULL;
     }
 
@@ -7283,7 +7265,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
             }
 
             /* found: leave the parser like an error */
-            struct_or_union_specifier_delete(p_struct_or_union_specifier);
+            struct_or_union_specifier_release(p_struct_or_union_specifier);
             p_struct_or_union_specifier = NULL;
         }
     }
@@ -7541,13 +7523,13 @@ struct member_declarator* _Owner member_declarator(
     return p_member_declarator;
 }
 
-void member_declarator_delete(struct member_declarator* _Owner _Nullable p)
+void member_declarator_delete(struct member_declarator* _Owner _Opt p)
 {
     if (p)
     {
         expression_delete(p->constant_expression);
         assert(p->next == NULL);
-        declarator_delete(p->declarator);
+        declarator_release(p->declarator);
         free(p); //lint 29 assert line 7459
     }
 }
@@ -7566,7 +7548,7 @@ void member_declarator_list_add(struct member_declarator_list* list, struct memb
     list->tail = p_item;
 }
 
-void member_declarator_list_delete(struct member_declarator_list* _Owner _Nullable p)
+void member_declarator_list_delete(struct member_declarator_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -7665,7 +7647,7 @@ void member_declaration_list_destroy(_Dtor struct member_declaration_list* p)
 
 struct member_declaration_list member_declaration_list(struct parser_ctx* ctx, struct struct_or_union_specifier* p_struct_or_union_specifier)
 {
-    _Nullable struct member_declaration_list list = { 0 };
+    struct member_declaration_list list = { 0 };
     // member_declaration
     // member_declaration_list member_declaration
 
@@ -7704,7 +7686,7 @@ struct member_declaration_list member_declaration_list(struct parser_ctx* ctx, s
     return list;
 }
 
-void member_declaration_delete(struct member_declaration* _Owner _Nullable p)
+void member_declaration_delete(struct member_declaration* _Owner _Opt p)
 {
     if (p)
     {
@@ -7733,6 +7715,8 @@ struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
         p_member_declaration = calloc(1, sizeof(struct member_declaration));
         if (p_member_declaration == NULL)
             throw;
+
+        struct token* const p_member_first_token = ctx->current;
 
         // attribute_specifier_sequence_opt specifier_qualifier_list member_declarator_list_opt ';'
         // static_assertion
@@ -7819,6 +7803,7 @@ struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
                 throw;
             }
 
+            report_misplaced_opt(ctx, p_member_first_token);
             check_no_space_before_semicolon_style(ctx, ctx->current);
             if (parser_match_tk(ctx, ';') != 0)
                 throw;
@@ -8030,7 +8015,7 @@ void specifier_qualifier_list_add(struct specifier_qualifier_list* list, struct 
     list->tail = p_item;
 }
 
-void specifier_qualifier_list_delete(struct specifier_qualifier_list* _Owner _Nullable p)
+void specifier_qualifier_list_delete(struct specifier_qualifier_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -8190,7 +8175,7 @@ struct specifier_qualifier_list* _Owner specifier_qualifier_list(struct parser_c
     return p_specifier_qualifier_list;
 }
 
-void type_specifier_qualifier_delete(struct type_specifier_qualifier* _Owner _Nullable p)
+void type_specifier_qualifier_delete(struct type_specifier_qualifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -8263,19 +8248,19 @@ const struct enumerator* find_enumerator_by_value(const struct parser_ctx* ctx, 
     return NULL;
 }
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_add_ref(struct enum_specifier* p)
+struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void enum_specifier_delete(struct enum_specifier* _Owner _Nullable p)
+void enum_specifier_release(struct enum_specifier* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29
         }
 
@@ -8296,12 +8281,12 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
     /*
     * enum-specifier:
     *
-    * "enum" attribute-specifier-sequence opt identifier _Nullable enum-type-specifier _Nullable
+    * "enum" attribute-specifier-sequence opt identifier _Opt enum-type-specifier _Opt
     * { enumerator-list }
     *
-    * "enum" attribute-specifier-sequence opt identifier _Nullable enum-type-specifier _Nullable
+    * "enum" attribute-specifier-sequence opt identifier _Opt enum-type-specifier _Opt
     * { enumerator-list , }
-    * enum identifier enum-type-specifier _Nullable
+    * enum identifier enum-type-specifier _Opt
     */
 
     struct enum_specifier* _Owner p_enum_specifier = NULL;
@@ -8319,6 +8304,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
         p_enum_specifier = calloc(1, sizeof * p_enum_specifier);
         if (p_enum_specifier == NULL)
             throw;
+        p_enum_specifier->ref_count = 1;
 
         p_enum_specifier->first_token = ctx->current;
         if (parser_match_tk(ctx, TK_KEYWORD_ENUM) != 0)
@@ -8495,7 +8481,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
                 throw;
 
             struct hash_item_set item = { 0 };
-            item.p_enum_specifier = enum_specifier_add_ref(p_enum_specifier);
+            item.p_enum_specifier = enum_specifier_share(p_enum_specifier);
             hashmap_set(&ctx->scopes.tail->tags, p_enum_specifier->tag_name, &item);
             hash_item_set_destroy(&item);
 
@@ -8552,7 +8538,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
                 p_enum_specifier->p_complete_enum_specifier = p_enum_specifier;
                 p_enum_specifier->first_tag_token = p_enum_specifier->tag_token;
                 struct hash_item_set item = { 0 };
-                item.p_enum_specifier = enum_specifier_add_ref(p_enum_specifier);
+                item.p_enum_specifier = enum_specifier_share(p_enum_specifier);
                 hashmap_set(&ctx->scopes.tail->tags, p_enum_specifier->tag_name, &item);
                 hash_item_set_destroy(&item);
             }
@@ -8560,7 +8546,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
     }
     catch
     {
-        enum_specifier_delete(p_enum_specifier);
+        enum_specifier_release(p_enum_specifier);
         p_enum_specifier = NULL;
     }
 
@@ -8605,7 +8591,7 @@ struct enum_specifier* _Owner enum_specifier(struct parser_ctx* ctx)
         }
 
         /* found: leave the parser like an error */
-        enum_specifier_delete(p_enum_specifier);
+        enum_specifier_release(p_enum_specifier);
         p_enum_specifier = NULL;
     }
 
@@ -8640,7 +8626,7 @@ void enumerator_list_destroy(_Dtor struct enumerator_list* p)
     {
         struct enumerator* _Owner next = item->next;
         item->next = NULL;
-        enumerator_delete(item);
+        enumerator_release(item);
         item = next;
     }
 }
@@ -8677,7 +8663,7 @@ static void update_enumerator_list_range(const struct enumerator* p_enumerator, 
     }
 }
 
-struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Nullable prev_decl_same_scope)
+struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Opt prev_decl_same_scope)
 {
 
     /*
@@ -8788,19 +8774,19 @@ struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_speci
     return enumeratorlist;
 }
 
-struct enumerator* _Nonnull _Owner enumerator_add_ref(struct enumerator* p)
+struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void enumerator_delete(struct enumerator* _Owner _Nullable p)
+void enumerator_release(struct enumerator* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29 not a leak
         }
 
@@ -8825,7 +8811,7 @@ static bool enumerator_value_fits_underlying(const struct parser_ctx* ctx, const
 
 struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
     const struct enum_specifier* p_enum_specifier,
-    const struct enum_specifier* _Nullable prev_decl_same_scope,
+    const struct enum_specifier* _Opt prev_decl_same_scope,
     struct object* p_next_enumerator_value,
     struct integer128* min_value,
     struct integer128* max_value,
@@ -8843,6 +8829,7 @@ struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
         p_enumerator = calloc(1, sizeof(struct enumerator));
         if (p_enumerator == NULL)
             throw;
+        p_enumerator->ref_count = 1;
 
         p_enumerator->enum_specifier = p_enum_specifier;
         struct token* name = ctx->current;
@@ -8872,7 +8859,7 @@ struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
         }
 
         struct hash_item_set item = { 0 };
-        item.p_enumerator = enumerator_add_ref(p_enumerator);
+        item.p_enumerator = enumerator_share(p_enumerator);
         hashmap_set(&ctx->scopes.tail->variables, p_enumerator->token->lexeme, &item);
         hash_item_set_destroy(&item);
 
@@ -8955,13 +8942,13 @@ struct enumerator* _Owner enumerator(struct parser_ctx* ctx,
     }
     catch
     {
-        enumerator_delete(p_enumerator);
+        enumerator_release(p_enumerator);
         p_enumerator = NULL;
     }
     return p_enumerator;
 }
 
-void alignment_specifier_delete(struct alignment_specifier* _Owner _Nullable p)
+void alignment_specifier_delete(struct alignment_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -9030,7 +9017,7 @@ struct alignment_specifier* _Owner alignment_specifier(struct parser_ctx* ctx)
     return alignment_specifier;
 }
 
-void atomic_type_specifier_delete(struct atomic_type_specifier* _Owner _Nullable p)
+void atomic_type_specifier_delete(struct atomic_type_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -9125,13 +9112,13 @@ struct type_qualifier* _Owner type_qualifier(struct parser_ctx* ctx)
     }
 
     /* nullability is part of the declaration with or without safety: the worst case is the same */
-    if (ctx->current->type == TK_KEYWORD_CAKE_NULLABLE)
-        p_type_qualifier->flags = TYPE_QUALIFIER_CAKE_NULLABLE;
+    if (ctx->current->type == TK_KEYWORD_CAKE_OPT)
+        p_type_qualifier->flags = TYPE_QUALIFIER_CAKE_OPT;
     else if (ctx->current->type == TK_KEYWORD_CAKE_NONNULL)
         p_type_qualifier->flags = TYPE_QUALIFIER_CAKE_NONNULL;
 
     /* without -annotations the others are ignored, like empty macros */
-    if (ctx->options.safety_enabled)
+    if (ctx->options.enable_cake_contracts)
     {
         switch (ctx->current->type)
         {
@@ -9177,7 +9164,7 @@ struct type_qualifier* _Owner type_qualifier(struct parser_ctx* ctx)
 }
 //
 
-void function_specifier_delete(struct function_specifier* _Owner _Nullable p)
+void function_specifier_delete(struct function_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -9223,19 +9210,19 @@ struct function_specifier* _Owner function_specifier(struct parser_ctx* ctx)
     return p_function_specifier;
 }
 
-struct declarator* _Nonnull _Owner declarator_add_ref(struct declarator* p)
+struct declarator* _Nonnull _Owner declarator_share(struct declarator* p)
 {
-    p->has_shared_ownership = true;
+    p->ref_count++;
     return p; //lint 78
 }
 
-void declarator_delete(struct declarator* _Owner _Nullable p)
+void declarator_release(struct declarator* _Owner _Opt p)
 {
     if (p)
     {
-        if (p->has_shared_ownership)
+        p->ref_count--;
+        if (p->ref_count > 0)
         {
-            p->has_shared_ownership = false;
             return; //lint 29 not a leak
         }
 
@@ -9257,7 +9244,7 @@ void declarator_delete(struct declarator* _Owner _Nullable p)
 */
 static int function_compile_asserts(struct parser_ctx* ctx,
     struct declarator* p_declarator,
-    struct declaration_specifiers* _Nullable p_declaration_specifiers_opt)
+    struct declaration_specifiers* _Opt p_declaration_specifiers_opt)
 {
     if (p_declarator->direct_declarator == NULL)
         return 0;
@@ -9281,6 +9268,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
             type_destroy(&return_type);
             return 1;
         }
+        p_result->ref_count = 1;
         type_swap(&p_result->object.type, &return_type);
         make_object(&p_result->object.type, &p_result->object, MAKE_STATE_UNITIALIZED, &ctx->options.platform);
         free(p_result->object.member_designator);
@@ -9288,7 +9276,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
         object_set_any(&p_result->object);
 
         struct hash_item_set item = { 0 };
-        item.p_declarator = declarator_add_ref(p_result);
+        item.p_declarator = declarator_share(p_result);
         hashmap_set(&p_function_declarator->parameters_scope.variables, "_result", &item);
         hash_item_set_destroy(&item);
         p_function_declarator->p_result_declarator = p_result; /* MOVED */ //lint 26
@@ -9321,10 +9309,10 @@ static int function_compile_asserts(struct parser_ctx* ctx,
 }
 
 struct declarator* _Owner declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable p_specifier_qualifier_list_opt,
-    struct declaration_specifiers* _Nullable p_declaration_specifiers_opt,
+    const struct specifier_qualifier_list* _Opt p_specifier_qualifier_list_opt,
+    struct declaration_specifiers* _Opt p_declaration_specifiers_opt,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pp_token_name_opt)
+    struct token** _Opt pp_token_name_opt)
 {
     /*
     * declarator:
@@ -9345,7 +9333,11 @@ struct declarator* _Owner declarator(struct parser_ctx* ctx,
         }
 
         p_declarator = calloc(1, sizeof(struct declarator));
-        if (p_declarator == NULL) throw;
+        if (p_declarator == NULL)
+        {
+            throw;
+        }
+        p_declarator->ref_count = 1;
 
         p_declarator->first_token_opt = ctx->current;
         p_declarator->pointer = pointer_opt(ctx);
@@ -9406,7 +9398,7 @@ struct declarator* _Owner declarator(struct parser_ctx* ctx,
     }
     catch
     {
-        declarator_delete(p_declarator);
+        declarator_release(p_declarator);
         p_declarator = NULL;
     }
 
@@ -9454,7 +9446,7 @@ struct function_declarator* declarator_find_function_declarator(const struct dec
 struct array_declarator* _Owner array_declarator(struct direct_declarator* _Owner p_direct_declarator, struct parser_ctx* ctx);
 struct function_declarator* _Owner function_declarator(struct direct_declarator* _Owner p_direct_declarator, struct parser_ctx* ctx);
 
-void function_declarator_delete(struct function_declarator* _Owner _Nullable p)
+void function_declarator_delete(struct function_declarator* _Owner _Opt p)
 {
     if (p)
     {
@@ -9462,17 +9454,17 @@ void function_declarator_delete(struct function_declarator* _Owner _Nullable p)
         scope_destroy(&p->parameters_scope);
         parameter_type_list_delete(p->parameter_type_list_opt);
         static_assertion_delete(p->p_compile_assert);
-        declarator_delete(p->p_result_declarator);
+        declarator_release(p->p_result_declarator);
 
         free(p);
     }
 }
 
-void direct_declarator_delete(struct direct_declarator* _Owner _Nullable p)
+void direct_declarator_delete(struct direct_declarator* _Owner _Opt p)
 {
     if (p)
     {
-        declarator_delete(p->declarator);
+        declarator_release(p->declarator);
         attribute_specifier_sequence_delete(p->p_attribute_specifier_sequence);
         array_declarator_delete(p->array_declarator);
         function_declarator_delete(p->function_declarator);
@@ -9482,10 +9474,10 @@ void direct_declarator_delete(struct direct_declarator* _Owner _Nullable p)
 }
 
 struct direct_declarator* _Owner direct_declarator(struct parser_ctx* ctx,
-    const struct specifier_qualifier_list* _Nullable p_specifier_qualifier_list,
-    struct declaration_specifiers* _Nullable p_declaration_specifiers,
+    const struct specifier_qualifier_list* _Opt p_specifier_qualifier_list,
+    struct declaration_specifiers* _Opt p_declaration_specifiers,
     bool abstract_acceptable,
-    struct token* _Nullable* _Nullable pp_token_name_opt)
+    struct token** _Opt pp_token_name_opt)
 {
     /*
     * direct-declarator:
@@ -9615,7 +9607,7 @@ struct direct_declarator* _Owner direct_declarator(struct parser_ctx* ctx,
     return p_direct_declarator;
 }
 
-void array_declarator_delete(struct array_declarator* _Owner _Nullable p)
+void array_declarator_delete(struct array_declarator* _Owner _Opt p)
 {
     if (p)
     {
@@ -9653,7 +9645,7 @@ static bool declarator_has_vm_type(const struct declarator* p_declarator)
 {
     /*
         Every caller guards before recursing (`if (dd->declarator) ...`), and the
-        parameter is not _Nullable, so a null check here is dead.
+        parameter is not _Opt, so a null check here is dead.
     */
     const struct direct_declarator* dd = p_declarator->direct_declarator;
     if (dd == NULL)
@@ -9893,7 +9885,7 @@ struct function_declarator* _Owner function_declarator(struct direct_declarator*
     return p_function_declarator;
 }
 
-void pointer_delete(struct pointer* _Owner _Nullable p)
+void pointer_delete(struct pointer* _Owner _Opt p)
 {
     if (p)
     {
@@ -9980,7 +9972,7 @@ struct pointer* _Owner pointer_opt(struct parser_ctx* ctx)
             if (first_of_type_qualifier(ctx))
             {
                 /* without -annotations _View is ignored, like an empty macro */
-                if (ctx->current->type == TK_KEYWORD_CAKE_VIEW && ctx->options.safety_enabled)
+                if (ctx->current->type == TK_KEYWORD_CAKE_VIEW && ctx->options.enable_cake_contracts)
                 {
                     diagnostic(C_ERROR_INVALID_QUALIFIER_FOR_POINTER,
                         ctx,
@@ -10036,7 +10028,7 @@ void type_qualifier_list_add(struct type_qualifier_list* list, struct type_quali
     list->tail = p_item;
 }
 
-void type_qualifier_list_delete(struct type_qualifier_list* _Owner _Nullable p)
+void type_qualifier_list_delete(struct type_qualifier_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -10106,7 +10098,7 @@ struct type_qualifier_list* _Owner type_qualifier_list(struct parser_ctx* ctx)
     return p_type_qualifier_list;
 }
 
-void parameter_type_list_delete(struct parameter_type_list* _Owner _Nullable p)
+void parameter_type_list_delete(struct parameter_type_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -10190,7 +10182,7 @@ void parameter_list_add(struct parameter_list* list, struct parameter_declaratio
     list->tail = p_item;
 }
 
-void parameter_list_delete(struct parameter_list* _Owner _Nullable p)
+void parameter_list_delete(struct parameter_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -10302,15 +10294,153 @@ struct parameter_list* _Owner parameter_list(struct parser_ctx* ctx)
     return p_parameter_list;
 }
 
-void parameter_declaration_delete(struct parameter_declaration* _Owner _Nullable p)
+void parameter_declaration_delete(struct parameter_declaration* _Owner _Opt p)
 {
     if (p)
     {
         attribute_specifier_sequence_delete(p->attribute_specifier_sequence_opt);
         declaration_specifiers_delete(p->declaration_specifiers);
-        declarator_delete(p->declarator);
+        declarator_release(p->declarator);
         assert(p->next == NULL);
         free(p); //lint 29 assert line 10173
+    }
+}
+
+/*
+    Reports every _Opt from p_first up to ctx->current that is not on the top level
+    of a parameter (mark_parameter_opt). Called before the ';' of a declaration, so
+    a //lint on that line sees it.
+*/
+static void report_misplaced_opt(struct parser_ctx* ctx, struct token* _Opt p_first)
+{
+    for (struct token* p_token = p_first; p_token != NULL && p_token != ctx->current; p_token = p_token->next)
+    {
+        if (p_token->type == TK_KEYWORD_CAKE_OPT &&
+            (p_token->flags & TK_FLAG_FINAL) &&
+            !(p_token->flags & TK_FLAG_OPT_CHECKED))
+        {
+            p_token->flags |= TK_FLAG_OPT_CHECKED;
+            diagnostic(C_ERROR_OPT_NOT_ON_PARAMETER, ctx, p_token, NULL,
+                       "'_Opt' is accepted only on a parameter: every other pointer is already nullable");
+        }
+    }
+}
+
+/*
+    _Opt is a state annotation: it removes the contract that the caller passes
+    the parameter non-null. So it is accepted only on the top level of a parameter:
+    the last pointer of `T* _Opt p`, or the brackets of `T a[_Opt N]`.
+    Marks those tokens; translation_unit reports every other _Opt.
+*/
+static void mark_parameter_opt(const struct declarator* _Opt p_declarator)
+{
+    if (p_declarator == NULL)
+    {
+        return;
+    }
+
+    const struct direct_declarator* p_direct = p_declarator->direct_declarator;
+    const struct type_qualifier_list* p_list = NULL;
+
+    /* a parenthesized declarator is the top level: T* (* _Opt p), T* (* _Opt p)(void) */
+    if (p_direct != NULL && p_direct->declarator != NULL)
+    {
+        mark_parameter_opt(p_direct->declarator);
+        return;
+    }
+    if (p_direct != NULL &&
+        p_direct->function_declarator != NULL &&
+        p_direct->function_declarator->direct_declarator != NULL &&
+        p_direct->function_declarator->direct_declarator->declarator != NULL)
+    {
+        mark_parameter_opt(p_direct->function_declarator->direct_declarator->declarator);
+        return;
+    }
+
+    if (p_direct != NULL && (p_direct->function_declarator != NULL || p_direct->array_declarator != NULL))
+    {
+        /* T a[_Opt N], T* a[_Opt N]: the brackets of the outermost array are the adjusted pointer; T* p(void) is not */
+        if (p_direct->array_declarator != NULL &&
+            p_direct->array_declarator->direct_declarator != NULL &&
+            p_direct->array_declarator->direct_declarator->array_declarator == NULL &&
+            p_direct->array_declarator->direct_declarator->function_declarator == NULL &&
+            p_direct->array_declarator->direct_declarator->declarator == NULL)
+        {
+            p_list = p_direct->array_declarator->type_qualifier_list_opt;
+        }
+    }
+    else if (p_declarator->pointer != NULL)
+    {
+        const struct pointer* p_last = p_declarator->pointer;
+        while (p_last->pointer != NULL)
+        {
+            p_last = p_last->pointer;
+        }
+        p_list = p_last->type_qualifier_list_opt;
+    }
+
+    if (p_list == NULL)
+    {
+        return;
+    }
+
+    for (struct type_qualifier* p = p_list->head; p != NULL; p = p->next)
+    {
+        if (p->token->type == TK_KEYWORD_CAKE_OPT)
+        {
+            p->token->flags |= TK_FLAG_OPT_CHECKED;
+        }
+    }
+}
+
+/*
+    _Opt among the specifiers of a parameter (`PINT _Opt p`, `_Opt int* p`):
+    - the declarator adds nothing (no *, [] or ()), so the type is the typedef's:
+      a pointer typedef makes _Opt the parameter's own qualifier, accepted.
+    - the parameter is not a pointer (`int _Opt x`): reported here, with a message
+      that names the real problem.
+    Anything else (`_Opt int* p`) is left to report_misplaced_opt.
+*/
+static void mark_parameter_specifier_opt(struct parser_ctx* ctx, const struct parameter_declaration* p_parameter_declaration)
+{
+    if (p_parameter_declaration->declaration_specifiers == NULL ||
+        p_parameter_declaration->declarator == NULL)
+    {
+        return;
+    }
+
+    const struct declarator* p_declarator = p_parameter_declaration->declarator;
+    const struct type* p_type = &p_declarator->object.type;
+    const bool is_pointer = type_is_pointer(p_type) || type_is_array(p_type);
+    const bool declarator_is_name =
+        p_declarator->pointer == NULL &&
+        (p_declarator->direct_declarator == NULL ||
+         (p_declarator->direct_declarator->declarator == NULL &&
+          p_declarator->direct_declarator->array_declarator == NULL &&
+          p_declarator->direct_declarator->function_declarator == NULL));
+
+    for (const struct declaration_specifier* p = p_parameter_declaration->declaration_specifiers->head; p != NULL; p = p->next)
+    {
+        if (p->type_specifier_qualifier == NULL ||
+            p->type_specifier_qualifier->type_qualifier == NULL)
+        {
+            continue;
+        }
+        struct token* p_token = p->type_specifier_qualifier->type_qualifier->token;
+        if (p_token->type != TK_KEYWORD_CAKE_OPT || (p_token->flags & TK_FLAG_OPT_CHECKED))
+        {
+            continue;
+        }
+        if (!is_pointer)
+        {
+            p_token->flags |= TK_FLAG_OPT_CHECKED;
+            diagnostic(C_ERROR_OPT_NOT_ON_PARAMETER, ctx, p_token, NULL,
+                       "'_Opt' is accepted only on a pointer parameter");
+        }
+        else if (declarator_is_name)
+        {
+            p_token->flags |= TK_FLAG_OPT_CHECKED; /* PINT _Opt p */
+        }
     }
 }
 
@@ -10386,15 +10516,9 @@ struct parameter_declaration* _Owner parameter_declaration(struct parser_ctx* ct
         type_swap(&p_parameter_declaration->declarator->object.type, &t);
         type_destroy(&t);
 
-        if (ctx->options.safety_enabled &&
-            type_is_pointer(&p_parameter_declaration->declarator->object.type) &&
-            (p_parameter_declaration->declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            diagnostic(W_REDUNDANT_NULLABILITY, ctx,
-                       p_parameter_declaration->declarator->first_token_opt ? p_parameter_declaration->declarator->first_token_opt : ctx->current,
-                       NULL,
-                       "redundant '_Nonnull': a pointer parameter is non-null by default");
-        }
+        mark_parameter_opt(p_parameter_declaration->declarator);
+        mark_parameter_specifier_opt(ctx, p_parameter_declaration);
+
 
         check_array_bracket_qualifiers(ctx,
                                        &p_parameter_declaration->declarator->object.type,
@@ -10458,7 +10582,7 @@ struct parameter_declaration* _Owner parameter_declaration(struct parser_ctx* ct
             }
 
             struct hash_item_set item = { 0 };
-            item.p_declarator = declarator_add_ref(p_parameter_declaration->declarator);
+            item.p_declarator = declarator_share(p_parameter_declaration->declarator);
 
             assert(p_parameter_declaration->declarator->name_opt != NULL); // add_ref will not change that
 
@@ -10538,7 +10662,7 @@ void print_direct_declarator(struct osstream* ss, struct direct_declarator* p_di
     }
 }
 
-const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Nullable p)
+const struct direct_declarator* get_innermost_direct_declarator(const struct direct_declarator* _Opt p)
 {
     if (p == NULL)
         return NULL;
@@ -10647,13 +10771,13 @@ void print_declarator(struct osstream* ss, struct declarator* p_declarator, bool
         print_direct_declarator(ss, p_declarator->direct_declarator, is_abstract);
 }
 
-void type_name_delete(struct type_name* _Owner _Nullable p)
+void type_name_delete(struct type_name* _Owner _Opt p)
 {
     if (p)
     {
         specifier_qualifier_list_delete(p->specifier_qualifier_list);
         type_destroy(&p->type);
-        declarator_delete(p->abstract_declarator);
+        declarator_release(p->abstract_declarator);
         free(p);
     }
 }
@@ -10725,7 +10849,7 @@ struct type_name* _Owner type_name(struct parser_ctx* ctx)
     return p_type_name;
 }
 
-void braced_initializer_delete(struct braced_initializer* _Owner _Nullable p)
+void braced_initializer_delete(struct braced_initializer* _Owner _Opt p)
 {
     if (p)
     {
@@ -10798,7 +10922,7 @@ struct braced_initializer* _Owner braced_initializer(struct parser_ctx* ctx)
     return p_bracket_initializer_list;
 }
 
-void initializer_delete(struct initializer* _Owner _Nullable p)
+void initializer_delete(struct initializer* _Owner _Opt p)
 {
     if (p)
     {
@@ -10893,7 +11017,7 @@ void initializer_list_add(struct initializer_list* list, struct initializer_list
     list->tail = p_item;
 }
 
-void initializer_list_item_delete(struct initializer_list_item* _Owner _Nullable p)
+void initializer_list_item_delete(struct initializer_list_item* _Owner _Opt p)
 {
     if (p)
     {
@@ -10904,7 +11028,7 @@ void initializer_list_item_delete(struct initializer_list_item* _Owner _Nullable
     }
 }
 
-void initializer_list_delete(struct initializer_list* _Owner _Nullable p)
+void initializer_list_delete(struct initializer_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -10923,8 +11047,8 @@ struct initializer_list* _Owner initializer_list(struct parser_ctx* ctx, bool is
 {
     /*
     * initializer-list:
-    * designation _Nullable initializer
-    * initializer-list , designation _Nullable initializer
+    * designation _Opt initializer
+    * initializer-list , designation _Opt initializer
     */
 
     struct initializer_list* _Owner p_initializer_list = NULL;
@@ -11039,7 +11163,7 @@ struct initializer_list* _Owner initializer_list(struct parser_ctx* ctx, bool is
     return p_initializer_list;
 }
 
-void designation_delete(struct designation* _Owner _Nullable p)
+void designation_delete(struct designation* _Owner _Opt p)
 {
     if (p)
     {
@@ -11090,7 +11214,7 @@ void designator_list_add(struct designator_list* list, struct designator* _Owner
     list->tail = p_item;
 }
 
-void designator_list_delete(struct designator_list* _Owner _Nullable p)
+void designator_list_delete(struct designator_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -11142,7 +11266,7 @@ struct designator_list* _Owner designator_list(struct parser_ctx* ctx)
     return p_designator_list;
 }
 
-void designator_delete(struct designator* _Owner _Nullable p)
+void designator_delete(struct designator* _Owner _Opt p)
 {
     if (p)
     {
@@ -11211,7 +11335,7 @@ struct designator* _Owner designator(struct parser_ctx* ctx)
     return p_designator;
 }
 
-void static_assertion_delete(struct static_assertion* _Owner _Nullable p)
+void static_assertion_delete(struct static_assertion* _Owner _Opt p)
 {
     if (p)
     {
@@ -11221,7 +11345,7 @@ void static_assertion_delete(struct static_assertion* _Owner _Nullable p)
     }
 }
 
-void pragma_declaration_delete(struct pragma_declaration* _Owner _Nullable p)
+void pragma_declaration_delete(struct pragma_declaration* _Owner _Opt p)
 {
     if (p)
     {
@@ -11391,7 +11515,7 @@ void execute_pragma_declaration(struct parser_ctx* ctx, struct pragma_declaratio
             p_pragma_token = pragma_declaration_match(p_pragma_token);
 
             /* Cake contracts + flow */
-            ctx->options.safety_enabled = safety_enable;
+            ctx->options.enable_cake_contracts = safety_enable;
             ctx->options.flow_analysis = safety_enable;
         }
         else if (p_pragma_token && strcmp(p_pragma_token->lexeme, "pack") == 0)
@@ -11689,7 +11813,7 @@ void attribute_specifier_sequence_add(struct attribute_specifier_sequence* list,
     list->tail = p_item;
 }
 
-void attribute_specifier_sequence_delete(struct attribute_specifier_sequence* _Owner _Nullable p)
+void attribute_specifier_sequence_delete(struct attribute_specifier_sequence* _Owner _Opt p)
 {
     if (p)
     {
@@ -11808,7 +11932,7 @@ static struct attribute_specifier_sequence* _Owner attribute_specifier_sequence(
     return p_attribute_specifier_sequence;
 }
 
-void attribute_specifier_delete(struct attribute_specifier* _Owner _Nullable p)
+void attribute_specifier_delete(struct attribute_specifier* _Owner _Opt p)
 {
     if (p)
     {
@@ -11871,7 +11995,7 @@ struct attribute_specifier* _Owner attribute_specifier(struct parser_ctx* ctx)
     return p_attribute_specifier;
 }
 
-void attribute_delete(struct attribute* _Owner _Nullable p)
+void attribute_delete(struct attribute* _Owner _Opt p)
 {
     if (p)
     {
@@ -11907,7 +12031,7 @@ void attribute_list_destroy(_Dtor struct attribute_list* p)
     }
 }
 
-void attribute_list_delete(struct attribute_list* _Owner _Nullable p)
+void attribute_list_delete(struct attribute_list* _Owner _Opt p)
 {
     if (p)
     {
@@ -12157,7 +12281,7 @@ struct attribute* _Owner attribute(struct parser_ctx* ctx)
     return p_attribute;
 }
 
-void attribute_argument_clause_delete(struct attribute_argument_clause* _Owner _Nullable p)
+void attribute_argument_clause_delete(struct attribute_argument_clause* _Owner _Opt p)
 {
     if (p)
     {
@@ -12190,7 +12314,7 @@ struct attribute_argument_clause* _Owner attribute_argument_clause(struct parser
     return p_attribute_argument_clause;
 }
 
-void balanced_token_sequence_delete(struct balanced_token_sequence* _Owner _Nullable p)
+void balanced_token_sequence_delete(struct balanced_token_sequence* _Owner _Opt p)
 {
     if (p)
     {
@@ -12280,7 +12404,7 @@ struct balanced_token_sequence* _Owner balanced_token_sequence_opt(struct parser
     return p_balanced_token_sequence;
 }
 
-void statement_delete(struct statement* _Owner _Nullable p)
+void statement_delete(struct statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -12290,7 +12414,7 @@ void statement_delete(struct statement* _Owner _Nullable p)
     }
 }
 
-struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct statement* _Owner statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     struct statement* _Owner p_statement = calloc(1, sizeof(struct statement));
     try
@@ -12495,7 +12619,7 @@ bool unlabeled_statement_ends_with_jump(const struct unlabeled_statement* p_unla
     return false;
 }
 
-bool secondary_block_ends_with_jump(const struct secondary_block* _Nullable p_secondary_block)
+bool secondary_block_ends_with_jump(const struct secondary_block* _Opt p_secondary_block)
 {
     if (p_secondary_block &&
         p_secondary_block->statement->unlabeled_statement)
@@ -12505,7 +12629,7 @@ bool secondary_block_ends_with_jump(const struct secondary_block* _Nullable p_se
     return false;
 }
 
-void secondary_block_delete(struct secondary_block* _Owner _Nullable p)
+void secondary_block_delete(struct secondary_block* _Owner _Opt p)
 {
     if (p)
     {
@@ -12514,7 +12638,7 @@ void secondary_block_delete(struct secondary_block* _Owner _Nullable p)
     }
 }
 
-void primary_block_delete(struct primary_block* _Owner _Nullable p)
+void primary_block_delete(struct primary_block* _Owner _Opt p)
 {
     if (p)
     {
@@ -12545,7 +12669,7 @@ static bool first_of_primary_block(const struct parser_ctx* ctx)
     return false;
 }
 
-void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Nullable p)
+void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -12558,7 +12682,7 @@ void unlabeled_statement_delete(struct unlabeled_statement* _Owner _Nullable p)
     }
 }
 
-struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     /*
       unlabeled-statement:
@@ -12694,7 +12818,7 @@ struct unlabeled_statement* _Owner unlabeled_statement(struct parser_ctx* ctx, s
     return p_unlabeled_statement;
 }
 
-void label_delete(struct label* _Owner _Nullable p)
+void label_delete(struct label* _Owner _Opt p)
 {
     if (p)
     {
@@ -12705,7 +12829,7 @@ void label_delete(struct label* _Owner _Nullable p)
     }
 }
 
-struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct label* _Owner label(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     if (ctx->current == NULL)
     {
@@ -13147,7 +13271,7 @@ void case_label_list_push(struct case_label_list* list, struct label* pnew)
     }
 }
 
-void labeled_statement_delete(struct labeled_statement* _Owner _Nullable p)
+void labeled_statement_delete(struct labeled_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -13157,7 +13281,7 @@ void labeled_statement_delete(struct labeled_statement* _Owner _Nullable p)
     }
 }
 
-struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     struct labeled_statement* _Owner p_labeled_statement = calloc(1, sizeof(struct labeled_statement));
     try
@@ -13193,7 +13317,7 @@ struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struc
     return p_labeled_statement;
 }
 
-void compound_statement_delete(struct compound_statement* _Owner _Nullable p)
+void compound_statement_delete(struct compound_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -13534,7 +13658,7 @@ struct block_item_list block_item_list(struct parser_ctx* ctx, bool* error)
     return block_item_list;
 }
 
-void block_item_delete(struct block_item* _Owner _Nullable p)
+void block_item_delete(struct block_item* _Owner _Opt p)
 {
     if (p)
     {
@@ -13662,7 +13786,7 @@ struct block_item* _Owner block_item(struct parser_ctx* ctx)
     return p_block_item;
 }
 
-void try_statement_delete(struct try_statement* _Owner _Nullable p)
+void try_statement_delete(struct try_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -13673,7 +13797,7 @@ void try_statement_delete(struct try_statement* _Owner _Nullable p)
     }
 }
 
-void asm_statement_delete(struct asm_statement* _Owner _Nullable p)
+void asm_statement_delete(struct asm_statement* _Owner _Opt p)
 {
     if (p == NULL)
         return;
@@ -13704,7 +13828,7 @@ static struct asm_statement* _Owner msvc_asm_statement(struct parser_ctx* ctx)
         * https://learn.microsoft.com/en-us/cpp/assembler/inline/asm?view=msvc-170
         *
         * asm-block:
-        * __asm assembly-instruction ;_Nullable
+        * __asm assembly-instruction ;_Opt
         * __asm { assembly-instruction-list } ; opt
         *
         * assembly-instruction-list:
@@ -14072,7 +14196,7 @@ struct try_statement* _Owner try_statement(struct parser_ctx* ctx)
     return p_try_statement;
 }
 
-void selection_statement_delete(struct selection_statement* _Owner _Nullable p)
+void selection_statement_delete(struct selection_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -14238,9 +14362,9 @@ struct selection_statement* _Owner selection_statement(struct parser_ctx* ctx)
         Extension
 
         selection-statement: C2Y?
-        "if" ( init-statement _Nullable condition ) secondary-block
-        "if" ( init-statement _Nullable condition ) secondary-block "else" secondary-block
-        switch ( init-statement _Nullable condition ) secondary-block
+        "if" ( init-statement _Opt condition ) secondary-block
+        "if" ( init-statement _Opt condition ) secondary-block "else" secondary-block
+        switch ( init-statement _Opt condition ) secondary-block
 
         C2Y
 
@@ -14692,7 +14816,7 @@ struct defer_statement* _Owner defer_statement(struct parser_ctx* ctx)
     return p_defer_statement;
 }
 
-void iteration_statement_delete(struct iteration_statement* _Owner _Nullable p)
+void iteration_statement_delete(struct iteration_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -15004,7 +15128,7 @@ struct iteration_statement* _Owner iteration_statement(struct parser_ctx* ctx)
     return p_iteration_statement;
 }
 
-void jump_statement_delete(struct jump_statement* _Owner _Nullable p)
+void jump_statement_delete(struct jump_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -15229,7 +15353,7 @@ struct jump_statement* _Owner jump_statement(struct parser_ctx* ctx)
     return p_jump_statement;
 }
 
-void expression_statement_delete(struct expression_statement* _Owner _Nullable p)
+void expression_statement_delete(struct expression_statement* _Owner _Opt p)
 {
     if (p)
     {
@@ -15239,14 +15363,14 @@ void expression_statement_delete(struct expression_statement* _Owner _Nullable p
     }
 }
 
-struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Nullable p_attribute_specifier_sequence)
+struct expression_statement* _Owner expression_statement(struct parser_ctx* ctx, bool ignore_semicolon, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence)
 {
     struct expression_statement* _Owner p_expression_statement = calloc(1, sizeof(struct expression_statement));
     try
     {
         /*
         * expression-statement:
-        * expression _Nullable ;
+        * expression _Opt ;
         * attribute-specifier-sequence expression ;
         */
         if (p_expression_statement == NULL)
@@ -15310,7 +15434,7 @@ void declaration_list_add(struct declaration_list* list, struct declaration* _Ow
     list->tail = p_declaration;
 }
 
-void simple_declaration_delete(struct simple_declaration* _Owner _Nullable p_simple_declaration)
+void simple_declaration_delete(struct simple_declaration* _Owner _Opt p_simple_declaration)
 {
     if (p_simple_declaration)
     {
@@ -15322,11 +15446,11 @@ void simple_declaration_delete(struct simple_declaration* _Owner _Nullable p_sim
     }
 }
 
-void condition_delete(struct condition* _Owner _Nullable p_condition)
+void condition_delete(struct condition* _Owner _Opt p_condition)
 {
     if (p_condition)
     {
-        init_declarator_delete(p_condition->p_init_declarator);
+        init_declarator_release(p_condition->p_init_declarator);
         expression_delete(p_condition->expression);
 
         attribute_specifier_sequence_delete(p_condition->p_attribute_specifier_sequence);
@@ -15423,7 +15547,7 @@ struct condition* _Owner condition(struct parser_ctx* ctx)
     return p_condition;
 }
 
-void init_statement_delete(struct init_statement* _Owner _Nullable p_init_statement)
+void init_statement_delete(struct init_statement* _Owner _Opt p_init_statement)
 {
     if (p_init_statement)
     {
@@ -15474,7 +15598,7 @@ struct init_statement* _Owner init_statement(struct parser_ctx* ctx, bool ignore
     return p_init_statement;
 }
 
-void declaration_delete(struct declaration* _Owner _Nullable p)
+void declaration_delete(struct declaration* _Owner _Opt p)
 {
     if (p)
     {
@@ -15930,6 +16054,9 @@ struct declaration_list translation_unit(struct parser_ctx* ctx, bool* berror)
                 break;
         }
 
+        /* what no declaration reported (e.g. a type name in sizeof): _Opt is accepted only on a parameter */
+        report_misplaced_opt(ctx, ctx->p_input_list->head);
+
         /* -find-definition reports nothing else, so these end-of-file checks are not needed */
         if (!options_is_find_request(&ctx->options))
             check_unused_declarators(ctx, &declaration_list);
@@ -16107,7 +16234,7 @@ struct compound_statement* _Owner function_body(struct parser_ctx* ctx)
     return p_compound_statement;
 }
 
-struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Nullable p_file_scope_out, bool* berror)
+struct declaration_list parse(struct parser_ctx* ctx, struct token_list* list, struct scope* _Opt p_file_scope_out, bool* berror)
 {
     *berror = false;
 
@@ -16153,7 +16280,7 @@ struct ast get_ast(const struct options* options,
 
     struct preprocessor_ctx prectx = { 0 };
 
-    _Nullable struct parser_ctx ctx = { .p_input_list = &ast.token_list };
+    struct parser_ctx ctx = { .p_input_list = &ast.token_list };
     ctx.p_report = report;
 
     try
@@ -16435,7 +16562,7 @@ static bool object_is_unnamed_bitfield(const struct object* p_object)
         (p_object->member_designator == NULL || p_object->member_designator[0] == '\0');
 }
 
-static struct object* find_next_subobject_old(struct object* _Nullable it, struct type* p_type_out, bool* sub_object_of_union);
+static struct object* find_next_subobject_old(struct object* _Opt it, struct type* p_type_out, bool* sub_object_of_union);
 
 static struct object* find_first_subobject(struct object* p_object, struct type* p_type_out, bool* sub_object_of_union)
 {
@@ -16470,7 +16597,7 @@ static struct object* find_last_suboject_of_suboject(struct type* p_type_not_use
 }
 
 static struct object* find_next_subobject_old(
-    struct object* _Nullable it,
+    struct object* _Opt it,
     struct type* p_type_out,
     bool* sub_object_of_union)
 {
@@ -16521,7 +16648,7 @@ static struct object* find_next_subobject_old(
 }
 
 static struct object* find_next_subobject(
-    struct object* _Nullable it,
+    struct object* _Opt it,
     struct type* p_type_out,
     bool* sub_object_of_union)
 {

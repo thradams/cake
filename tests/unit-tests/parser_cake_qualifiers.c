@@ -1,12 +1,12 @@
 #pragma safety enable
 
 char* _Owner strdup(const char*);
-void free(void* _Owner _Nullable ptr);
+void free(void* _Owner _Opt ptr);
 
-void f(const char* _Nullable s) {
+void f(const char* _Opt s) {
    const char* _Owner p;
    
-   /* The resulting expression must be char * _Nullable _Owner */
+   /* The resulting expression must be char * _Opt _Owner */
    p  = s ? strdup(s) : 0;
 
    free((void*)p);

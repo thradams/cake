@@ -3,7 +3,7 @@
 /* issue 488: ignoring an _Owner result is reported also when the call is through a function pointer */
 
 char* _Owner strdup(const char* s);
-void free(void* _Owner _Nullable ptr);
+void free(void* _Owner _Opt ptr);
 
 char* _Owner make(void)
 {
@@ -12,7 +12,7 @@ char* _Owner make(void)
 
 int main(void)
 {
-    char* _Owner _Nullable (*f)(void) = make;
+    char* _Owner (*f)(void) = make;
     make(); //lint 9
     f(); //lint 9
     char* _Owner s = f();

@@ -2,7 +2,7 @@
 
 /* issue 491: an _Owner result of ?: moves the owner of the arm that chose it */
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 char* _Owner strdup(const char* s);
 
 void double_free(void)

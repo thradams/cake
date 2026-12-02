@@ -1,7 +1,7 @@
 #pragma safety enable
 
 void* _Owner calloc(unsigned int n, unsigned long size);
-void free(void* _Owner _Nullable ptr);
+void free(void* _Owner _Opt ptr);
 
 struct Y {
     int i; 

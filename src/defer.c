@@ -44,7 +44,7 @@ struct defer_scope
     struct defer_scope* _Owner previous;
 };
 
-void defer_scope_delete(struct defer_scope* _Nullable _Owner p)
+void defer_scope_delete(struct defer_scope* _Opt _Owner p)
 {
     if (p)
     {
@@ -100,7 +100,7 @@ static struct defer_scope* _Owner defer_visit_ctx_pop_child(struct defer_visit_c
     return p;
 }
 
-static void defer_visit_ctx_pop_until(struct defer_visit_ctx* ctx, struct defer_scope* _Nullable p_defer, struct defer_list* _Nullable p_defer_list)
+static void defer_visit_ctx_pop_until(struct defer_visit_ctx* ctx, struct defer_scope* _Opt p_defer, struct defer_list* _Opt p_defer_list)
 {
     if (ctx->searching_label_mode && ctx->p_label)
     {
@@ -1148,7 +1148,7 @@ void defer_visit_declaration(struct defer_visit_ctx* ctx, struct declaration* p_
 
 void defer_start_visit_compound_statement(struct defer_visit_ctx* ctx,
                                            struct compound_statement* p_compound_statement,
-                                           struct parameter_list* _Nullable p_parameter_list)
+                                           struct parameter_list* _Opt p_parameter_list)
 {
     try
     {

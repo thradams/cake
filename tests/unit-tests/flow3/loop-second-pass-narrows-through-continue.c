@@ -8,7 +8,7 @@ struct e
     struct e* next;
 };
 
-int first_statement_wrongly_unreachable(const struct e* _Nullable p)
+int first_statement_wrongly_unreachable(const struct e* _Opt p)
 {
     while (p != 0)
     {

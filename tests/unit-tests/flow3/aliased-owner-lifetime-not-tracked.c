@@ -3,7 +3,7 @@
 /* an ENDED fact whose origin is an ancestor of the current map must be seen through an alias (p->pY freed via pY) */
 
 _Clear void* _Owner calloc(unsigned int n, unsigned long size);
-void free(void* _Owner _Nullable ptr);
+void free(void* _Owner _Opt ptr);
 
 struct Y {
     int i;

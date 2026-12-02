@@ -2,7 +2,7 @@
 
 /* a const object of our own (by-value parameter, local) still moves its owners at the end of its lifetime; only const through a pointer forbids it */
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 void* _Owner malloc(unsigned long size);
 
 struct X { char* _Owner p; };

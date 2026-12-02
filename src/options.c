@@ -145,11 +145,6 @@ void diagnostic_remove(struct diagnostic* d, enum diagnostic_id w)
 }
 
 
-/* pointers without _Nullable are non-null when the contracts are checked */
-bool options_default_nonnull(const struct options* options)
-{
-    return options->safety_enabled;
-}
 
 /* false when the option that emits w is off, so a //lint for it is not unnecessary */
 bool diagnostic_can_happen(const struct options* options, enum diagnostic_id w)
@@ -161,7 +156,7 @@ bool diagnostic_can_happen(const struct options* options, enum diagnostic_id w)
     case W_POINTER_TO_OWNER_EXPECTED:
     case W_OWNER_ALIASED_BY_NON_OWNER_POINTER:
     case W_MOVE_FROM_CONST_OWNER:
-        return options->safety_enabled;
+        return options->enable_cake_contracts;
     default:
         break;
     }
@@ -525,7 +520,7 @@ int fill_options(struct options* options,
 
         if (strcmp(argv[i], "-safety") == 0)
         {
-            options->safety_enabled = true;
+            options->enable_cake_contracts = true;
             options->flow_analysis = true;
             continue;
         }
@@ -881,7 +876,7 @@ void print_help()
     print_option("-Werror", "Treats every enabled warning as an error");
     print_option("-flow", "Runs flow analysis, including null checks (same as #pragma flow enable)");
     print_option("-flow-limit=N", "Objects tracked per function before flow analysis stops (same as #pragma flow limit N)");
-    print_option("-safety", "Checks Cake contracts: _Owner, _Nullable, _Out..., pointers non-null by default; turns on -flow (same as #pragma safety enable)");
+    print_option("-safety", "Checks Cake contracts: _Owner, _Opt, _Out..., parameters non-null by default; turns on -flow (same as #pragma safety enable)");
     print_option("-sarif ", "Generates sarif files");
     print_option("-H", "Print the name of each header file used");
     print_option("-sarif-path", "Set sarif output dir");

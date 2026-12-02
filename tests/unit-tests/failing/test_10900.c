@@ -2,22 +2,22 @@
 
 
 
-void free(void *_Owner _Nullable ptr);
-void *_Owner _Nullable malloc(int size);
-char *_Owner _Nullable strdup(const char *);
+void free(void *_Owner _Opt ptr);
+void *_Owner _Opt malloc(int size);
+char *_Owner _Opt strdup(const char *);
 
 struct X
 {
-    char *_Owner _Nullable name;
+    char *_Owner _Opt name;
 };
 
 struct Y
 {
     struct X x;
-    struct X * _Nullable px;
+    struct X * _Opt px;
 };
 
-void x_destroy(_Dtor struct X * _Nullable p)
+void x_destroy(_Dtor struct X * _Opt p)
 {
     if (p)
      free(p->name);

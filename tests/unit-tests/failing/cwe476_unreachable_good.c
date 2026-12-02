@@ -6,6 +6,6 @@ void use(int i);
 
 void good()
 {
-    int* _Nullable p = nullptr;
+    int* _Opt p = nullptr;
     if (p != nullptr) { use(*p); }
 }

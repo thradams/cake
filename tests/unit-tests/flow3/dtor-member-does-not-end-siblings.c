@@ -27,6 +27,6 @@ struct holder { struct node* _Nonnull _Owner a; };
 int use_after_destroy_same_member_warns(_Dtor struct holder* h)
 {
     destroy_node(h->a);
-    int v = h->a->x; /* warns: h->a's contents are uninitialized after destroy_node */ //lint 30
+    int v = h->a->x; /* warns: h->a's contents are uninitialized after destroy_node; h->a may be null inside a _Dtor */ //lint 30 33
     return v; //lint 29 30
 }

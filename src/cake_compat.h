@@ -13,7 +13,7 @@
 #ifndef __CAKE__
 
     #define _Out
-    #define _Nullable
+    #define _Opt
     #define _Nonnull
     #define _Owner
     #define _Dtor

@@ -21,7 +21,7 @@
 #define TYPE_QUALIFIER_CAKE_MASK \
     (TYPE_QUALIFIER_CAKE_OWNER | \
      TYPE_QUALIFIER_CAKE_VIEW  | \
-     TYPE_QUALIFIER_CAKE_NULLABLE   | \
+     TYPE_QUALIFIER_CAKE_OPT   | \
      TYPE_QUALIFIER_CAKE_NONNULL | \
      TYPE_QUALIFIER_CAKE_DTOR  | \
      TYPE_QUALIFIER_CAKE_OUT  | \
@@ -197,8 +197,8 @@ void print_type_qualifier_flags(struct osstream* ss, bool* first, enum type_qual
     if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_VIEW)
         print_item(ss, first, "_View");
 
-    if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE)
-        print_item(ss, first, "_Nullable");
+    if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_OPT)
+        print_item(ss, first, "_Opt");
 
     if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL)
         print_item(ss, first, "_Nonnull");
@@ -365,7 +365,7 @@ struct type type_lvalue_conversion(const struct type* p_type)
            "pointer to function returning type".
         */
         struct type t = type_add_pointer(p_type);
-        t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_NULLABLE;
+        t.type_qualifier_flags &= ~TYPE_QUALIFIER_CAKE_OPT;
         t.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_PARAMETER;
         t.category = t.category;
         return t;
@@ -381,7 +381,7 @@ struct type type_lvalue_conversion(const struct type* p_type)
         */
         struct type t = get_array_item_type(p_type);
         struct type t2 = (p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) ?
-            type_param_array_to_pointer(p_type) : /*int a[_Nullable 2] is int* _Nullable a*/
+            type_param_array_to_pointer(p_type) : /*int a[_Opt 2] is int* _Opt a*/
             type_add_pointer(&t);
 
 
@@ -432,6 +432,8 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
 
     while (p)
     {
+        const enum type_qualifier_flags qualifiers = p->type_qualifier_flags;
+
         if (onlydeclarator && p->next == NULL)
             break;
 
@@ -442,7 +444,7 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
             struct osstream local = { 0 };
             bool first = true;
 
-            print_type_qualifier_flags(&local, &first, p->type_qualifier_flags);
+            print_type_qualifier_flags(&local, &first, qualifiers);
 
             if (p->struct_or_union_specifier)
             {
@@ -511,7 +513,7 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
                 b = false;
             }
 
-            print_type_qualifier_flags(ss, &b, p->type_qualifier_flags);
+            print_type_qualifier_flags(ss, &b, qualifiers);
 
             if (p->array_num_elements > 0)
             {
@@ -564,9 +566,9 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
             ss_fprintf(&local, "*");
             bool first = false;
             const int size_before_qualifiers = local.size;
-            print_type_qualifier_flags(&local, &first, p->type_qualifier_flags);
+            print_type_qualifier_flags(&local, &first, qualifiers);
 
-            /* '* _Nullable' followed by more declarator: '* _Nullable *', not '* _Nullable*' (messages only; code generation keeps its output) */
+            /* '* _Opt' followed by more declarator: '* _Opt *', not '* _Opt*' (messages only; code generation keeps its output) */
             if (!printname && local.size > size_before_qualifiers && ss->c_str && ss->c_str[0] != '\0')
                 ss_fprintf(&local, " ");
 
@@ -674,7 +676,7 @@ void type_destroy(_Dtor struct type* p_type)
 
 }
 
-void type_delete(struct type* _Owner _Nullable p_type)
+void type_delete(struct type* _Owner _Opt p_type)
 {
     if (p_type)
     {
@@ -993,16 +995,16 @@ bool type_has_typedef(const struct type* p_type)
     return false;
 }
 
-bool type_is_nullable(const struct type* p_type, bool nullable_enabled)
+bool type_is_nonnull(const struct type* p_type)
 {
-    if (nullable_enabled)
-    {
-        return p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
-
-    //If  nullable_enabled is disabled then all pointers are nullable
-    return true;
+    return p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL;
 }
+
+bool type_is_opt(const struct type* p_type)
+{
+    return p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OPT;
+}
+
 
 bool type_is_view(const struct type* p_type)
 {
@@ -1351,15 +1353,15 @@ struct tag_compare_frame
 static bool type_is_same_impl(const struct type* a,
                               const struct type* b,
                               bool compare_qualifiers,
-                              const struct tag_compare_frame* _Nullable p_frames);
+                              const struct tag_compare_frame* _Opt p_frames);
 
 static bool struct_or_union_specifier_is_same_content_impl(const struct struct_or_union_specifier* a,
                                                            const struct struct_or_union_specifier* b,
-                                                           const struct tag_compare_frame* _Nullable p_frames);
+                                                           const struct tag_compare_frame* _Opt p_frames);
 
 static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_union_specifier* a,
                                                          const struct struct_or_union_specifier* b,
-                                                         const struct tag_compare_frame* _Nullable p_frames);
+                                                         const struct tag_compare_frame* _Opt p_frames);
 
 /* C23 6.2.7 (N3037): same members, names, types, bit-field widths and alignment; both must be complete */
 bool struct_or_union_specifier_is_same_content(const struct struct_or_union_specifier* a,
@@ -1370,7 +1372,7 @@ bool struct_or_union_specifier_is_same_content(const struct struct_or_union_spec
 
 static bool struct_or_union_specifier_is_same_content_impl(const struct struct_or_union_specifier* a,
                                                            const struct struct_or_union_specifier* b,
-                                                           const struct tag_compare_frame* _Nullable p_frames)
+                                                           const struct tag_compare_frame* _Opt p_frames)
 {
     bool same = true;
 
@@ -1536,7 +1538,7 @@ bool struct_or_union_specifier_is_compatible(const struct struct_or_union_specif
 
 static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_union_specifier* a,
                                                          const struct struct_or_union_specifier* b,
-                                                         const struct tag_compare_frame* _Nullable p_frames)
+                                                         const struct tag_compare_frame* _Opt p_frames)
 {
     bool compatible = true;
 
@@ -2156,7 +2158,7 @@ struct type type_param_array_to_pointer(const struct type* p_type)
          void F(int a[static const 5]) {
           static_assert((typeof(a)) == (int* const));
         }
-         int a[_Nullable 2] is int* _Nullable a
+         int a[_Opt 2] is int* _Opt a
         */
         t2.type_qualifier_flags |= (p_type->type_qualifier_flags & ~TYPE_QUALIFIER_ARRAY_BRACKET);
     }
@@ -2639,7 +2641,7 @@ struct type type_dup(const struct type* p_type)
 }
 
 static enum sizeof_result get_offsetof_struct(struct struct_or_union_specifier* complete_struct_or_union_specifier,
-    const char* member, size_t* sz, struct type* _Nullable p_member_type_out, const struct platform* target)
+    const char* member, size_t* sz, struct type* _Opt p_member_type_out, const struct platform* target)
 {
     enum sizeof_result sizeof_result = SIZEOF_RESULT_OK;
 
@@ -3672,7 +3674,7 @@ size_t type_get_alignof(const struct type* p_type, const struct platform* target
     return align;
 }
 
-enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Nullable p_member_type_out, const struct platform* target)
+enum sizeof_result type_get_offsetof(const struct type* p_type, const char* member, size_t* size, struct type* _Opt p_member_type_out, const struct platform* target)
 {
     *size = 0; //out
 
@@ -4226,7 +4228,7 @@ bool type_is_same(const struct type* a, const struct type* b, bool compare_quali
 static bool type_is_same_impl(const struct type* a,
                               const struct type* b,
                               bool compare_qualifiers,
-                              const struct tag_compare_frame* _Nullable p_frames)
+                              const struct tag_compare_frame* _Opt p_frames)
 {
     const struct type* pa = a;
     const struct type* pb = b;
@@ -4409,7 +4411,7 @@ static bool type_is_same_impl(const struct type* a,
             enum type_qualifier_flags bq = pb->type_qualifier_flags;
 
             unsigned int all = (TYPE_QUALIFIER_CAKE_OWNER | TYPE_QUALIFIER_CAKE_VIEW |
-             TYPE_QUALIFIER_CAKE_NULLABLE | TYPE_QUALIFIER_CAKE_DTOR | TYPE_QUALIFIER_CAKE_OUT |
+             TYPE_QUALIFIER_CAKE_OPT | TYPE_QUALIFIER_CAKE_DTOR | TYPE_QUALIFIER_CAKE_OUT |
              TYPE_QUALIFIER_CAKE_UNINIT | TYPE_QUALIFIER_CAKE_CLEAR | TYPE_QUALIFIER_CAKE_NONNULL);
 
             aq = aq & ~all;
@@ -4621,7 +4623,7 @@ bool type_is_compatible(const struct type* a, const struct type* b)
 }
 
 /*
-  Cake extensions, not C23: _Nullable, _Owner, [[nodiscard]] and [[noreturn]]
+  Cake extensions, not C23: _Opt, _Owner, [[nodiscard]] and [[noreturn]]
   in assignment, as flow.md A15 says. src is assigned to dest; both are
   already lvalue converted. type_is_compatible checks the C rules; this
   only checks the extensions and stops where the C types differ.
@@ -4640,16 +4642,19 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
 
     while (pa && pb && pa->category == pb->category)
     {
-        const bool a_opt = pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE;
-        const bool b_opt = pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE;
+        /* below level 0 nothing is a parameter: nullable unless _Nonnull */
+        const bool a_opt = !(pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
+        const bool b_opt = !(pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
         const bool a_owner = pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER;
         const bool b_owner = pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER;
 
         if (is_result)
         {
-            /* A15.3: the result may remove _Nullable, _Owner must match */
+            /* A15.3: the result may remove _Opt, _Owner must match */
             if ((a_opt && !b_opt) || a_owner != b_owner)
+            {
                 return false;
+            }
         }
         else if (level == 1 &&
                  (pa->storage_class_specifier_flags & STORAGE_SPECIFIER_BLOCK_SCOPE) &&
@@ -4663,12 +4668,12 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
             /* A15.2 */
             if (pb->type_qualifier_flags & TYPE_QUALIFIER_CONST)
             {
-                if (a_opt && !b_opt) /* read only: may add _Nullable */
+                if (a_opt && !b_opt) /* read only: may add _Opt */
                     return false;
             }
             else if (pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OUT)
             {
-                if (b_opt && !a_opt) /* write only: may remove _Nullable */
+                if (b_opt && !a_opt) /* write only: may remove _Opt */
                     return false;
             }
             else if (a_opt != b_opt)
@@ -4679,17 +4684,21 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
 
         if (pa->category == TYPE_CATEGORY_FUNCTION)
         {
-            /* A15.3: the function may add _Nullable to a parameter, _Owner must match */
+            /* A15.3: the function may add _Opt to a parameter, _Owner must match */
             const struct param* p_param_a = pa->params.head;
             const struct param* p_param_b = pb->params.head;
             while (p_param_a && p_param_b)
             {
                 const enum type_qualifier_flags aq = p_param_a->type.type_qualifier_flags;
                 const enum type_qualifier_flags bq = p_param_b->type.type_qualifier_flags;
-                if ((bq & TYPE_QUALIFIER_CAKE_NULLABLE) && !(aq & TYPE_QUALIFIER_CAKE_NULLABLE))
+                if ((bq & TYPE_QUALIFIER_CAKE_OPT) && !(aq & TYPE_QUALIFIER_CAKE_OPT))
+                {
                     return false;
+                }
                 if ((aq & TYPE_QUALIFIER_CAKE_OWNER) != (bq & TYPE_QUALIFIER_CAKE_OWNER))
+                {
                     return false;
+                }
                 p_param_a = p_param_a->next;
                 p_param_b = p_param_b->next;
             }
@@ -4710,11 +4719,17 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
       is a value that keeps the attribute in its type.
     */
     if (!has_function)
+    {
         return true;
+    }
     if ((a_attributes & STD_ATTRIBUTE_NODISCARD) && !(b_attributes & STD_ATTRIBUTE_NODISCARD))
+    {
         return false;
+    }
     if ((a_attributes & STD_ATTRIBUTE_NORETURN) != (b_attributes & STD_ATTRIBUTE_NORETURN))
+    {
         return false;
+    }
 
     return true;
 }
@@ -4929,11 +4944,11 @@ void type_list_push_back(struct type_list* type_list, struct type* _Owner new_bo
     type_list->tail = new_book;
 }
 
-void make_type_using_declarator_core(struct parser_ctx* ctx, struct declarator* pdeclarator, char* _Nullable* ppname, struct type_list* list);
+void make_type_using_declarator_core(struct parser_ctx* ctx, struct declarator* pdeclarator, char** ppname, struct type_list* list);
 
 void  make_type_using_direct_declarator(struct parser_ctx* ctx,
     struct direct_declarator* pdirectdeclarator,
-    char* _Nullable* ppname,
+    char** ppname,
     struct type_list* list)
 {
     try
@@ -5083,7 +5098,7 @@ void  make_type_using_direct_declarator(struct parser_ctx* ctx,
 }
 
 void make_type_using_declarator_core(struct parser_ctx* ctx, struct declarator* pdeclarator,
-    char* _Nullable* ppname, struct type_list* list)
+    char** ppname, struct type_list* list)
 {
     try
     {
@@ -5216,7 +5231,7 @@ struct declarator* declarator_get_typedef_declarator(struct declarator* pdeclara
     return (struct declarator*) declarator_get_typedef_declarator_const(pdeclarator);
 }
 
-static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Nullable p_token, const struct type* p_type)
+static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt p_token, const struct type* p_type)
 {
     if (p_token == NULL)
         p_token = ctx->current;
@@ -5308,75 +5323,6 @@ static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Nul
     }
 
     return true;
-}
-
-/*
-    Nullability defaults are applied while the type is made, so every type made
-    from the same declarator agrees: a pointer member and a pointer result are
-    nullable unless written _Nonnull (flow.md 2.1). Writing the default is
-    reported (warning 122), but not for a type copied from a typedef.
-*/
-static void type_apply_nullability_defaults(struct parser_ctx* ctx, const struct declarator* pdeclarator, struct type* p_type)
-{
-    /* a pointer or function typedef brings its own annotations: they were written there, not here */
-    const struct declarator* p_typedef = declarator_get_typedef_declarator((struct declarator*)pdeclarator);
-    const bool written_here = p_typedef == NULL ||
-        (!type_is_pointer(&p_typedef->object.type) && !type_is_function(&p_typedef->object.type));
-    /* the type is made again for every use (p->m): report only when the declaration itself is made */
-    const bool first_make = pdeclarator->object.type.next == NULL &&
-        pdeclarator->object.type.type_specifier_flags == 0 &&
-        pdeclarator->object.type.struct_or_union_specifier == NULL &&
-        pdeclarator->object.type.enum_specifier == NULL;
-    const struct token* p_token = pdeclarator->first_token_opt ? pdeclarator->first_token_opt : ctx->current;
-
-    const bool is_member = pdeclarator->specifier_qualifier_list != NULL &&
-        pdeclarator->declaration_specifiers == NULL &&
-        pdeclarator->name_opt != NULL;
-    if (is_member && type_is_pointer(p_type) &&
-        !(p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-    {
-        if ((p_type->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE) && written_here && first_make && ctx->options.safety_enabled)
-        {
-            diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_token, NULL,
-                       "redundant '_Nullable': a pointer member is nullable by default");
-        }
-        p_type->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-    }
-
-    for (struct type* p = p_type; p != NULL; p = p->next)
-    {
-        /* a _Dtor object may be partly built: its members may already be null */
-        if (!type_is_pointer(p) &&
-            (p->type_qualifier_flags & TYPE_QUALIFIER_CAKE_DTOR) &&
-            (p->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE) &&
-            written_here && first_make && ctx->options.safety_enabled)
-        {
-            diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_token, NULL,
-                       "redundant '_Nullable': the members of a _Dtor object may already be null");
-        }
-
-        /* a pointer reached through a pointer was written by someone else: nullable unless _Nonnull */
-        if (p->category == TYPE_CATEGORY_POINTER && p->next != NULL &&
-            type_is_pointer(p->next) &&
-            !(p->next->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            p->next->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-        }
-
-        if (p->category != TYPE_CATEGORY_FUNCTION || p->next == NULL)
-            continue;
-        struct type* p_return = p->next;
-        if (type_is_pointer(p_return) && !(p_return->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL))
-        {
-            if ((p_return->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NULLABLE) && written_here && first_make &&
-                p == p_type && ctx->options.safety_enabled)
-            {
-                diagnostic(W_REDUNDANT_NULLABILITY, ctx, p_token, NULL,
-                           "redundant '_Nullable': a pointer return is nullable by default");
-            }
-            p_return->type_qualifier_flags |= TYPE_QUALIFIER_CAKE_NULLABLE;
-        }
-    }
 }
 
 struct type make_type_using_declarator(struct parser_ctx* ctx, struct declarator* pdeclarator)
@@ -5630,8 +5576,6 @@ struct type make_type_using_declarator(struct parser_ctx* ctx, struct declarator
             }
             p_item_type->type_qualifier_flags |= TYPE_QUALIFIER_CONST;
         }
-
-        type_apply_nullability_defaults(ctx, pdeclarator, &r);
 
         if (!is_valid_type(ctx, pdeclarator->first_token_opt, &r))
         {

@@ -158,8 +158,8 @@ struct flow_ctx
     int labels_size;
 
     /* pointees of the restrict parameters of the function: the result cannot point into them */
-    const struct object* _Nullable restrict_pointees[16];
-    const struct declarator* _Nullable restrict_parameters[16];
+    const struct object* restrict_pointees[16];
+    const struct declarator* restrict_parameters[16];
     int restrict_pointees_count;
 
     /*

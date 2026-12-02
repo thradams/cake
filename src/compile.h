@@ -27,7 +27,7 @@ const char* _Owner compile_source(const char* pszoptions, const char* content, s
     put -format-lines=first:last in pszoptions - same flag as the CLI (see
     options.c), one parsing path instead of a second one just for this.
 */
-const char* _Owner cake_format(const char* pszoptions, const char* _Nullable path, const char* content, struct report* report);
+const char* _Owner cake_format(const char* pszoptions, const char* _Opt path, const char* content, struct report* report);
 
 /*
    This function is called by the web version

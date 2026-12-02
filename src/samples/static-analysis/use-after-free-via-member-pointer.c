@@ -1,6 +1,6 @@
 #pragma safety enable
 void* _Owner malloc(unsigned long n);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct S { int a; };
 

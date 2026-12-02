@@ -212,7 +212,7 @@ enum token_type
     TK_KEYWORD_CAKE_UNINITIALIZED,
     TK_KEYWORD_CAKE_CLEAR,
     TK_KEYWORD_CAKE_VIEW,    
-    TK_KEYWORD_CAKE_NULLABLE,
+    TK_KEYWORD_CAKE_OPT,
     TK_KEYWORD_CAKE_NONNULL,
     
 
@@ -260,7 +260,9 @@ enum token_flags
 
     TK_FLAG_ACTIVE = 1 << 12,                        /* ACTIVE means it is inside a if group that is active (final is always active) */
 
-    TK_FLAG_MACRO_NOT_INVOKED = 1 << 13               /* function-like macro name rescanned without '(' after it; stays unreplaced */
+    TK_FLAG_MACRO_NOT_INVOKED = 1 << 13               /* function-like macro name rescanned without '(' after it; stays unreplaced */,
+
+    TK_FLAG_OPT_CHECKED = 1 << 14                /* _Opt on the top level of a parameter (accepted), or in a cast (already error 2400) */
 };
 
 struct token
@@ -284,7 +286,7 @@ struct token
     struct token* prev;
 };
 
-void token_delete( _Dtor struct token* _Owner _Nullable p);
+void token_delete( _Dtor struct token* _Owner _Opt p);
 
 struct token_list
 {
@@ -292,7 +294,7 @@ struct token_list
     struct token* tail;
 };
 
-void token_list_set_file(struct token_list* list, const struct token* _Nullable filetoken, int line, int col);
+void token_list_set_file(struct token_list* list, const struct token* _Opt filetoken, int line, int col);
 bool token_list_is_empty(const struct token_list* p);
 void token_list_swap(struct token_list* a, struct token_list* b);
 
@@ -307,11 +309,11 @@ char* _Owner token_list_join_tokens(struct token_list* list, bool bliteral);
 void token_list_clear(_Clear struct token_list* list);
 
 
-bool token_is_one_space(const struct token* _Nullable token);
-bool token_is_newline(const struct token* _Nullable token);
+bool token_is_one_space(const struct token* _Opt token);
+bool token_is_newline(const struct token* _Opt token);
 
-bool token_is_blank(const struct token* _Nullable p);
-bool token_is_final(const struct token* _Nullable p);
+bool token_is_blank(const struct token* _Opt p);
+bool token_is_final(const struct token* _Opt p);
 bool token_is_identifier_or_keyword(enum token_type t);
 
 
@@ -368,7 +370,7 @@ struct rename_list
 void rename_list_clear(_Clear struct rename_list* p);
 
 /* -rename phase 2: records p_token and its declaration, decided by rename_list_commit */
-void rename_record(struct options* options, const struct token* p_token, const struct token* _Nullable p_declaration_name);
+void rename_record(struct options* options, const struct token* p_token, const struct token* _Opt p_declaration_name);
 
 /*
     end of one file: keeps the occurrences whose declaration is the target or the declaration of an occurrence already kept;
@@ -392,12 +394,12 @@ bool rename_list_commit_saved(struct rename_list* list, struct rename_pairs* sav
 
 void rename_pairs_clear(_Clear struct rename_pairs* p);
 
-void print_position(const char* _Nullable path, int line, int col, enum diagnostic_ouput_format format, bool color_enabled, bool fullpath);
+void print_position(const char* _Opt path, int line, int col, enum diagnostic_ouput_format format, bool color_enabled, bool fullpath);
 
 struct osstream;
 
 void ss_print_position(struct osstream* ss,
-                       const char* _Nullable path,
+                       const char* _Opt path,
                        int line, int col,
                        enum diagnostic_ouput_format format,
                        bool color_enabled,
@@ -409,7 +411,7 @@ void ss_print_position(struct osstream* ss,
   included). Kept in one place so both stay identical.
 */
 void ss_print_diagnostic_header(struct osstream* ss,
-                                const char* _Nullable path,
+                                const char* _Opt path,
                                 int line, int col,
                                 enum diagnostic_ouput_format format,
                                 bool color_enabled,

@@ -1011,6 +1011,9 @@
 <li>
 <a href="#toc_265">2400 Annotation in a cast</a>
 </li>
+<li>
+<a href="#toc_266">2410 _Opt outside a parameter</a>
+</li>
 </ul>
 </li>
 </ul>
@@ -1257,9 +1260,9 @@ void f(const struct X* p, int c)
 <pre><code class="language-c">
 #pragma safety enable
 
-void* _Owner _Nullable malloc(unsigned long size);
+void* _Owner malloc(unsigned long size);
 
-void f(int * _Nullable p){}
+void f(int * _Opt p){}
 
 int main() {
    f((int*)malloc(1)); //warning C0026: discarding _Owner pointer   
@@ -1326,11 +1329,11 @@ int main() {}
 <pre><code class="language-c">
 #pragma safety enable
 
-void* _Owner _Nullable malloc(unsigned long size);
-void free(void* _Owner _Nullable ptr);
+void* _Owner malloc(unsigned long size);
+void free(void* _Owner _Opt ptr);
 
 struct X{
-    char* _Owner _Nullable p;
+    char* _Owner p;
 };
 struct X makeX();
 void destroyX([[dtor]]struct X * p){
@@ -1355,7 +1358,7 @@ int main() {
 struct X { int i; };
 
 int main() {
-    struct X * _Nullable p = 0;
+    struct X * p = 0;
     {
       struct X x ={};
       p = &amp;x;
@@ -1371,7 +1374,7 @@ int main() {
 
 <pre><code class="language-c">#pragma safety enable
 
-int* _Nullable keep;
+int* keep;
 
 void f(void)
 {
@@ -1389,13 +1392,13 @@ void f(void)
 <pre><code class="language-c">
 #pragma safety enable
 
-void* _Owner _Nullable malloc(unsigned long size);
-void free(void* _Owner _Nullable ptr);
+void* _Owner malloc(unsigned long size);
+void free(void* _Owner _Opt ptr);
 
 int main() {
-   void * _Owner _Nullable p = malloc(1);
-   void * _Owner _Nullable p2 = p;
-   void * _Owner _Nullable p3 = p; //warning C0032: object may be already moved
+   void * _Owner p = malloc(1);
+   void * _Owner p2 = p;
+   void * _Owner p3 = p; //warning C0032: object may be already moved
    free(p2);
 }
 
@@ -1410,7 +1413,7 @@ int main() {
 <pre><code class="language-c">#pragma safety enable
 int main()
 {
-  int * _Nullable p = 0;
+  int * p = 0;
   *p =1; //warning C0033: possible null pointer dereference &#39;*p&#39;
 }
 </code></pre>
@@ -1426,7 +1429,7 @@ int main()
 void f(int *p);
 int main()
 {
-  int * _Nullable p = 0;
+  int * p = 0;
   f(p); // warning C0035: passing a possible null pointer &#39;p&#39; to non-nullable pointer parameter
 }
 </code></pre>
@@ -1640,14 +1643,14 @@ int main()
 }
 </code></pre>
 
-<p>With <code>#pragma safety enable</code>, <code>_Nullable</code>, <code>_Owner</code>, <code>[[nodiscard]]</code> and <code>[[noreturn]]</code> also take part in compatibility (flow.md A15). For example, null may be stored through an <code>_Out</code> pointee that is <code>_Nullable</code>:</p>
+<p>With <code>#pragma safety enable</code>, <code>_Opt</code>, <code>_Owner</code>, <code>[[nodiscard]]</code> and <code>[[noreturn]]</code> also take part in compatibility (flow.md A15). For example, null may be stored through an <code>_Out</code> pointee that is <code>_Opt</code>:</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
 
-void get(char * _Out _Owner _Nullable * p);
-void free(void * _Owner _Nullable p);
+void get(char * _Out _Owner * p);
+void free(void * _Owner _Opt p);
 int main()
 {
   char * _Owner s;
@@ -1911,15 +1914,15 @@ void ctor_outer_forgets_a_member(_Out struct outer* p)
 <pre><code class="language-c">#pragma safety enable
 
 typedef unsigned long size_t;
-char* _Owner _Nullable strdup(const char* s);
-void free(void* _Owner _Nullable p);
+char* _Owner strdup(const char* s);
+void free(void* _Owner _Opt p);
 
-struct person { char* _Nullable _Owner name; };
+struct person { char* _Owner name; };
 
 void set(struct person* p, char* name)
 {
     free(p-&gt;name);
-    char* _Nullable _Owner temp = strdup(name);
+    char* _Owner temp = strdup(name);
     if (temp == 0) return; //warning C0072: parameter &#39;p-&gt;name&#39; was moved/released here (see line ...) but never reassigned -- only a _Dtor parameter may leave the caller&#39;s object consumed
     p-&gt;name = temp;
 }
@@ -1931,9 +1934,9 @@ void set(struct person* p, char* name)
 
 <pre><code class="language-c">#pragma safety enable
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
-char* _Owner _Nullable g;
+char* _Owner g;
 
 void f(void)
 {
@@ -2035,12 +2038,12 @@ int main(void)
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 int main(void)
 {
     int i = 0;
-    int* _Owner _Nullable p = &amp;i; //warning 78: cannot assign a non-owner to owner
+    int* _Owner p = &amp;i; //warning 78: cannot assign a non-owner to owner
     free(p);
 }
 </code></pre>
@@ -2050,11 +2053,11 @@ int main(void)
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
-void* _Owner _Nullable malloc(unsigned long size);
+void* _Owner malloc(unsigned long size);
 
 int main(void)
 {
-    void* _Nullable p = malloc(1); //warning 79: cannot assign a temporary owner to non-owner object
+    void* p = malloc(1); //warning 79: cannot assign a temporary owner to non-owner object
     (void)p;
 }
 </code></pre>
@@ -2065,11 +2068,11 @@ int main(void)
 
 <pre><code class="language-c">#pragma safety enable
 
-void take(int* _Owner _Nullable* pp);
+void take(int* _Owner* pp);
 
 int main(void)
 {
-    int* _Nullable p = 0;
+    int* p = 0;
     take(&amp;p); //warning 80: pointer to owner expected at argument
 }
 </code></pre>
@@ -2079,13 +2082,13 @@ int main(void)
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
-void free(void* _Owner _Nullable p);
-void* _Owner _Nullable malloc(unsigned long size);
+void free(void* _Owner _Opt p);
+void* _Owner malloc(unsigned long size);
 
 int main(void)
 {
-    void* _Owner _Nullable p = malloc(1);
-    void* _Nullable* q = &amp;p; //warning 81: owner aliased through a non-owner pointer
+    void* _Owner p = malloc(1);
+    void** q = &amp;p; //warning 81: owner aliased through a non-owner pointer
     (void)q;
     free(p);
 }
@@ -2273,11 +2276,11 @@ int main(void)
 
 <!-- runnable -->
 
-<pre><code class="language-c">void* _Nullable malloc(unsigned long size);
+<pre><code class="language-c">void* malloc(unsigned long size);
 
 int main(void)
 {
-    int* _Nullable p = malloc(10); //warning 89: argument to &#39;malloc&#39; is not a multiple of the pointee size (4)
+    int* p = malloc(10); //warning 89: argument to &#39;malloc&#39; is not a multiple of the pointee size (4)
     (void)p;
 }
 </code></pre>
@@ -2294,7 +2297,7 @@ destroyed. The caller still sees it through the pointer.</p>
 
 <pre><code class="language-c">#pragma safety enable
 
-struct Y { int i; struct Y* _Nullable next; };
+struct Y { int i; struct Y* next; };
 void y_destroy(_Dtor struct Y* p);
 
 void f(struct Y* p)
@@ -2394,13 +2397,13 @@ it belongs to someone else, who may still expect it to own the resource. A
 <!-- runnable --></p>
 
 <pre><code class="language-c">#pragma safety enable
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
-struct list { int* _Owner _Nullable head; };
+struct list { int* _Owner head; };
 
 void f(const struct list* list)
 {
-    int* _Owner _Nullable p = list-&gt;head; //warning 99: cannot move from const owner &#39;list-&gt;head&#39;
+    int* _Owner p = list-&gt;head; //warning 99: cannot move from const owner &#39;list-&gt;head&#39;
     free(p);
 }
 </code></pre>
@@ -2431,7 +2434,7 @@ void f(struct X* a, const struct X* b)
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct X { int i; };
 
@@ -2545,16 +2548,16 @@ struct Y * get(const struct X * x)
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
-struct node { struct node* _Owner _Nullable next; };
-struct list { struct node* _Owner _Nullable head; };
+struct node { struct node* _Owner next; };
+struct list { struct node* _Owner head; };
 
 void f(const struct list* list)
 {
     if (list-&gt;head)
     {
-        struct node* _Owner _Nullable p = list-&gt;head-&gt;next; //warning 120: &#39;const&#39; qualifier on &#39;list&#39; does not propagate to &#39;list-&gt;head-&gt;next&#39;
+        struct node* _Owner p = list-&gt;head-&gt;next; //warning 120: &#39;const&#39; qualifier on &#39;list&#39; does not propagate to &#39;list-&gt;head-&gt;next&#39;
         free(p);
     }
 }
@@ -2562,29 +2565,9 @@ void f(const struct list* list)
 
 <h3 id="toc_107">122 Redundant nullability annotation</h3>
 
-<p>A pointer&#39;s nullability is a contract of its declaration, with a default per
-context: only parameters are non-null. Return values, members and file scope
-or static variables are nullable, and local variables are always nullable
-because flow tracks their value.
-Writing the default (<code>_Nullable</code> on a local, file scope variable, return or member, <code>_Nonnull</code> on
-a parameter) or a nullability on a cast has no effect. Inner levels
-(<code>T* _Nullable*</code>) are part of the type and are never reported.</p>
-
-<!-- runnable -->
-
-<pre><code class="language-c">#pragma safety enable
-
-struct X { int* _Nullable p; }; //warning 122: redundant &#39;_Nullable&#39;: a pointer member is nullable by default
-
-int* _Nullable f(void);         //warning 122: redundant &#39;_Nullable&#39;: a pointer return is nullable by default
-void g(int* _Nonnull p);        //warning 122: redundant &#39;_Nonnull&#39;: a pointer parameter is non-null by default
-int* _Nullable v;               //warning 122: redundant &#39;_Nullable&#39;: a file scope or static pointer is nullable by default
-
-void h(void)
-{
-    int* _Nullable p = 0;       //warning 122: redundant &#39;_Nullable&#39;: a local pointer is always nullable
-}
-</code></pre>
+<p>No longer reported. A <code>_Opt</code> outside a parameter is now error 2410, and
+<code>_Nonnull</code> on a parameter is not redundant: the parameter is never null, inside
+the function too.</p>
 
 <h3 id="toc_108">126 va_start requires a C23 compiler</h3>
 
@@ -2974,6 +2957,19 @@ int main(void)
 }
 </code></pre>
 
+<p>C23 6.5.16.1: a <code>nullptr_t</code> value converts only to a pointer, <code>bool</code> or
+<code>nullptr_t</code>, and a <code>nullptr_t</code> object only takes a null pointer constant or
+<code>nullptr_t</code>.</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">void f(int* p)
+{
+    int i = nullptr; //error 950: cannot convert &#39;nullptr_t&#39; to &#39;int&#39;
+    typeof(nullptr) n = p; //error 950: cannot convert &#39;int *&#39; to &#39;nullptr_t&#39;
+}
+</code></pre>
+
 <h3 id="toc_147">960 Expected constant expression</h3>
 
 <!-- runnable -->
@@ -3325,7 +3321,7 @@ target:
 <pre><code class="language-c">#pragma safety enable
 int main(){
 
-    int * _Owner _Nullable p = 0;
+    int * _Owner p = 0;
     p++; //error C1310: operator ++ cannot be used in _Owner pointers
 }
 </code></pre>
@@ -3337,7 +3333,7 @@ int main(){
 <pre><code class="language-c">#pragma safety enable
 int main(){
 
-    int * _Owner _Nullable p = 0;
+    int * _Owner p = 0;
     p--; //error C1320: operator -- cannot be used in owner pointers
 }
 </code></pre>
@@ -3662,7 +3658,7 @@ void clear(_Clear const struct s* p) //error 1930: _Clear pointee cannot also be
 <pre><code class="language-c">#pragma safety enable
 struct s { int i; };
 void clear(struct s _Clear p); //error 1940: _Clear must be used only at the pointed object
-void * _Owner _Nullable _Uninitialized alloc(int n); //error 1940: write &#39;_Uninitialized void * _Owner _Nullable alloc(int n)&#39;
+void * _Owner _Uninitialized alloc(int n); //error 1940: write &#39;_Uninitialized void * _Owner alloc(int n)&#39;
 </code></pre>
 
 <h3 id="toc_220">1950 constexpr value not representable</h3>
@@ -4076,13 +4072,18 @@ int main() {
 <!-- runnable -->
 
 <p>C23 6.5.10p2/6.5.9p2: <code>nullptr_t</code> only compares with <code>nullptr_t</code>, a pointer
-type, or a null pointer constant.</p>
+type, or a null pointer constant.
+The relational operators (<code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, C23 6.5.9) do not accept
+<code>nullptr_t</code> at all.</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">int main() {
     int x = 0;
     if (nullptr == x) { //error 2270: both operands to comparison must have type &#39;nullptr_t&#39; or a pointer type
+    }
+    int* p = 0;
+    if (p &lt; nullptr) { //error 2270: relational comparison with operand of type &#39;nullptr_t&#39;
     }
     return 0;
 }
@@ -4280,5 +4281,24 @@ void f(void* p)
 {
     void* a = (void* _Owner)p; //error 2400: a cast cannot have ownership or nullability annotations: it keeps those of its operand
 }
+</code></pre>
+
+<h3 id="toc_266">2410 _Opt outside a parameter</h3>
+
+<p>Every unannotated pointer is already nullable, so <code>_Opt</code> says something
+only about a parameter&#39;s state: it removes the contract that the caller passes
+it non-null. It is accepted only on the top level of a parameter
+(<code>T* _Opt p</code>, <code>T a[_Opt N]</code>, <code>T (* _Opt f)(void)</code>, <code>PT _Opt p</code> with a pointer typedef). Anywhere
+else (a member, a result, a variable, a typedef, below the top level as in
+<code>T* _Opt* pp</code>, or before the pointed type) it is an error. <code>_Nonnull</code> is
+accepted everywhere.</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma safety enable
+
+struct X { int* _Opt p; }; //error 2410: &#39;_Opt&#39; is accepted only on a parameter: every other pointer is already nullable
+
+void f(int* _Opt p);       /* ok */
 </code></pre>
 </article></body></html>

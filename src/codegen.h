@@ -125,7 +125,7 @@ struct codegen_ctx
 };
 
 /* Reports a construct the target cannot express and sets ctx->error. */
-void codegen_error(struct codegen_ctx* ctx, const struct token* _Nullable p_token, const char* fmt, ...);
+void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...);
 
 /* Returns 0 on success, non-zero if code generation failed (ctx->error). */
 int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss);

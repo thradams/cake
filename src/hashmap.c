@@ -41,7 +41,7 @@ static unsigned int string_hash(const char* key)
     return (hash_val);
 }
 
-void map_entry_delete(struct map_entry* _Owner _Nullable p)
+void map_entry_delete(struct map_entry* _Owner _Opt p)
 {
     while (p != NULL)
     {
@@ -54,23 +54,23 @@ void map_entry_delete(struct map_entry* _Owner _Nullable p)
             break;
 
         case TAG_TYPE_ENUM_SPECIFIER:
-            enum_specifier_delete(p->data.p_enum_specifier);
+            enum_specifier_release(p->data.p_enum_specifier);
             break;
             
         case TAG_TYPE_STRUCT_OR_UNION_SPECIFIER:
-            struct_or_union_specifier_delete(p->data.p_struct_or_union_specifier);
+            struct_or_union_specifier_release(p->data.p_struct_or_union_specifier);
             break;
 
         case TAG_TYPE_ENUMERATOR:
-            enumerator_delete(p->data.p_enumerator);
+            enumerator_release(p->data.p_enumerator);
             break;
 
         case TAG_TYPE_DECLARATOR:
-            declarator_delete(p->data.p_declarator);
+            declarator_release(p->data.p_declarator);
             break;
 
         case TAG_TYPE_INIT_DECLARATOR:
-            init_declarator_delete(p->data.p_init_declarator);
+            init_declarator_release(p->data.p_init_declarator);
             break;
 
         case TAG_TYPE_MACRO:
@@ -143,7 +143,7 @@ struct map_entry* hashmap_find(const struct hash_map* map, const char* key)
     return (struct map_entry*)hashmap_find_const(map, key);
 }
 
-void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nullable p_type_opt)
+void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Opt p_type_opt)
 {
 #pragma CAKE diagnostic push
 #pragma CAKE diagnostic ignored 29
@@ -154,7 +154,7 @@ void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nu
         assert(map->capacity != 0);
 
         const unsigned int hash = string_hash(key);
-        struct map_entry* _Owner _Nullable* pp_entry = &map->table[hash % map->capacity]; //lint 36 assert line 149
+        struct map_entry* _Owner* pp_entry = &map->table[hash % map->capacity]; //lint 36 assert line 149
         struct map_entry* p_entry = *pp_entry;
 
         for (; p_entry != NULL; p_entry = p_entry->next)
@@ -185,11 +185,11 @@ void* _Owner hashmap_remove(struct hash_map* map, const char* key, enum tag* _Nu
 
 void hash_item_set_destroy(_Dtor struct hash_item_set* p)
 {
-    declarator_delete(p->p_declarator);
-    enumerator_delete(p->p_enumerator);
-    enum_specifier_delete(p->p_enum_specifier);
-    init_declarator_delete(p->p_init_declarator);
-    struct_or_union_specifier_delete(p->p_struct_or_union_specifier);
+    declarator_release(p->p_declarator);
+    enumerator_release(p->p_enumerator);
+    enum_specifier_release(p->p_enum_specifier);
+    init_declarator_release(p->p_init_declarator);
+    struct_or_union_specifier_release(p->p_struct_or_union_specifier);
     macro_delete(p->p_macro);
     struct_entry_delete(p->p_struct_entry);
     free(p->text);

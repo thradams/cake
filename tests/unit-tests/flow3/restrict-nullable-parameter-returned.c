@@ -1,6 +1,6 @@
 #pragma safety enable
 
-int* first(int* _Nullable restrict p, int* q)
+int* first(int* _Opt restrict p, int* q)
 {
     if (p == 0)
     {

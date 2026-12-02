@@ -1,10 +1,10 @@
 #pragma safety enable
 
-/* free takes `void* _Owner _Nullable`, so passing a possibly-null _Owner member must not warn (object.c object_destroy) */
+/* free takes `void* _Owner _Opt`, so passing a possibly-null _Owner member must not warn (object.c object_destroy) */
 
 #define NULL ((void*)0)
 
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 struct object
 {

@@ -3,7 +3,7 @@
 /* The comma's left operand is discarded: an _Owner result is lost. */
 
 void* _Owner malloc(int n);
-void free(void* _Owner _Nullable p);
+void free(void* _Owner _Opt p);
 
 void f1(void)
 {
