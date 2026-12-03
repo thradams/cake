@@ -2,7 +2,7 @@
 #pragma safety enable
 
 
-int* _Nonnull _Owner  get();
+int* _Notnull _Owner  get();
 void dtor(int* _Owner p);
 
 void f(int a)

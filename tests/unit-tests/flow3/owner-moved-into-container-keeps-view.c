@@ -19,7 +19,7 @@ struct item* _Owner make_item(void);
 void list_add(struct list* l, struct item* _Owner it);
 
 /* the container hands back a non-owner pointer to what it took */
-struct item* _Nonnull list_add_r(struct list* l, struct item* _Owner it);
+struct item* _Notnull list_add_r(struct list* l, struct item* _Owner it);
 void list_destroy(_Dtor struct list* l);
 void use(const struct item* it);
 

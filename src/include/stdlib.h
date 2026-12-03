@@ -27,7 +27,7 @@
 
     #if defined(_WIN32)
         #define RAND_MAX 0x7fff
-        int* _Nonnull ___mb_cur_max_func(void);
+        int* _Notnull ___mb_cur_max_func(void);
         #define MB_CUR_MAX (*___mb_cur_max_func())
     #elif defined(__APPLE__)
         #define RAND_MAX 0x7fffffff

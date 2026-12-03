@@ -1,15 +1,15 @@
 #pragma safety enable
 
-/* a global pointer is nullable unless _Nonnull (flow.md 2.1): only a parameter is non-null by default */
+/* a global pointer is nullable unless _Notnull (flow.md 2.1): only a parameter is non-null by default */
 
 #define NULL ((void*)0)
 
-extern int* _Nonnull nonnull_global; /* _Nonnull    -> non-null */
+extern int* _Notnull nonnull_global; /* _Notnull    -> non-null */
 extern int* opt_global;              /* nothing said -> possibly null */
 
 void takes_nonnull(int* p);
 
-/* _Nonnull global is non-null: no warning. */
+/* _Notnull global is non-null: no warning. */
 void use_nonnull(void)
 {
     takes_nonnull(nonnull_global);

@@ -2,19 +2,19 @@
 
 /*
     _Opt is accepted only on the top level of a parameter (error 2410):
-    every other pointer is already nullable. _Nonnull is accepted everywhere.
+    every other pointer is already nullable. _Notnull is accepted everywhere.
 */
 
 struct X
 {
     int* _Opt p; //lint 2410
-    int* _Nonnull q;
+    int* _Notnull q;
     int* _Opt* pp; //lint 2410
 };
 
 int* _Opt f(void); //lint 2410
-int* _Nonnull g(void);
-void h(int* _Nonnull p);
+int* _Notnull g(void);
+void h(int* _Notnull p);
 void k(int* _Opt p);
 void k2(int* _Opt* pp); //lint 2410
 void k3(int (* _Opt fp)(void));
@@ -25,7 +25,7 @@ void k6(int* _Opt a[2]); //lint 2410
 void use(int* p)
 {
     int* _Opt a = p; //lint 2410
-    int* _Nonnull c = p;
+    int* _Notnull c = p;
 }
 
 void x_destroy(_Opt _Dtor struct X* p); //lint 2410

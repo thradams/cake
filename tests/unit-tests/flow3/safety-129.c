@@ -4,7 +4,7 @@ struct X {
     int* pi;
 };
 
-int* _Nonnull f();
+int* _Notnull f();
 int main(struct X* _Opt pX)
 {
     if (pX)

@@ -6,11 +6,11 @@ void free(void* _Owner _Opt p);
 struct item { int value; };
 struct list { struct item* _Owner head; };
 
-int* _Nonnull first(int* p);
-void* _Nonnull data(void* p);
-int* _Nonnull copy_of(int* restrict p);
-int* _Nonnull find(struct item* it);
-struct item* _Nonnull list_add(struct list* l, struct item* _Owner it);
+int* _Notnull first(int* p);
+void* _Notnull data(void* p);
+int* _Notnull copy_of(int* restrict p);
+int* _Notnull find(struct item* it);
+struct item* _Notnull list_add(struct list* l, struct item* _Owner it);
 
 /* the result may be the argument */
 int result_is_argument(void)

@@ -15,7 +15,7 @@ void f2(int * _Owner _Opt p1)
     free(p);
 }
 
-void f3(int * * pp1, int * _Nonnull * pp2, int c)
+void f3(int * * pp1, int * _Notnull * pp2, int c)
 {
     int * * pp = c ? pp1 : pp1;
     int * * pp3 = c ? pp2 : pp1; //lint 54

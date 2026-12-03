@@ -4,7 +4,7 @@
 
 #define NULL ((void*)0)
 
-struct token { char* _Nonnull _Owner lexeme; };      /* lexeme is non-_Opt -> non-null */
+struct token { char* _Notnull _Owner lexeme; };      /* lexeme is non-_Opt -> non-null */
 struct ctx   { struct token* current; };
 
 /* Base pointer narrowed from _Opt: now correctly clean. */

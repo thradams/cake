@@ -18,7 +18,7 @@ struct X
 {
     int a;
     int b;
-    int* _Nonnull p;
+    int* _Notnull p;
 };
 
 struct X f(void);

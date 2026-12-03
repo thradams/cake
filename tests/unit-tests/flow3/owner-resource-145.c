@@ -1,7 +1,7 @@
 #pragma safety enable
 
 
-_Clear void* _Nonnull _Owner calloc(unsigned n, unsigned size);
+_Clear void* _Notnull _Owner calloc(unsigned n, unsigned size);
 void free(void* _Owner ptr);
 
 struct X {

@@ -998,7 +998,7 @@ Generate <code>cake.json</code> with the include directories of the current syst
 Run Cake&#39;s built-in flow analysis pass, including null checks (same as <code>#pragma flow enable</code>).</p>
 
 <p><strong><code>-safety</code></strong><br>
-Cake contracts are checked: <code>_Owner</code>, <code>_View</code>, <code>_Dtor</code>, <code>_Out</code>, <code>_Opt</code>, <code>_Nonnull</code>... (parameters are non-null by default, results may be null). Also turns on <code>-flow</code> (same as <code>#pragma safety enable</code>). Without it the annotations are ignored, like empty macros.</p>
+Cake contracts are checked: <code>_Owner</code>, <code>_View</code>, <code>_Dtor</code>, <code>_Out</code>, <code>_Opt</code>, <code>_Notnull</code>... (parameters are non-null by default, results may be null). Also turns on <code>-flow</code> (same as <code>#pragma safety enable</code>). Without it the annotations are ignored, like empty macros.</p>
 
 <p><strong><code>-const-literal</code></strong><br>
 Treat string literals as <code>const char[]</code> rather than <code>char[]</code>.</p>
@@ -1285,8 +1285,22 @@ then recreates the directory structure under <code>&lt;target&gt;</code> within 
 
 <h3 id="toc_23">5.5 Generated Names</h3>
 
-<p>All generated identifiers start with a double underscore. A backend or a consumer of the output should 
-never rely on their exact numbering, only on the prefixes.</p>
+<p>Every generated identifier starts with <code>__cake_</code> and has one of two forms:</p>
+
+<ul>
+<li><code>__cake_&lt;kind&gt;&lt;n&gt;</code>: purely generated, no user name inside (<code>__cake_t0</code>, <code>__cake_L3</code>);</li>
+<li><code>__cake_&lt;kind&gt;_&lt;name&gt;</code>: carries a user name, or is a helper (<code>__cake_f_x</code>, <code>__cake_memset</code>).</li>
+</ul>
+
+<p>A user name and a counter always come after a <code>_</code>, so a generated name can never spell a keyword
+(<code>__cdecl</code>, <code>__const</code>) or a user name. A backend or a consumer of the output should never rely on
+their exact numbering, only on the prefixes.</p>
+
+<p>The one exception is <code>NULL</code>: when the program uses <code>nullptr</code> or <code>NULL</code>, Cake declares
+<code>static void* NULL = 0;</code> and keeps that name for readability.</p>
+
+<p>File scope names are checked against every file scope name of the translation unit; on a clash
+<code>_2</code>, <code>_3</code>, … is appended (<code>__cake_fn</code>, <code>__cake_fn_2</code>, …).</p>
 
 <table>
 <thead>
@@ -1298,44 +1312,64 @@ never rely on their exact numbering, only on the prefixes.</p>
 
 <tbody>
 <tr>
-<td><code>__c&lt;name&gt;</code></td>
-<td>hoisted local <code>static</code> object or local function (<code>__ccalls</code>, <code>__cadd</code>)</td>
+<td><code>__cake_t&lt;n&gt;</code></td>
+<td>block scope temporary: a <code>switch</code> controlling expression, a compound literal, a statement expression, a <code>return</code> value kept while <code>_Defer</code> blocks run, a pointer evaluated once for <code>-&gt;</code>, the value of <code>&amp;&amp;</code>/<code>\|\|</code></td>
 </tr>
 <tr>
-<td><code>__cfn</code></td>
+<td><code>__cake_f&lt;n&gt;</code></td>
+<td>block scope flag of a loop whose condition or increment needs hoisted code. <code>__cake_t</code> and <code>__cake_f</code> share one counter per function.</td>
+</tr>
+<tr>
+<td><code>__cake_p&lt;n&gt;</code></td>
+<td>name given to the unnamed parameter number <code>&lt;n&gt;</code> (from 0) of a function definition</td>
+</tr>
+<tr>
+<td><code>__cake_vm&lt;n&gt;</code></td>
+<td>captured size of a variably-modified type (counted per function)</td>
+</tr>
+<tr>
+<td><code>__cake_L&lt;n&gt;</code></td>
+<td>label generated for <code>switch</code>, <code>break</code>, <code>throw</code>, <code>catch</code></td>
+</tr>
+<tr>
+<td><code>__cake_tag&lt;n&gt;</code></td>
+<td>tag given to an anonymous <code>struct</code>/<code>union</code>/<code>enum</code></td>
+</tr>
+<tr>
+<td><code>__cake_m&lt;n&gt;</code></td>
+<td>name given to an anonymous member; its members are reached as <code>__cake_m&lt;n&gt;.&lt;member&gt;</code></td>
+</tr>
+<tr>
+<td><code>__cake_bits&lt;n&gt;</code></td>
+<td>storage of bit-fields lowered to plain integers, <code>&lt;n&gt;</code> is the byte offset in the struct</td>
+</tr>
+<tr>
+<td><code>__cake_&lt;function&gt;_&lt;name&gt;</code></td>
+<td>hoisted local <code>static</code> object or local function <code>&lt;name&gt;</code> of <code>&lt;function&gt;</code> (<code>__cake_main_calls</code>, <code>__cake_main_add</code>). Inside a local function, <code>&lt;function&gt;</code> is its own hoisted name without the prefix (<code>main_add</code>); inside a function literal it is <code>literal</code>.</td>
+</tr>
+<tr>
+<td><code>__cake_tag_&lt;tag&gt;_&lt;n&gt;</code></td>
+<td>local tag renamed because a file scope tag has the same name</td>
+</tr>
+<tr>
+<td><code>__cake_fn</code></td>
 <td>hoisted function literal</td>
 </tr>
 <tr>
+<td><code>__cake_obj</code></td>
+<td><code>static</code> or file scope compound literal</td>
+</tr>
+<tr>
 <td><code>__cake_func_&lt;function&gt;</code></td>
-<td><code>__func__</code> string of <code>&lt;function&gt;</code></td>
+<td><code>__func__</code> string of <code>&lt;function&gt;</code> (<code>__cake_func_main</code>, <code>__cake_func_main_add</code> for a local function, <code>__cake_func_literal</code> for a function literal)</td>
 </tr>
 <tr>
-<td><code>__L&lt;n&gt;</code></td>
-<td>label generated for <code>switch</code>, <code>throw</code>, <code>catch</code></td>
-</tr>
-<tr>
-<td><code>__a</code></td>
-<td>temporary for a <code>switch</code> controlling expression, a compound literal or a statement expression</td>
-</tr>
-<tr>
-<td><code>__b</code></td>
-<td>temporary holding a <code>return</code> value while <code>_Defer</code> blocks run</td>
-</tr>
-<tr>
-<td><code>__vm&lt;n&gt;</code></td>
-<td>captured size of a variably-modified type</td>
-</tr>
-<tr>
-<td><code>__tag&lt;n&gt;</code></td>
-<td>tag given to an anonymous <code>struct</code>/<code>union</code></td>
-</tr>
-<tr>
-<td><code>__m&lt;n&gt;</code></td>
-<td>name given to an anonymous member</td>
-</tr>
-<tr>
-<td><code>__cmemset</code>, <code>__cmemcpy</code></td>
+<td><code>__cake_memset</code>, <code>__cake_memcpy</code>, <code>__cake_assert_failed</code></td>
 <td>runtime helpers (5.6)</td>
+</tr>
+<tr>
+<td><code>__cake_atomic_&lt;type&gt;_&lt;operation&gt;</code>, <code>__cake_atomic_lock</code></td>
+<td><code>_Atomic</code> helpers and their spin lock (5.6)</td>
 </tr>
 </tbody>
 </table>
@@ -1358,16 +1392,28 @@ emits a <code>static</code> helper with a prototype at the top of the file and a
 
 <tbody>
 <tr>
-<td><code>static void * __cmemset(void *dest, int ch, size_t count)</code></td>
+<td><code>static void * __cake_memset(void *dest, int ch, size_t count)</code></td>
 <td>an aggregate is zero-initialized (<code>{}</code>, <code>{0}</code>, partial initializers)</td>
 </tr>
 <tr>
-<td><code>static void * __cmemcpy(void *dest, const void *src, size_t n)</code></td>
+<td><code>static void * __cake_memcpy(void *dest, const void *src, size_t n)</code></td>
 <td>a <code>char</code> array is initialized from a string literal</td>
+</tr>
+<tr>
+<td><code>static void __cake_assert_failed(char *file, int line, char *text)</code></td>
+<td>a runtime assertion is emitted (<code>-runtime-asserts</code>). The body is empty: what to do on failure is left to the user.</td>
 </tr>
 <tr>
 <td><code>static void __assert_fail(...)</code> / <code>static void __assert_rtn(...)</code></td>
 <td><code>assert()</code> from the system header is used and the target&#39;s libc declares that symbol</td>
+</tr>
+<tr>
+<td><code>static T __cake_atomic_&lt;type&gt;_&lt;operation&gt;(...)</code></td>
+<td>an <code>_Atomic</code> object of that type is used (8.4). <code>&lt;type&gt;</code> is the type spelled as an identifier (<code>*</code> becomes <code>ptr</code>); <code>&lt;operation&gt;</code> is <code>load</code>, <code>store</code>, <code>xchg</code>, <code>cas</code>, <code>fetch_add</code>/<code>add_fetch</code>, <code>fetch_sub</code>/<code>sub_fetch</code>, and so on. One helper per type and operation.</td>
+</tr>
+<tr>
+<td><code>static long __cake_atomic_lock</code></td>
+<td>spin lock for <code>_Atomic</code> types with no lock-free primitive of their size. Declared in MSVC output whenever an atomic helper is emitted, and in TCC output when a non-integer size is used.</td>
 </tr>
 </tbody>
 </table>
@@ -3119,7 +3165,7 @@ struct named {
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct __tag2 {
+struct __cake_tag2 {
     char c;
     int i;
 };
@@ -3128,13 +3174,13 @@ struct __tag2 {
 struct outer {
     char c;
     struct named n;
-    struct __tag2 p;
+    struct __cake_tag2 p;
 };
 
 int main(void)
 {
     struct outer o;
-    __cmemset(&amp;o, 0, 11);
+    __cake_memset(&amp;o, 0, 11);
     return o.c;
 }
 </code></pre>
@@ -3142,8 +3188,8 @@ int main(void)
 <p>Reading the output:</p>
 
 <ul>
-<li><code>struct named</code> and <code>struct __tag2</code> each get their own <code>push, 1</code> / <code>pop</code>
-because both were declared while <code>pack(1)</code> was in effect. <code>__tag2</code> is the
+<li><code>struct named</code> and <code>struct __cake_tag2</code> each get their own <code>push, 1</code> / <code>pop</code>
+because both were declared while <code>pack(1)</code> was in effect. <code>__cake_tag2</code> is the
 name Cake gives the anonymous struct behind <code>packed_t</code>; the typedef itself
 is gone from the output, replaced by the struct tag wherever it was used.</li>
 <li>They are printed before <code>struct outer</code> because <code>outer</code> contains them by
@@ -3153,7 +3199,7 @@ being copied through from the original file.</li>
 <li><code>struct outer</code> was declared after <code>#pragma pack(pop)</code>, so it gets no
 wrapper. Its two packed members still occupy 5 bytes each inside it
 (alignment 1), so <code>sizeof(struct outer)</code> is 1 + 5 + 5 = 11.</li>
-<li><code>struct outer o = {0}</code> becomes a declaration plus <code>__cmemset(&amp;o, 0, 11)</code>:
+<li><code>struct outer o = {0}</code> becomes a declaration plus <code>__cake_memset(&amp;o, 0, 11)</code>:
 Cake folded <code>sizeof(struct outer)</code> to 11 using the packed layout. The host
 compiler, seeing the same pragmas, allocates <code>o</code> as 11 bytes too - without
 the wrappers it would allocate 16 and the two sides would disagree.</li>

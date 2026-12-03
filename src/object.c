@@ -814,7 +814,7 @@ void object_default_initialization(struct object* p_object, bool is_constant)
     }
 }
 
-struct object* _Nonnull object_get_non_const_referenced(struct object* p_object)
+struct object* _Notnull object_get_non_const_referenced(struct object* p_object)
 {
     if (p_object->p_ref != NULL)
     {
@@ -824,7 +824,7 @@ struct object* _Nonnull object_get_non_const_referenced(struct object* p_object)
     return p_object;
 }
 
-const struct object* _Nonnull object_get_referenced(const struct object* p_object)
+const struct object* _Notnull object_get_referenced(const struct object* p_object)
 {
     if (p_object->p_ref != NULL)
     {

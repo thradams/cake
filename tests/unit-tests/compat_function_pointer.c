@@ -4,12 +4,12 @@
 void f_ptr(int * p);
 void f_opt(int * _Opt p);
 int * g_opt(void);
-int * _Nonnull g_nonnull(void);
+int * _Notnull g_nonnull(void);
 
 void f()
 {
     void (*pf)(int * p) = f_opt;
     void (*pf2)(int * _Opt p) = f_ptr; //lint 54
     int * (*pg)(void) = g_nonnull;
-    int * _Nonnull (*pg2)(void) = g_opt; //lint 54
+    int * _Notnull (*pg2)(void) = g_opt; //lint 54
 }

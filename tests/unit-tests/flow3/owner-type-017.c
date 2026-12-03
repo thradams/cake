@@ -2,7 +2,7 @@
 
 
 struct X {
-    char* _Nonnull _Owner p;
+    char* _Notnull _Owner p;
 };
 void x_destroy(_Dtor struct X* p);
 

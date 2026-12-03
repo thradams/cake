@@ -2,7 +2,7 @@
 
 
 struct X {
-  char * _Nonnull _Owner name;
+  char * _Notnull _Owner name;
 };
 
 _View struct X f();

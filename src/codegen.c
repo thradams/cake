@@ -15,14 +15,24 @@
 #include "expressions.h"
 #include <ctype.h>
 
-#define CAKE_FILE_SCOPE_PREFIX "__c"  /* Prefix used to create file scope declarators */
+/* generated names: __cake_<kind><n> or __cake_<kind>_<name>; a user name or counter always follows a '_' (see manual 5.5) */
+#define CAKE_FILE_SCOPE_PREFIX "__cake_"  /* Prefix used to create file scope declarators */
 
 #define LITERAL_FUNCTION_BASE_NAME CAKE_FILE_SCOPE_PREFIX "fn"
 #define COMPOUND_LITERAL_BASE_NAME CAKE_FILE_SCOPE_PREFIX "obj"
+#define FUNC_NAME_BASE_NAME CAKE_FILE_SCOPE_PREFIX "func_"
+
+/* kinds of block scope names made by generate_name */
+#define CAKE_PREFIX_TEMPORARY "__cake_t"
+#define CAKE_PREFIX_FLAG "__cake_f"
+
+#define CAKE_PREFIX_PARAMETER "__cake_p"   /* unnamed parameter */
+#define CAKE_PREFIX_VM "__cake_vm"         /* captured size of a variably-modified type */
+#define CAKE_PREFIX_MEMBER "__cake_m"      /* anonymous member */
+#define CAKE_PREFIX_LABEL "__cake_L"       /* Prefix used to create labels */
+#define CAKE_PREFIX_BITS "__cake_bits"     /* storage of lowered bit-fields, by byte offset */
+
 #define IDENTATION_STR "    "
-
-
-#define CAKE_PREFIX_LABEL "__L" /* Prefix used to create labels */
 
 void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...)
 {
@@ -92,24 +102,10 @@ void codegen_visit_ctx_destroy(_Dtor struct codegen_ctx* ctx)
     ss_close(&ctx->add_this_after_external_decl);
 
 }
-static void generate_name(int n, int sz, char* out)
+/* block scope temporary or flag; both kinds share the per-function counter */
+static void generate_name(struct codegen_ctx* ctx, const char* kind, int sz, char* out)
 {
-    int letter = n % 26;
-    int suffix = n / 26;
-
-    if (suffix == 0)
-    {
-        // just a single letter
-        out[0] = '_';
-        out[1] = '_';
-        out[2] = 'a' + (char)letter;
-        out[3] = '\0';
-    }
-    else
-    {
-        // letter + number
-        snprintf(out, sz, "__%c%d", 'a' + letter, suffix);
-    }
+    snprintf(out, sz, "%s%u", kind, ctx->cake_local_declarator_number++);
 }
 
 int generate_file_scope_new_name(struct codegen_ctx* ctx, const char* current_name, int sz, char new_name[])
@@ -122,7 +118,7 @@ int generate_file_scope_new_name(struct codegen_ctx* ctx, const char* current_na
         {
             for (int i = 2; i < 1000000; )
             {
-                snprintf(new_name, sz, "%s%d", current_name, i);
+                snprintf(new_name, sz, "%s_%d", current_name, i);
                 struct map_entry* it2 = hashmap_find(&ctx->p_ast->file_scope.variables, new_name);
                 if (it2 == NULL)
                 {
@@ -161,6 +157,30 @@ static void declarator_save_original_name(struct declarator* p_declarator)
         p_declarator->original_name = strdup(p_declarator->name_opt->lexeme);
 }
 
+/* function part of a generated name: "f", "f_add" (local function add of f), "literal" */
+static const char* generated_function_name_part(const struct declarator* _Opt p_function_opt)
+{
+    if (p_function_opt == NULL)
+    {
+        return "file";
+    }
+
+    if (p_function_opt->name_opt == NULL)
+    {
+        return "literal";
+    }
+
+    const char* name = p_function_opt->name_opt->lexeme;
+    const size_t prefix_length = sizeof(CAKE_FILE_SCOPE_PREFIX) - 1;
+    if (p_function_opt->declarator_renamed &&
+        strncmp(name, CAKE_FILE_SCOPE_PREFIX, prefix_length) == 0)
+    {
+        return name + prefix_length;
+    }
+
+    return name;
+}
+
 int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct init_declarator* p_init_declarator)
 {
     try
@@ -169,7 +189,8 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
 
         const char* current_name = p_init_declarator->p_declarator->name_opt->lexeme;
         char qualified_name[200] = { 0 };
-        snprintf(qualified_name, sizeof(qualified_name), CAKE_FILE_SCOPE_PREFIX "%s", current_name);
+        snprintf(qualified_name, sizeof(qualified_name), CAKE_FILE_SCOPE_PREFIX "%s_%s",
+                 generated_function_name_part(ctx->p_current_function_opt), current_name);
 
         char new_name[220] = { 0 };
         struct map_entry* it =
@@ -180,7 +201,7 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
             {
                 for (int i = 2; i < 1000000; )
                 {
-                    snprintf(new_name, sizeof(new_name), "%s%d", qualified_name, i);
+                    snprintf(new_name, sizeof(new_name), "%s_%d", qualified_name, i);
                     struct map_entry* it2 = hashmap_find(&ctx->p_ast->file_scope.variables, new_name);
                     if (it2 == NULL)
                     {
@@ -268,7 +289,7 @@ struct struct_entry
     */
     bool declaration_was_printed;
 
-    struct struct_or_union_specifier* _Nonnull p_struct_or_union_specifier;
+    struct struct_or_union_specifier* _Notnull p_struct_or_union_specifier;
 
     /*
      Structs that must be defined beforehand because we need the full definition.
@@ -625,7 +646,7 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
                     struct struct_or_union_specifier* p_complete =
                         get_complete_struct_or_union_specifier(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
 
-                    /* every anonymous struct takes an index, found or not (d_print_struct names them __m0, __m1...) */
+                    /* every anonymous struct takes an index, found or not (d_print_struct names them __cake_m0, __cake_m1...) */
                     const int this_index = no_name_index++;
                     if (p_complete)
                     {
@@ -633,7 +654,7 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
                         p_member_declarator = find_member_declarator_name_by_index(p_complete, member_index, mname, p_count, pp_owner);
                         if (p_member_declarator)
                         {
-                            snprintf(name, 100, "__m%d.%s", this_index, mname);
+                            snprintf(name, 100, CAKE_PREFIX_MEMBER "%d.%s", this_index, mname);
                             return p_member_declarator;
                         }
                     }
@@ -653,7 +674,7 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
 
 /*
   Finds member 'index' of p_type. name is its spelling in the generated code
-  ("x", or "__m0.x" inside an anonymous struct); *pp_member and *pp_owner are
+  ("x", or "__cake_m0.x" inside an anonymous struct); *pp_member and *pp_owner are
   its declarator and the struct that directly contains it.
 */
 static int find_member_name(const struct type* p_type,
@@ -697,7 +718,7 @@ static int find_member_name(const struct type* p_type,
 
   The run is tiled from its first byte with the largest unsigned type that is
   naturally aligned there, still fits in the run and is not more aligned than
-  the struct; each tile is named __bits<byte offset>. Bit offsets come from
+  the struct; each tile is named __cake_bits<byte offset>. Bit offsets come from
   get_sizeof_struct, so the layout is the one of the target. Bit 0 is the low
   bit of the lowest byte (little endian).
 
@@ -867,7 +888,7 @@ static size_t codegen_print_bitfield_tiles(const struct codegen_ctx* ctx, struct
     {
         const size_t size = codegen_bitfield_tile_size(ctx, pos, end, cap);
         const char* type_name = codegen_unsigned_type_of_size(ctx, size);
-        ss_fprintf(ss, IDENTATION_STR "%s __bits%zu;\n", type_name ? type_name : "unsigned char", pos);
+        ss_fprintf(ss, IDENTATION_STR "%s " CAKE_PREFIX_BITS "%zu;\n", type_name ? type_name : "unsigned char", pos);
         if (size > largest)
             largest = size;
         pos += size;
@@ -891,17 +912,27 @@ static void codegen_print_bitfield_promoted_type(struct codegen_ctx* ctx,
     const int int_bits = ctx->options.platform.int_n_bits;
     const bool is_unsigned = type_is_bool(p_type) || (p_type->type_specifier_flags & TYPE_SPECIFIER_UNSIGNED);
 
-    if (is_unsigned ? width < int_bits : width <= int_bits)
+    if (is_unsigned && ctx->options.platform.dialect_msvc_like_bitfield_promotion)
+    {
+        d_print_type(ctx, oss, p_type, NULL, false, false); /* MSVC: an unsigned bit-field keeps its type (type_bitfield_value_promotion) */
+    }
+    else if (is_unsigned ? width < int_bits : width <= int_bits)
+    {
         ss_fprintf(oss, "int");
+    }
     else if (is_unsigned && width == int_bits)
+    {
         ss_fprintf(oss, "unsigned int");
+    }
     else
+    {
         d_print_type(ctx, oss, p_type, NULL, false, false);
+    }
 }
 
 /*
   Emits the value of bitfield p_member. base is the text before the tile
-  name, e.g. "s." or "p->__m0.".
+  name, e.g. "s." or "p->__cake_m0.".
 */
 static void codegen_emit_bitfield_read(struct codegen_ctx* ctx,
                                        struct osstream* oss,
@@ -940,15 +971,15 @@ static void codegen_emit_bitfield_read(struct codegen_ctx* ctx,
 
             if (first_bit > tile_first_bit)
             {
-                ss_fprintf(&text, "(%s__bits%zu >> %zu)", base, pos, first_bit - tile_first_bit);
+                ss_fprintf(&text, "(%s" CAKE_PREFIX_BITS "%zu >> %zu)", base, pos, first_bit - tile_first_bit);
             }
             else if (first_bit < tile_first_bit)
             {
-                ss_fprintf(&text, "((%s)%s__bits%zu << %zu)", acc_type, base, pos, tile_first_bit - first_bit);
+                ss_fprintf(&text, "((%s)%s" CAKE_PREFIX_BITS "%zu << %zu)", acc_type, base, pos, tile_first_bit - first_bit);
             }
             else
             {
-                ss_fprintf(&text, "%s__bits%zu", base, pos);
+                ss_fprintf(&text, "%s" CAKE_PREFIX_BITS "%zu", base, pos);
             }
             parts++;
         }
@@ -1110,16 +1141,16 @@ static void codegen_emit_bitfield_store(struct codegen_ctx* ctx,
                 assignments++;
 
                 if (fills_tile || (is_constant && first_write))
-                    ss_fprintf(oss, "%s__bits%zu = %s", base, pos, bits.c_str);
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = %s", base, pos, bits.c_str);
                 else if (first_write)
-                    ss_fprintf(oss, "%s__bits%zu = %s & 0x%llx%s", base, pos, bits.c_str, tile_mask, suffix);
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = %s & 0x%llx%s", base, pos, bits.c_str, tile_mask, suffix);
                 else if (is_constant && constant_tile_bits == 0)
-                    ss_fprintf(oss, "%s__bits%zu &= 0x%llx%s", base, pos, ~tile_mask & tile_all, suffix);
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu &= 0x%llx%s", base, pos, ~tile_mask & tile_all, suffix);
                 else if (is_constant)
-                    ss_fprintf(oss, "%s__bits%zu = (%s__bits%zu & 0x%llx%s) | %s",
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = (%s" CAKE_PREFIX_BITS "%zu & 0x%llx%s) | %s",
                                base, pos, base, pos, ~tile_mask & tile_all, suffix, bits.c_str);
                 else
-                    ss_fprintf(oss, "%s__bits%zu = (%s__bits%zu & 0x%llx%s) | (%s & 0x%llx%s)",
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = (%s" CAKE_PREFIX_BITS "%zu & 0x%llx%s) | (%s & 0x%llx%s)",
                                base, pos, base, pos, ~tile_mask & tile_all, suffix, bits.c_str, tile_mask, suffix);
             }
             ss_close(&bits);
@@ -1139,7 +1170,7 @@ static void codegen_emit_bitfield_store(struct codegen_ctx* ctx,
 /*
   A bitfield access 'left.name' or 'left->name' under -no-bitfields.
   base is the text before the tile name: left, the operator and the
-  anonymous struct path of name ("p->__m0.").
+  anonymous struct path of name ("p->__cake_m0.").
 */
 struct codegen_bitfield_access
 {
@@ -1204,7 +1235,7 @@ static bool codegen_bitfield_access(struct codegen_ctx* ctx,
         if (arrow && expression_has_side_effects(p_expression->left))
         {
             char pointer_name[100] = { 0 };
-            generate_name(ctx->cake_local_declarator_number++, sizeof pointer_name, pointer_name);
+            generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof pointer_name, pointer_name);
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
             d_print_type(ctx, &decl, &p_expression->left->object.type, pointer_name, false, false);
@@ -1345,8 +1376,8 @@ static struct member_declarator* codegen_member_declarator_of_object_index(struc
 
 /*
   Prints the generated-code spelling of the path from p_stop (exclusive, NULL
-  for the root) to p_object, e.g. ".a.__m0.x". An anonymous struct member has
-  the designator of its parent; codegen names it __mN (see struct printing).
+  for the root) to p_object, e.g. ".a.__cake_m0.x". An anonymous struct member has
+  the designator of its parent; codegen names it __cake_mN (see struct printing).
 */
 static void codegen_print_designator(struct osstream* ss, const struct object* p_object, const struct object* _Opt p_stop)
 {
@@ -1375,7 +1406,7 @@ static void codegen_print_designator(struct osstream* ss, const struct object* p
                 index++;
             p = p->next;
         }
-        ss_fprintf(ss, ".__m%d", index);
+        ss_fprintf(ss, "." CAKE_PREFIX_MEMBER "%d", index);
         return;
     }
     ss_fprintf(ss, "%s", suffix);
@@ -1624,7 +1655,7 @@ static bool codegen_emit_bitfield_operation(struct codegen_ctx* ctx,
     return is_bitfield;
 }
 
-static const char* _Nonnull get_op_by_expression_type(enum expression_type type);
+static const char* _Notnull get_op_by_expression_type(enum expression_type type);
 
 /*
   An expression statement that is an assignment, ++ or -- of a lowered
@@ -1802,7 +1833,7 @@ static void il_print_string(const struct token* first_token, const struct token*
 
 }
 
-static const char* _Nonnull get_op_by_expression_type(enum expression_type type)
+static const char* _Notnull get_op_by_expression_type(enum expression_type type)
 {
     switch (type)
     {
@@ -1842,7 +1873,7 @@ static void codegen_visit_compound_statement_2(const char* _Opt var_name, struct
    Emits the runtime value of one VM array dimension.
 
    A dimension that belongs to a DECLARED type (VLA object, VM pointer, VM
-   parameter, VM typedef) was snapshotted into `__vmN` at its declaration,
+   parameter, VM typedef) was snapshotted into `__cake_vmN` at its declaration,
    which is in an enclosing block, so the id is in ctx->vm_snapshot_ids and
    the snapshot is what C semantics require (`int a[n]; n = 9; sizeof(a)`
    keeps the old n).
@@ -1866,7 +1897,7 @@ static void vm_emit_dim(struct codegen_ctx* ctx, struct osstream* oss, const str
 
     if (snapshotted)
     {
-        ss_fprintf(oss, "__vm%d", p_type->vm_dim_id);
+        ss_fprintf(oss, CAKE_PREFIX_VM "%d", p_type->vm_dim_id);
     }
     else
     {
@@ -1971,7 +2002,7 @@ static void codegen_vm_ptr_advance_text(struct codegen_ctx* ctx, struct osstream
                                         struct expression* p_ptr_expr, const char* _Opt lvalue_text, const char* op, struct expression* _Opt p_count_expr)
 {
     /* an array operand ("a + 1" with "int a[n][m]") is the pointer it decays to */
-    struct type pointer_type = type_lvalue_conversion(&p_ptr_expr->object.type);
+    struct type pointer_type = type_lvalue_conversion(&p_ptr_expr->object.type, &ctx->options.platform);
 
     ss_fprintf(oss, "(");
     d_print_type(ctx, oss, &pointer_type, NULL, false, false);
@@ -2036,7 +2067,7 @@ static void codegen_vm_ptr_postfix_step(struct codegen_ctx* ctx, struct osstream
                                         struct expression* p_ptr_expr, const char* op)
 {
     char name[100] = { 0 };
-    generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+    generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
     struct osstream decl = { 0 };
     print_identation_core(&decl, ctx->indentation);
@@ -2564,7 +2595,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
                                   bool return_old,
                                   char helper_name[100])
 {
-    struct type value_type = type_lvalue_conversion(p_atomic_type);
+    struct type value_type = type_lvalue_conversion(p_atomic_type, &ctx->options.platform);
     struct osstream value_type_text = { 0 };
     struct osstream operand_text = { 0 };
     struct osstream key = { 0 };
@@ -2572,7 +2603,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
     d_print_type(ctx, &value_type_text, &value_type, NULL, false, false);
     if (p_operand_type)
     {
-        struct type operand_type = type_lvalue_conversion(p_operand_type);
+        struct type operand_type = type_lvalue_conversion(p_operand_type, &ctx->options.platform);
         d_print_type(ctx, &operand_text, &operand_type, "v", false, false);
         type_destroy(&operand_type);
     }
@@ -2614,7 +2645,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
             codegen_atomic_helper(ctx, p_atomic_type, "cas", NULL, false, cas_name);
         }
 
-        /* descriptive name: __catomic_<type>_<operation>, e.g. __catomic_int_fetch_add */
+        /* descriptive name: __cake_atomic_<type>_<operation>, e.g. __cake_atomic_int_fetch_add */
         const char* operation_name = kind;
         if (!is_load && !is_cas && !is_store && !is_xchg)
         {
@@ -2723,17 +2754,23 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
             else if (size == 8) tcc_integer = "unsigned long long";
         }
 
-        const char* lock_text = is_tcc ?
-            "    { long z = 0; long one = 1; while (!__atomic_compare_exchange(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, &z, &one, 0, 5, 5)) z = 0; }\n" :
-            "    while (_InterlockedCompareExchange(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, 1, 0) != 0) {}\n";
-        const char* unlock_text = is_tcc ?
-            "    { long zero = 0; __atomic_store(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, &zero, 5); }\n" :
-            "    _InterlockedCompareExchange(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, 0, 1);\n";
+        char lock_text[200] = { 0 };
+        char unlock_text[200] = { 0 };
+        if (is_tcc)
+        {
+            snprintf(lock_text, sizeof lock_text, "    { long z = 0; long one = 1; while (!__atomic_compare_exchange(&%s, &z, &one, 0, 5, 5)) z = 0; }\n", ctx->atomic_lock_name);
+            snprintf(unlock_text, sizeof unlock_text, "    { long zero = 0; __atomic_store(&%s, &zero, 5); }\n", ctx->atomic_lock_name);
+        }
+        else
+        {
+            snprintf(lock_text, sizeof lock_text, "    while (_InterlockedCompareExchange(&%s, 1, 0) != 0) {}\n", ctx->atomic_lock_name);
+            snprintf(unlock_text, sizeof unlock_text, "    _InterlockedCompareExchange(&%s, 0, 1);\n", ctx->atomic_lock_name);
+        }
 
         if (is_tcc && tcc_integer[0] == '\0' && !ctx->atomic_helpers_msvc_declared)
         {
             ctx->atomic_helpers_msvc_declared = true;
-            ss_fprintf(&ctx->atomic_helpers_declarations, "static long " CAKE_FILE_SCOPE_PREFIX "atomic_lock;\n\n");
+            ss_fprintf(&ctx->atomic_helpers_declarations, "static long %s;\n\n", ctx->atomic_lock_name);
         }
 
         if (is_msvc && !ctx->atomic_helpers_msvc_declared)
@@ -2745,7 +2782,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
                        "long _InterlockedCompareExchange(long volatile * p, long exchange, long comparand);\n"
                        "__int64 _InterlockedCompareExchange64(__int64 volatile * p, __int64 exchange, __int64 comparand);\n"
                        "#pragma intrinsic(_InterlockedCompareExchange8, _InterlockedCompareExchange16, _InterlockedCompareExchange, _InterlockedCompareExchange64)\n"
-                       "static long " CAKE_FILE_SCOPE_PREFIX "atomic_lock;\n\n");
+                       "static long %s;\n\n", ctx->atomic_lock_name);
         }
 
         struct osstream signature_name = { 0 };
@@ -2983,7 +3020,7 @@ static void codegen_emit_stable_lvalue(struct codegen_ctx* ctx, struct osstream*
     }
 
     char name[100] = { 0 };
-    generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+    generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
     struct type pointer_type = type_add_pointer(&p_lvalue->object.type);
     struct osstream decl = { 0 };
@@ -3026,7 +3063,7 @@ static void codegen_emit_logical(struct codegen_ctx* ctx, struct osstream* oss, 
     else
     {
         char name[100] = { 0 };
-        generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+        generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
         print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
         ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", name);
@@ -3073,11 +3110,11 @@ static void codegen_emit_conditional(struct codegen_ctx* ctx, struct osstream* o
     {
         const bool is_void = type_is_void(&p_expression->object.type);
         char name[100] = { 0 };
-        generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+        generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
         if (!is_void)
         {
-            struct type result_type = type_lvalue_conversion(&p_expression->object.type);
+            struct type result_type = type_lvalue_conversion(&p_expression->object.type, &ctx->options.platform);
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
             d_print_type(ctx, &decl, &result_type, name, false, false);
@@ -3211,7 +3248,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             struct osstream add_this_before = { 0 };
 
             char name[100] = { 0 };
-            generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+            generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
@@ -3304,31 +3341,29 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
         {
             assert(ctx->p_current_function_opt);
 
-            char func_name[200] = { 0 };
-            char name[220] = { 0 };
-            if (ctx->p_current_function_opt->name_opt) //lint 33 33 33 assert line 2851
+            /* declared on the first __func__ of the function: __cake_func_f, __cake_func_f_add, __cake_func_literal */
+            if (ctx->func_variable_name[0] == '\0')
             {
-                /* local functions are renamed; __func__ is the source name (N3884) */
-                const char* source_name = ctx->p_current_function_opt->original_name ?
-                    ctx->p_current_function_opt->original_name :
-                    ctx->p_current_function_opt->name_opt->lexeme; //lint 33 assert line 2851
-                snprintf(func_name, sizeof func_name, "%s", source_name);
-                snprintf(name, sizeof(name), "__cake_func_%s", ctx->p_current_function_opt->name_opt->lexeme); //lint 33 assert line 2851
-            }
-            else
-            {
-                snprintf(func_name, sizeof func_name, "unnamed");
-                snprintf(name, sizeof(name), "__cake_func_%p", ctx->p_current_function_opt);
-            }
+                char func_name[200] = { 0 };
+                if (ctx->p_current_function_opt->name_opt) //lint 33 33 33 assert line 2851
+                {
+                    /* local functions are renamed; __func__ is the source name (N3884) */
+                    const char* source_name = ctx->p_current_function_opt->original_name ?
+                        ctx->p_current_function_opt->original_name :
+                        ctx->p_current_function_opt->name_opt->lexeme; //lint 33 assert line 2851
+                    snprintf(func_name, sizeof func_name, "%s", source_name);
+                }
+                else
+                {
+                    snprintf(func_name, sizeof func_name, "unnamed");
+                }
 
-            if (!ctx->is__func__predefined_identifier_added)
-            {
-                assert(ctx->p_current_function_opt);
-
-                ctx->is__func__predefined_identifier_added = true;
-                ss_fprintf(&ctx->add_this_before_external_decl, "static char %s[] = \"%s\";\n", name, func_name);
+                char base_name[220] = { 0 };
+                snprintf(base_name, sizeof base_name, FUNC_NAME_BASE_NAME "%s", generated_function_name_part(ctx->p_current_function_opt));
+                generate_file_scope_new_name(ctx, base_name, sizeof ctx->func_variable_name, ctx->func_variable_name);
+                ss_fprintf(&ctx->add_this_before_external_decl, "static char %s[] = \"%s\";\n", ctx->func_variable_name, func_name);
             }
-            ss_fprintf(oss, "%s", name);
+            ss_fprintf(oss, "%s", ctx->func_variable_name);
 
         }
         break;
@@ -3661,7 +3696,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             else
             {
                 char name[100] = { 0 };
-                generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
                 struct osstream local = { 0 };
 
@@ -4177,7 +4212,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 char helper_name[100] = { 0 };
                 codegen_atomic_helper(ctx, &int_type, "load", NULL, false, helper_name);
                 type_destroy(&int_type);
-                ss_fprintf(oss, "%s(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock)", helper_name);
+                ss_fprintf(oss, "%s(&%s)", helper_name, ctx->atomic_lock_name);
                 break;
             }
 
@@ -4411,11 +4446,16 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             ctx->break_reference = no_break_reference;
             const struct declarator* p_current_function_opt = ctx->p_current_function_opt;
             ctx->p_current_function_opt = p_expression->type_name->abstract_declarator; //lint 33 assert line 3956
+            /* __func__ of the literal is not the __func__ of the enclosing function */
+            char saved_func_variable_name[sizeof ctx->func_variable_name] = { 0 };
+            snprintf(saved_func_variable_name, sizeof saved_func_variable_name, "%s", ctx->func_variable_name);
+            ctx->func_variable_name[0] = '\0';
             const int current_indentation = ctx->indentation;
             ctx->indentation = 0;
             struct osstream function_literal_body = { 0 };
             codegen_visit_compound_statement(ctx, &function_literal_body, p_expression->compound_statement, NULL, NULL); //lint 35 assert line 3965
             ctx->p_current_function_opt = p_current_function_opt;
+            snprintf(ctx->func_variable_name, sizeof ctx->func_variable_name, "%s", saved_func_variable_name);
             ctx->indentation = current_indentation;
             ctx->p_current_try_statement = p_saved_try_statement;
             ctx->break_reference = saved_break_reference;
@@ -4489,7 +4529,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             }
             else
             {
-                generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
                 /* block-scope compound literal — automatic storage duration */
                 struct osstream local = { 0 };
@@ -4521,7 +4561,20 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             if (p_expression->right != NULL &&
             type_is_vm(&p_expression->right->object.type))
             {
-                vm_emit_sizeof_expr(ctx, oss, &p_expression->right->object.type);
+                if (type_is_vla(&p_expression->right->object.type) &&
+                    expression_has_side_effects(p_expression->right))
+                {
+                    /* 6.5.3.4p2: a VLA operand is evaluated, sizeof(*p++) advances p */
+                    ss_fprintf(oss, "((void)(");
+                    codegen_visit_expression(ctx, oss, p_expression->right);
+                    ss_fprintf(oss, "), ");
+                    vm_emit_sizeof_expr(ctx, oss, &p_expression->right->object.type);
+                    ss_fprintf(oss, ")");
+                }
+                else
+                {
+                    vm_emit_sizeof_expr(ctx, oss, &p_expression->right->object.type);
+                }
             }
             else
             {
@@ -4684,7 +4737,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 ss_fprintf(oss, " - (char*)");
                 codegen_visit_expression(ctx, oss, p_expression->right); //lint 35 assert line 4225
                 ss_fprintf(oss, ") / ");
-                struct type left_pointer = type_lvalue_conversion(&p_expression->left->object.type); //lint 33 assert line 4224
+                struct type left_pointer = type_lvalue_conversion(&p_expression->left->object.type, &ctx->options.platform); //lint 33 assert line 4224
                 struct type pointee = type_remove_pointer(&left_pointer);
                 vm_emit_sizeof_expr(ctx, oss, &pointee);
                 type_destroy(&pointee);
@@ -5109,9 +5162,9 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                     struct osstream add_this_before = { 0 };
 
                     char name[100] = { 0 };
-                    generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                    generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
-                    struct type result_type = type_lvalue_conversion(&p_expression->object.type);
+                    struct type result_type = type_lvalue_conversion(&p_expression->object.type, &ctx->options.platform);
                     struct osstream decl = { 0 };
                     print_identation_core(&decl, ctx->indentation);
                     d_print_type(ctx, &decl, &result_type, name, false, false);
@@ -5289,7 +5342,7 @@ static void codegen_visit_jump_statement(struct codegen_ctx* ctx, struct osstrea
                 // }
 
                 char name[100] = { 0 };
-                generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
                 {
                     struct osstream local = { 0 };
@@ -5527,7 +5580,7 @@ static void codegen_visit_iteration_statement(struct codegen_ctx* ctx, struct os
                   to the test as well.
                 */
                 char flag[100] = { 0 };
-                generate_name(ctx->cake_local_declarator_number++, sizeof flag, flag);
+                generate_name(ctx, CAKE_PREFIX_FLAG, sizeof flag, flag);
                 print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
                 ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", flag);
 
@@ -5629,7 +5682,7 @@ static void codegen_visit_iteration_statement(struct codegen_ctx* ctx, struct os
             char flag[100] = { 0 };
             if (use_flag)
             {
-                generate_name(ctx->cake_local_declarator_number++, sizeof flag, flag);
+                generate_name(ctx, CAKE_PREFIX_FLAG, sizeof flag, flag);
                 print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
                 ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", flag);
 
@@ -5891,7 +5944,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
             ctx->indentation++;
 
             char name[100] = { 0 };
-            generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+            generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
             print_identation(ctx, &ss);
 
@@ -6496,7 +6549,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
         return;
     }
 
-    int saved_cake_local_declarator_number = ctx->cake_local_declarator_number;
+    const unsigned int saved_cake_local_declarator_number = ctx->cake_local_declarator_number;
     ctx->cake_local_declarator_number = 0; /* reset */
 
     /*
@@ -6520,15 +6573,10 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
     ctx->p_current_try_statement = NULL;
     ctx->break_reference = no_break_reference;
 
-    /*
-        __func__'s generated variable name is per-function (__cake_func_<name>),
-        so the "already added" flag must be reset for each function, otherwise
-        only the first function in the translation unit that uses __func__
-        gets its static const char[] declaration emitted, and every other
-        function that uses __func__ references an undeclared identifier.
-    */
-    bool previous_is__func__predefined_identifier_added = ctx->is__func__predefined_identifier_added;
-    ctx->is__func__predefined_identifier_added = false;
+    /* each function declares its own __func__ variable */
+    char previous_func_variable_name[sizeof ctx->func_variable_name] = { 0 };
+    snprintf(previous_func_variable_name, sizeof previous_func_variable_name, "%s", ctx->func_variable_name);
+    ctx->func_variable_name[0] = '\0';
 
     const struct type* func_type = &function_definition->object.type;
     while (func_type && func_type->category != TYPE_CATEGORY_FUNCTION)
@@ -6562,7 +6610,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
     ctx->p_current_function_opt = previous_func; //restore
     ctx->p_current_try_statement = p_saved_try_statement; //restore
     ctx->break_reference = saved_break_reference; //restore
-    ctx->is__func__predefined_identifier_added = previous_is__func__predefined_identifier_added; //restore
+    snprintf(ctx->func_variable_name, sizeof ctx->func_variable_name, "%s", previous_func_variable_name); //restore
     ctx->indentation = indentation; //restore
     ctx->cake_local_declarator_number = saved_cake_local_declarator_number; //restore
     ctx->vm_snapshot_count = saved_vm_snapshot_count; //restore
@@ -6606,7 +6654,7 @@ static void register_struct_types_and_functions(struct codegen_ctx* ctx,
                         *   We already have a file scope tag with the same name
                         */
                                 char new_name[220] = { 0 };
-                                snprintf(new_name, sizeof new_name, CAKE_FILE_SCOPE_PREFIX "%s%d", p_complete->tag_name, p_complete->unique_id);
+                                snprintf(new_name, sizeof new_name, CAKE_FILE_SCOPE_PREFIX "tag_%s_%d", p_complete->tag_name, p_complete->unique_id);
                                 snprintf(p_complete->tag_name, sizeof p_complete->tag_name, "%s", new_name);
 
                                 struct hash_item_set i = { 0 };
@@ -6961,8 +7009,7 @@ static void d_print_type_core(struct codegen_ctx* ctx,
             bool vm = false;
             while (it && it->category == TYPE_CATEGORY_ARRAY)
             {
-                if (it->p_array_num_elements_expression != NULL &&
-                    !object_has_constant_value(&it->p_array_num_elements_expression->object))
+                if (type_array_size_is_runtime(it))
                 {
                     vm = true;
                 }
@@ -7046,8 +7093,8 @@ static void d_print_type_core(struct codegen_ctx* ctx,
                 char generated_name[16] = { 0 };
                 if (param_name == NULL && name_unnamed_parameters && !type_is_void(&pa->type))
                 {
-                    /* not generate_name: the temporaries of the body use __a, __b... in the scope of the parameters */
-                    snprintf(generated_name, sizeof generated_name, "__p%d", parameter_index);
+                    /* not generate_name: the temporaries of the body use the same counter in the scope of the parameters */
+                    snprintf(generated_name, sizeof generated_name, CAKE_PREFIX_PARAMETER "%d", parameter_index);
                     param_name = generated_name;
                 }
 
@@ -8187,9 +8234,7 @@ static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,
         const struct type* it = p_type;
         while (it)
         {
-            if (it->category == TYPE_CATEGORY_ARRAY &&
-                it->p_array_num_elements_expression != NULL &&
-                !object_has_constant_value(&it->p_array_num_elements_expression->object))
+            if (type_array_size_is_runtime(it))
             {
                 bool already_declared = false;
                 for (int i = 0; i < ctx->vm_snapshot_count; i++)
@@ -8218,7 +8263,7 @@ static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,
                     ctx->vm_snapshot_count++;
 
                     char name[100] = { 0 };
-                    snprintf(name, sizeof name, "__vm%d", it->vm_dim_id);
+                    snprintf(name, sizeof name, CAKE_PREFIX_VM "%d", it->vm_dim_id);
 
                     /* declaration hoisted to block top */
                     print_identation(ctx, &ctx->block_scope_declarators);
@@ -8769,7 +8814,7 @@ static void d_print_struct(struct codegen_ctx* ctx, struct osstream* ss, struct 
                 }
 
                 char name[100] = { 0 };
-                snprintf(name, sizeof name, "__m%d", no_name_index++);
+                snprintf(name, sizeof name, CAKE_PREFIX_MEMBER "%d", no_name_index++);
                 ss_fprintf(&body, IDENTATION_STR);
                 d_print_type(ctx, &body, &t, name, false, false);
                 ss_fprintf(&body, ";\n");
@@ -9061,7 +9106,8 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
 
         generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "memcpy", sizeof ctx->memcpy_function_name, ctx->memcpy_function_name);
         generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "memset", sizeof ctx->memset_function_name, ctx->memset_function_name);
-        generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "runtime_assert_failed", sizeof ctx->runtime_assert_function_name, ctx->runtime_assert_function_name);
+        generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "assert_failed", sizeof ctx->runtime_assert_function_name, ctx->runtime_assert_function_name);
+        generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "atomic_lock", sizeof ctx->atomic_lock_name, ctx->atomic_lock_name);
 
         {
             struct osstream local = { 0 };

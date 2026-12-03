@@ -2,16 +2,16 @@
 
 // only a parameter is non-null by default. A file scope variable, a static
 // local, an auto local, a member and a result are nullable when nothing is
-// said, and _Nonnull says the opposite.
+// said, and _Notnull says the opposite.
 
 int* g;
-int* _Nonnull g_nonnull;
+int* _Notnull g_nonnull;
 int* _Opt g_redundant; //lint 2410
 static int* s;
 extern int* e;
 
 int* opt(void);
-int* _Nonnull never_null(void);
+int* _Notnull never_null(void);
 
 void file_scope(void)
 {

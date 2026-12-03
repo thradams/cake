@@ -10,7 +10,7 @@
 
 struct flow_key_alternatives
 {
-    const struct object* _Nonnull p_obj_key; /*key*/
+    const struct object* _Notnull p_obj_key; /*key*/
     struct flow_alternatives alternatives;
     struct flow_key_alternatives* _Owner next;
 };
@@ -101,6 +101,9 @@ struct flow_allocated_object_arena
     int capacity;
 };
 
+/* past this many objects flow_allocated_object_arena_new returns NULL: a limit, not out of memory */
+enum { FLOW_ALLOCATED_OBJECT_ARENA_MAX_SIZE = 5000 };
+
 void flow_branch_arena_clear(_Clear struct flow_branch_arena* a);
 struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct flow_branch* _Opt parent, enum flow_branch_kind kind);
 struct flow_branch* flow_branch_arena_new_dead(struct flow_branch_arena* a, struct flow_branch* parent, enum flow_branch_kind kind);
@@ -110,6 +113,8 @@ struct object* flow_allocated_object_arena_new(struct flow_allocated_object_aren
 
 struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Opt m, const struct object* obj);
 struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Opt m, const struct object* obj);
+/* the entry of obj that m owns: m's own one, or a copy of the nearest ancestor's, in the same order; NULL on out of memory */
+struct flow_key_alternatives* flow_branch_own_entry(struct flow_branch* _Opt m, const struct object* obj);
 void flow_branch_remove(struct flow_branch* _Opt m, const struct object* obj);
 
 /*
@@ -128,17 +133,18 @@ struct flow_branch_entries
 struct flow_branch_entries flow_branch_entries_begin(const struct flow_branch* _Opt first, const struct flow_branch* _Opt stop);
 const struct flow_key_alternatives* flow_branch_entries_next(struct flow_branch_entries* it);
 
-void flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
-void flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts);
-void flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token);
+/* these return 0, or ENOMEM when out of memory */
+int flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
+int flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts);
+int flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token);
 
-void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms);
-void flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b);
-void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
+int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms);
+int flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b);
+int flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
                                     const struct flow_branch* _Opt p_retag_origin,
                                     bool full_state, bool join_reached_before);
 
@@ -154,7 +160,7 @@ void flow_branch_raw_dump(const struct flow_branch* _Opt map, const struct flow_
 
 struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a, struct flow_branch* _Opt parent, bool is_true, const struct expression* _Opt p_expr);
 const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow_alternative* alt, const struct flow_branch* _Opt new_origin);
-void flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label);
+int flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label);
 bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind);
 bool flow_branch_is_under_same_object(const struct flow_branch* _Opt p_map);
 
@@ -176,7 +182,8 @@ struct object_set
     int table_capacity;
 };
 
-void object_set_add(struct object_set* l, const struct object* obj);
+/* 0, or ENOMEM */
+int object_set_add(struct object_set* l, const struct object* obj);
 void object_set_destroy(_Dtor struct object_set* l);
 
 

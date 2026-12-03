@@ -15,7 +15,7 @@
 struct defer_visit_ctx
 {
     struct secondary_block* catch_secondary_block_opt;
-    struct parser_ctx * _Nonnull const  ctx;
+    struct parser_ctx * _Notnull const  ctx;
     _View struct ast ast;    
     struct defer_scope* _Owner tail_block;
     int parameter_list;

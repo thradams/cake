@@ -2,7 +2,7 @@
 
 
 void destroy(char* _Owner x);
-char   * _Nonnull _Owner  get();
+char   * _Notnull _Owner  get();
 
 int main()
 {

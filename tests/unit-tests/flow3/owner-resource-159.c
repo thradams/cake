@@ -5,7 +5,7 @@ _Uninitialized void* _Owner malloc(int i);
 void free(void* _Owner _Opt p);
 
 struct X {
-    char* _Nonnull _Owner name;
+    char* _Notnull _Owner name;
 };
 
 void x_delete(struct X* _Owner _Opt p)

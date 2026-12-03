@@ -184,7 +184,7 @@ struct parser_ctx
     FILE* _Owner sarif_file;
     unsigned int sarif_entries;
 
-    const struct token_list* _Nonnull const p_input_list;
+    const struct token_list* _Notnull const p_input_list;
     struct token* current;
 
     bool inside_generic_association;
@@ -226,7 +226,7 @@ struct parser_ctx
     */
     int anonymous_struct_count;
 
-    struct report* _Nonnull p_report;
+    struct report* _Notnull p_report;
 
 
     struct diagnostic_queue diagnostic_queue;
@@ -299,8 +299,8 @@ void complete_print_scopes(const struct parser_ctx* ctx);
 /* -complete: prints the members of the struct or union (after '.' or '->') */
 void complete_print_members(const struct parser_ctx* ctx, struct struct_or_union_specifier* p_complete);
 
-const struct token* _Nonnull previous_parser_token_const(const struct token* token);
-struct token* _Nonnull previous_parser_token(const struct token* token);
+const struct token* _Notnull previous_parser_token_const(const struct token* token);
+struct token* _Notnull previous_parser_token(const struct token* token);
 
 struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
 struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
@@ -390,8 +390,8 @@ struct declaration_specifiers
     struct typeof_specifier* typeof_specifier;
     struct atomic_type_specifier* atomic_type_specifier;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 
     struct declaration_specifier* _Owner head;
     struct declaration_specifier* tail;
@@ -424,8 +424,8 @@ struct static_assertion
 
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct token* p_lint_token;
     struct expression* _Owner constant_expression; /* null only in static_debug() */
     struct token* string_literal_opt;
@@ -446,11 +446,11 @@ bool first_of_static_assertion(const struct parser_ctx* ctx);
 */
 
 struct pragma_declaration {
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
-struct pragma_declaration* _Nonnull _Owner pragma_declaration(struct parser_ctx* ctx);
+struct pragma_declaration* _Notnull _Owner pragma_declaration(struct parser_ctx* ctx);
 void pragma_declaration_delete(_Dtor struct pragma_declaration* _Owner _Opt p);
 
 void execute_pragma_declaration(struct parser_ctx* ctx, struct pragma_declaration* p_pragma);
@@ -462,8 +462,8 @@ struct attribute_specifier_sequence
        attribute-specifier-sequence opt attribute-specifier
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     enum msvc_declspec_flags msvc_declspec_flags;
     enum attribute_flags  attributes_flags;
 
@@ -488,8 +488,8 @@ struct attribute_specifier
      attribute-specifier:
         [ [ attribute-list ] ]
     */
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct attribute_list* _Owner attribute_list;
     struct attribute_specifier* _Owner  next;
 };
@@ -513,7 +513,7 @@ struct storage_class_specifier
       "typedef"
     */
     enum storage_class_specifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 };
 
 struct storage_class_specifier* _Owner storage_class_specifier(struct parser_ctx* ctx);
@@ -553,7 +553,7 @@ struct function_specifier
        _Noreturn
     */
     enum function_specifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 };
 struct function_specifier* _Owner  function_specifier(struct parser_ctx* ctx);
 void function_specifier_delete(_Dtor struct function_specifier* _Owner _Opt  p);
@@ -577,9 +577,9 @@ struct typeof_specifier
      typeof-specifier:
        "typeof" ( typeof-specifier-argument )
     */
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
-    struct typeof_specifier_argument* _Nonnull _Owner typeof_specifier_argument;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
+    struct typeof_specifier_argument* _Notnull _Owner typeof_specifier_argument;
     struct type type;
 };
 
@@ -612,7 +612,7 @@ struct type_specifier
         typeof-specifier
     */
     enum type_specifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
     struct struct_or_union_specifier* _Owner struct_or_union_specifier;
     struct typeof_specifier* _Owner  typeof_specifier;
     struct enum_specifier* _Owner enum_specifier;
@@ -674,8 +674,8 @@ struct declaration
 
     struct declarator* contract_declarator;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct token* lint_token;
 
     struct declaration* _Owner next;
@@ -696,8 +696,8 @@ struct simple_declaration
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
     struct declaration_specifiers* _Owner p_declaration_specifiers;
     struct init_declarator_list init_declarator_list;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 void simple_declaration_delete(_Dtor struct simple_declaration* _Owner _Opt p);
@@ -727,8 +727,8 @@ struct condition
     */
     struct init_declarator* _Owner p_init_declarator;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 void condition_delete(_Dtor struct condition* _Owner _Opt p);
@@ -756,8 +756,8 @@ struct atomic_type_specifier
       atomic-type-specifier:
         "_Atomic" ( type-name )
     */
-    struct token* _Nonnull token;
-    struct type_name* _Nonnull _Owner type_name;
+    struct token* _Notnull token;
+    struct type_name* _Notnull _Owner type_name;
     struct type type;
 };
 
@@ -810,14 +810,14 @@ struct enum_specifier
     struct token* tag_token;
     /* the tag of the first declaration of this enum in its scope (the identity for -rename, -find-usages) */
     const struct token* first_tag_token;
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     /*points to the complete enum (can be self pointed)*/
     struct enum_specifier* p_complete_enum_specifier;
 };
 
 struct enum_specifier* _Owner enum_specifier(struct parser_ctx*);
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p);
+struct enum_specifier* _Notnull _Owner enum_specifier_share(struct enum_specifier* p);
 void enum_specifier_release(_Dtor struct enum_specifier* _Owner _Opt p);
 const struct enum_specifier* get_complete_enum_specifier(const struct enum_specifier* p_enum_specifier);
 const struct enum_specifier* get_enum_specifier_definition(const struct enum_specifier* p_enum_specifier);
@@ -853,7 +853,7 @@ struct struct_or_union_specifier
     struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt;
     struct member_declaration_list member_declaration_list;
 
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* last_token;
 
     bool is_owner;
@@ -907,7 +907,7 @@ struct struct_or_union_specifier
 };
 
 struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser_ctx* ctx);
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
+struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p);
 void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt  p);
 
@@ -923,13 +923,13 @@ struct init_declarator
 
     int ref_count; /* shared ownership */
 
-    struct declarator* _Nonnull _Owner p_declarator;
+    struct declarator* _Notnull _Owner p_declarator;
     struct initializer* _Owner initializer;
     struct init_declarator* _Owner next;
 };
 
 
-struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p);
+struct init_declarator* _Notnull _Owner init_declarator_share(struct init_declarator* p);
 void init_declarator_release(_Dtor struct init_declarator* _Owner _Opt p);
 struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
     struct declaration_specifiers* p_declaration_specifiers
@@ -942,7 +942,7 @@ struct initializer
        assignment-expression
        braced-initializer
     */
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct braced_initializer* _Owner braced_initializer;
     struct expression* _Owner assignment_expression;
 };
@@ -1038,7 +1038,7 @@ struct declarator* _Owner declarator(struct parser_ctx* ctx,
     bool abstract_acceptable,
     struct token** _Opt pptokenname);
 
-struct declarator* _Nonnull _Owner declarator_share(struct declarator* p);
+struct declarator* _Notnull _Owner declarator_share(struct declarator* p);
 void declarator_release(_Dtor struct declarator* _Owner _Opt  p);
 
 struct array_declarator
@@ -1171,7 +1171,7 @@ struct parameter_declaration
     */
     struct attribute_specifier_sequence* _Owner  attribute_specifier_sequence_opt;
 
-    struct declaration_specifiers* _Nonnull _Owner declaration_specifiers;
+    struct declaration_specifiers* _Notnull _Owner declaration_specifiers;
     struct declarator* _Owner  declarator;
 
     struct parameter_declaration* _Owner next;
@@ -1188,10 +1188,10 @@ struct type_name
        specifier-qualifier-list abstract-declarator opt
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
-    struct specifier_qualifier_list* _Nonnull _Owner specifier_qualifier_list;
-    struct declarator* _Nonnull _Owner abstract_declarator; //TODO OPT
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
+    struct specifier_qualifier_list* _Notnull _Owner specifier_qualifier_list;
+    struct declarator* _Notnull _Owner abstract_declarator; //TODO OPT
     struct type type;
 };
 
@@ -1200,7 +1200,7 @@ void type_name_delete(_Dtor struct type_name* _Owner _Opt p);
 
 struct argument_expression
 {
-    struct expression* _Nonnull _Owner expression;
+    struct expression* _Notnull _Owner expression;
     struct argument_expression* _Owner next;
     bool set_unkown; //used in flow analysis need to be removed..
 };
@@ -1215,8 +1215,8 @@ struct braced_initializer
       { initializer-list , }
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct initializer_list* _Owner initializer_list;
 };
 
@@ -1267,8 +1267,8 @@ struct specifier_qualifier_list
 
     struct type_specifier_qualifier* _Owner head;
     struct type_specifier_qualifier* tail;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
 
@@ -1288,7 +1288,7 @@ struct alignment_specifier
     enum alignment_specifier_flags flags;
     struct type_name* _Owner type_name;
     struct expression* _Owner constant_expression;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 };
 
 struct alignment_specifier* _Owner alignment_specifier(struct parser_ctx* ctx);
@@ -1304,7 +1304,7 @@ struct type_qualifier
        "_Atomic"
     */
     enum type_qualifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 
     /*
       Next is used when inside struct type_qualifier_list
@@ -1422,7 +1422,7 @@ struct defer_statement
      deferred-block:
          unlabeled-statement
     */
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* last_token;
     struct unlabeled_statement* _Owner unlabeled_statement;
 };
@@ -1456,7 +1456,7 @@ struct try_statement
     */
     struct secondary_block* _Owner secondary_block;
     struct secondary_block* _Owner catch_secondary_block_opt;
-    struct token* _Nonnull first_token; /*try*/
+    struct token* _Notnull first_token; /*try*/
     struct token* last_token;
     struct token* catch_token_opt; /*catch*/
 
@@ -1471,8 +1471,8 @@ void try_statement_delete(_Dtor struct try_statement* _Owner _Opt p);
 
 struct asm_statement
 {
-    struct token* _Nonnull p_first_token;
-    struct token* _Nonnull p_last_token;
+    struct token* _Notnull p_first_token;
+    struct token* _Notnull p_last_token;
 };
 
 struct asm_statement* _Owner asm_statement(struct parser_ctx* ctx);
@@ -1528,13 +1528,13 @@ struct selection_statement
     struct secondary_block* _Owner secondary_block;
     struct secondary_block* _Owner else_secondary_block_opt;
 
-    struct token* _Nonnull open_parentesis_token;
-    struct token* _Nonnull close_parentesis_token;
+    struct token* _Notnull open_parentesis_token;
+    struct token* _Notnull close_parentesis_token;
 
     //case labels inside the switch
     struct case_label_list label_list;
 
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* last_token;
     struct token* lint_token;
     struct token* else_token_opt;
@@ -1556,7 +1556,7 @@ struct iteration_statement
         "for" ( declaration expression _Opt ; expression _Opt ) secondary-block
     */
 
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* second_token; /*do {} while*/
     struct token* p_lint_token; /*do {} while*/
     struct secondary_block* _Owner secondary_block;
@@ -1582,8 +1582,8 @@ struct jump_statement
     */
 
     struct token* label;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct token* p_lint_token;
 
     struct expression* _Owner expression_opt;
@@ -1619,7 +1619,7 @@ struct block_item
       unlabeled-statement
       label
     */
-    struct token* _Nonnull first_token; //?necessary
+    struct token* _Notnull first_token; //?necessary
     struct declaration* _Owner declaration;
     /* not owner, points to a declarator owned by its init_declarator */
     struct declarator* declarator;
@@ -1670,7 +1670,7 @@ struct initializer_list_item
      */
 
     struct designation* _Owner designation;
-    struct initializer* _Nonnull _Owner initializer;
+    struct initializer* _Notnull _Owner initializer;
     struct initializer_list_item* _Owner next;
 };
 
@@ -1683,7 +1683,7 @@ struct initializer_list
         designation opt initializer
         initializer-list , designation opt initializer
     */
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct initializer_list_item* _Owner head;
     struct initializer_list_item* tail;
     int size;
@@ -1719,9 +1719,9 @@ struct secondary_block
      secondary-block:
        statement
     */
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
-    struct statement* _Nonnull _Owner statement;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
+    struct statement* _Notnull _Owner statement;
 };
 
 void secondary_block_delete(_Dtor struct secondary_block* _Owner _Opt p);
@@ -1751,8 +1751,8 @@ struct labeled_statement
      label statement:
        label statement
     */
-    struct label* _Nonnull _Owner label;
-    struct statement* _Nonnull _Owner statement;
+    struct label* _Notnull _Owner label;
+    struct statement* _Notnull _Owner statement;
 };
 
 struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
@@ -1793,7 +1793,7 @@ struct designation
      designation:
        designator-list =
     */
-    struct designator_list* _Nonnull _Owner designator_list;
+    struct designator_list* _Notnull _Owner designator_list;
 };
 
 struct designation* _Owner designation(struct parser_ctx* ctx);
@@ -1875,7 +1875,7 @@ struct enumerator
     int ref_count; /* shared ownership */
     bool used; /* -unused-extern-report */
 
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
     struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt;
 
     struct expression* _Owner constant_expression_opt;
@@ -1883,14 +1883,14 @@ struct enumerator
     /*
       having the enum specifier we have better information about the type
     */
-    const struct enum_specifier* _Nonnull enum_specifier;
+    const struct enum_specifier* _Notnull enum_specifier;
 
     struct enumerator* _Owner next;
     struct object value;
 };
 
 struct enumerator* _Owner enumerator(struct parser_ctx* ctx, const struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Opt prev_decl_same_scope, struct object* p_enumerator_value, struct integer128* min_value, struct integer128* max_value, bool* next_ovf);
-struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p);
+struct enumerator* _Notnull _Owner enumerator_share(struct enumerator* p);
 void enumerator_release(_Dtor struct enumerator* _Owner _Opt  p);
 
 struct attribute_argument_clause
@@ -1910,7 +1910,7 @@ bool first_of_attribute(const struct parser_ctx* ctx);
 
 struct balanced_token
 {
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
     struct balanced_token* _Owner next;
 };
 
@@ -1955,7 +1955,7 @@ struct label
     struct expression* _Owner constant_expression_end;
 
     struct token* p_identifier_opt;
-    struct token* _Nonnull p_first_token;
+    struct token* _Notnull p_first_token;
     struct label* next;
 
     int label_id; //unique id inside the function scope

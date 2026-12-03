@@ -61,13 +61,13 @@
     /* the standard streams are macros over the real libc objects */
     #if defined(_WIN32) && defined(__TINYC__)
         /* tcc links msvcrt.dll: the streams are the first entries of its _iob array (struct _iobuf) */
-        FILE* _Nonnull __iob_func(void);
+        FILE* _Notnull __iob_func(void);
         #define __cake_IOBUF_SIZE (sizeof(void*) == 8 ? 48 : 32)
         #define stdin  ((FILE*)((char*)__iob_func()))
         #define stdout ((FILE*)((char*)__iob_func() + __cake_IOBUF_SIZE))
         #define stderr ((FILE*)((char*)__iob_func() + 2 * __cake_IOBUF_SIZE))
     #elif defined(_WIN32)
-        FILE* _Nonnull __acrt_iob_func(unsigned index);
+        FILE* _Notnull __acrt_iob_func(unsigned index);
         #define stdin  (__acrt_iob_func(0))
         #define stdout (__acrt_iob_func(1))
         #define stderr (__acrt_iob_func(2))
@@ -315,7 +315,7 @@
     #endif
 
     #if defined(_WIN32) && !defined(__TINYC__)
-        FILE* _Nonnull __acrt_iob_func(unsigned _Ix);
+        FILE* _Notnull __acrt_iob_func(unsigned _Ix);
     #endif
 
     int snprintf(_Out char* const _Buffer, size_t const _BufferCount, char const* const _Format, ...);

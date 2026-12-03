@@ -1,6 +1,6 @@
 #pragma safety enable
 
-void* _Nonnull f();
+void* _Notnull f();
 
 int main()
 {

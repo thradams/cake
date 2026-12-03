@@ -2,7 +2,7 @@
 
 
 
-int* _Nonnull _Owner make1();
+int* _Notnull _Owner make1();
 int* _Owner make2();
 void free(void * _Owner _Opt p);
 

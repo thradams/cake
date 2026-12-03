@@ -354,6 +354,7 @@ bool type_is_enum(const struct type* p_type);
 bool type_is_enumerator(const struct type* p_type);
 bool type_is_array(const struct type* p_type);
 bool type_is_array_of_unknown_size(const struct type* p_type);
+bool type_array_size_is_runtime(const struct type* p_type);
 bool type_has_different_array_parameter_size(const struct type* a, const struct type* b);
 const struct type* type_get_complete_array(const struct type* p_type);
 
@@ -452,7 +453,7 @@ bool type_is_unnamed_bitfield(const struct type* p_type);
 struct argument_expression;
 
 
-struct type type_lvalue_conversion(const struct type* p_type);
+struct type type_lvalue_conversion(const struct type* p_type, const struct platform* target);
 void type_remove_all_qualifiers(struct type* p_type);
 void type_remove_non_cake_qualifiers(struct type* p_type);
 void type_swap(struct type* a, struct type* b);

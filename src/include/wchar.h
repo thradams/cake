@@ -184,12 +184,12 @@
     unsigned long int wcstoul(const wchar_t* restrict nptr, wchar_t** _Opt restrict endptr, int base);
     unsigned long long int wcstoull(const wchar_t* restrict nptr, wchar_t** _Opt restrict endptr, int base);
 
-    wchar_t* _Nonnull wcscpy(wchar_t* restrict s1, const wchar_t* restrict s2);
-    wchar_t* _Nonnull wcsncpy(wchar_t* restrict s1, const wchar_t* restrict s2, size_t n);
-    wchar_t* _Nonnull wmemcpy(wchar_t* restrict s1, const wchar_t* restrict s2, size_t n);
-    wchar_t* _Nonnull wmemmove(wchar_t* s1, const wchar_t* s2, size_t n);
-    wchar_t* _Nonnull wcscat(wchar_t* restrict s1, const wchar_t* restrict s2);
-    wchar_t* _Nonnull wcsncat(wchar_t* restrict s1, const wchar_t* restrict s2, size_t n);
+    wchar_t* _Notnull wcscpy(wchar_t* restrict s1, const wchar_t* restrict s2);
+    wchar_t* _Notnull wcsncpy(wchar_t* restrict s1, const wchar_t* restrict s2, size_t n);
+    wchar_t* _Notnull wmemcpy(wchar_t* restrict s1, const wchar_t* restrict s2, size_t n);
+    wchar_t* _Notnull wmemmove(wchar_t* s1, const wchar_t* s2, size_t n);
+    wchar_t* _Notnull wcscat(wchar_t* restrict s1, const wchar_t* restrict s2);
+    wchar_t* _Notnull wcsncat(wchar_t* restrict s1, const wchar_t* restrict s2, size_t n);
     int wcscmp(const wchar_t* s1, const wchar_t* s2);
     int wcscoll(const wchar_t* s1, const wchar_t* s2);
     int wcsncmp(const wchar_t* s1, const wchar_t* s2, size_t n);
@@ -230,7 +230,7 @@
     #endif
     size_t wcslen(const wchar_t* s);
     size_t wcsnlen(const wchar_t* s, size_t maxlen);
-    wchar_t* _Nonnull wmemset(wchar_t* s, wchar_t c, size_t n);
+    wchar_t* _Notnull wmemset(wchar_t* s, wchar_t c, size_t n);
     wchar_t* _Owner wcsdup(const wchar_t* s);
 
     #if defined(_WIN32)
@@ -238,9 +238,9 @@
         wchar_t* _Owner _wcsdup(const wchar_t* s);
         int _wcsicmp(const wchar_t* s1, const wchar_t* s2);
         int _wcsnicmp(const wchar_t* s1, const wchar_t* s2, size_t n);
-        wchar_t* _Nonnull _wcslwr(wchar_t* s);
-        wchar_t* _Nonnull _wcsupr(wchar_t* s);
-        wchar_t* _Nonnull _wcsrev(wchar_t* s);
+        wchar_t* _Notnull _wcslwr(wchar_t* s);
+        wchar_t* _Notnull _wcsupr(wchar_t* s);
+        wchar_t* _Notnull _wcsrev(wchar_t* s);
     #endif
 
     /* wide character time conversion */

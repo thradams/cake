@@ -4,7 +4,7 @@
 */
 
 #pragma once
-#define CAKE_VERSION "1.1.1"
+#define CAKE_VERSION "1.1.5"
 
 
  

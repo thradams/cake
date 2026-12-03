@@ -10,8 +10,8 @@
 
 struct flow_label_state
 {
-    const char* _Nonnull label_name;
-    struct flow_branch* _Nonnull p_flow_branch;
+    const char* _Notnull label_name;
+    struct flow_branch* _Notnull p_flow_branch;
 };
 
 /*
@@ -109,7 +109,7 @@ struct flow_reported_finding
 
 struct flow_ctx
 {
-    struct parser_ctx* _Nonnull const ctx;
+    struct parser_ctx* _Notnull const ctx;
 
     clock_t function_start_time; /* see flow_start_visit_declaration */
     bool stopped; /* the analysis of the current function was stopped, see flow_check_limits */

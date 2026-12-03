@@ -21,7 +21,7 @@
 
 struct include_dir
 {
-    const char* _Nonnull _Owner path;
+    const char* _Notnull _Owner path;
     struct include_dir* _Owner next;
 };
 
@@ -37,7 +37,7 @@ struct include_dir_list
 */
 struct include_listener
 {
-    void (* _Nonnull callback)(void* _Opt data, const char* source_file, const char* included_file);
+    void (* _Notnull callback)(void* _Opt data, const char* source_file, const char* included_file);
 
     /* optional: called when each source file is done, with its error count */
     void (* file_done)(void* _Opt data, const char* source_file, int error_count);
@@ -143,8 +143,8 @@ enum global_unused_kind
 struct global_unused_entry
 {
     enum global_unused_kind kind;
-    char* _Nonnull _Owner name;
-    char* _Nonnull _Owner file;
+    char* _Notnull _Owner name;
+    char* _Notnull _Owner file;
     int line;
     bool used;            /* true if used in at least one file seen so far */
     bool has_definition;  /* true if defined (in a file that is reported) in at least one file so far */
@@ -168,9 +168,9 @@ void global_unused_register(struct global_unused_list* p, enum global_unused_kin
 /* registers the macros of the file just preprocessed */
 void preprocessor_register_unused_macros(const struct preprocessor_ctx* ctx, struct global_unused_list* p);
 
-const char* _Nonnull get_token_name(enum token_type tk);
-const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk);
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token);
+const char* _Notnull get_token_name(enum token_type tk);
+const char* _Notnull get_diagnostic_friendly_token_name(enum token_type tk);
+const char* _Notnull get_diagnostic_token_text(const struct token* _Opt p_token);
 void print_all_macros(const struct preprocessor_ctx* prectx);
 
 

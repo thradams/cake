@@ -151,11 +151,11 @@ long long file_mtime(const char* path);
 
 /* creates every folder of outdir after root (root itself must exist); 0 or errno */
 int create_multiple_paths(const char* root, const char* outdir);
-char* _Nonnull dirname(char* path);
-char* _Nonnull basename(const char* filename);
+char* _Notnull dirname(char* path);
+char* _Notnull basename(const char* filename);
 void remove_file_extension(const char* filename, int n, char out[/*n*/]);
 
-const char* _Nonnull get_posix_error_message(int error);
+const char* _Notnull get_posix_error_message(int error);
 
 
 bool path_is_relative(const char* path);

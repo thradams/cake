@@ -297,6 +297,7 @@ static void platform_msvc(_Out struct platform* p, const char* arch)
     p->msvc_like_bitfield_layout = true;
     p->msvc_like_object_size_limit = true;
     p->dialect_msvc_like_decimal_literal_type = true;
+    p->dialect_msvc_like_bitfield_promotion = true;
     p->dialect_msvc_like_keywords = true;
     p->dialect_msvc_like_asm_statement = true;
     p->code_msvc_like_atomics = true;

@@ -22,7 +22,7 @@ void destroy_members_one_by_one(_Dtor struct ctx* ctx)
 /* genuine reuse of the destroyed member is still caught: its contents are uninitialized (30), the storage itself still exists */
 struct node { int x; };
 void destroy_node(_Dtor struct node* n);
-struct holder { struct node* _Nonnull _Owner a; };
+struct holder { struct node* _Notnull _Owner a; };
 
 int use_after_destroy_same_member_warns(_Dtor struct holder* h)
 {

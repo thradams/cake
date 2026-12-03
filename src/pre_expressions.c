@@ -30,6 +30,9 @@ struct pre_expression_ctx
 {
     /*all preprocessor expressions are calculated with long long*/
     long long value;
+
+    /* true inside an operand of &&, || or ?: that is not evaluated: no division by zero error */
+    bool unevaluated;
 };
 
 static void pre_postfix_expression(struct preprocessor_ctx* ctx, struct pre_expression_ctx* ectx);
@@ -551,7 +554,11 @@ static void pre_multiplicative_expression(struct preprocessor_ctx* ctx, struct p
             }
             else if (op == '/')
             {
-                if (ectx->value == 0)
+                if (ectx->value == 0 && ectx->unevaluated)
+                {
+                    ectx->value = 0;
+                }
+                else if (ectx->value == 0)
                 {
                     preprocessor_diagnostic(C_PRE_DIVISION_BY_ZERO, ctx, op_token, "division by zero");
                     throw;
@@ -564,7 +571,11 @@ static void pre_multiplicative_expression(struct preprocessor_ctx* ctx, struct p
             }
             else if (op == '%')
             {
-                if (ectx->value == 0)
+                if (ectx->value == 0 && ectx->unevaluated)
+                {
+                    ectx->value = 0;
+                }
+                else if (ectx->value == 0)
                 {
                     preprocessor_diagnostic(C_PRE_DIVISION_BY_ZERO, ctx, op_token, "division by zero");
                     throw;
@@ -877,7 +888,13 @@ static void pre_logical_and_expression(struct preprocessor_ctx* ctx, struct pre_
         {
             pre_match(ctx);
             long long left_value = ectx->value;
+            const bool saved_unevaluated = ectx->unevaluated;
+            if (left_value == 0)
+            {
+                ectx->unevaluated = true; /* 0 && x: x is not evaluated */
+            }
             pre_inclusive_or_expression(ctx, ectx);
+            ectx->unevaluated = saved_unevaluated;
             if (ctx->n_errors > 0)
                 throw;
 
@@ -907,7 +924,13 @@ static void pre_logical_or_expression(struct preprocessor_ctx* ctx, struct pre_e
         {
             pre_match(ctx);
             long long left_value = ectx->value;
+            const bool saved_unevaluated = ectx->unevaluated;
+            if (left_value != 0)
+            {
+                ectx->unevaluated = true; /* 1 || x: x is not evaluated */
+            }
             pre_logical_and_expression(ctx, ectx);
+            ectx->unevaluated = saved_unevaluated;
             if (ctx->n_errors > 0)
                 throw;
 
@@ -1016,7 +1039,7 @@ static void pre_conditional_expression(struct preprocessor_ctx* ctx, struct pre_
                 }
 
                 pre_match(ctx); //:
-                struct pre_expression_ctx temp = { 0 };
+                struct pre_expression_ctx temp = { .unevaluated = true };
                 pre_conditional_expression(ctx, &temp);
                 if (ctx->n_errors > 0)
                     throw;
@@ -1025,7 +1048,7 @@ static void pre_conditional_expression(struct preprocessor_ctx* ctx, struct pre_
             {
                 if (!elvis)
                 {
-                    struct pre_expression_ctx temp = { 0 };
+                    struct pre_expression_ctx temp = { .unevaluated = true };
                     pre_expression(ctx, &temp);
                     if (ctx->n_errors > 0)
                         throw;

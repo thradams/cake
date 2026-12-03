@@ -1,7 +1,7 @@
 #pragma safety enable
 
 
-int* _Nonnull f();
+int* _Notnull f();
 int main()
 {
     int* p = f();

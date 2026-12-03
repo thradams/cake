@@ -1,4 +1,4 @@
-struct X { int i; void* _Nonnull p; };
+struct X { int i; void* _Notnull p; };
 int main() {
 	struct X x;
 	x = (struct X){ 0 };

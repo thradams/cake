@@ -34,7 +34,7 @@ void test_nonnull_param_caller_fixed(int* _Opt q)
     }
 }
 
-int* _Nonnull test_nonnull_param_return(int* p)
+int* _Notnull test_nonnull_param_return(int* p)
 {
     return p; /* ok */
 }
@@ -212,14 +212,14 @@ void test_pass_owner_to_view(void)
     takes_view(x); // passing a possible uninitialized object  '.text' (see line 208)
 } //lint 29 owner object (.text) not moved (call-opt-nonnull see line 208)
 
-int* _Nonnull f2();
+int* _Notnull f2();
 
 void test_free_nonowner(void)
 {
     int* p = f2();
     free(p); //lint 78 cannot assign a non-owner to owner
 }
-int* _Nonnull _Owner test_return_moved_bad(void)
+int* _Notnull _Owner test_return_moved_bad(void)
 {
     int* _Owner p = malloc(sizeof(int));
     free(p);

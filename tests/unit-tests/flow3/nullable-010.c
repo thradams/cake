@@ -1,9 +1,9 @@
 #pragma safety enable
 #pragma flow enable
 
-struct X { char* _Nonnull name; };
+struct X { char* _Notnull name; };
 
-struct X * _Nonnull f()
+struct X * _Notnull f()
 {
     struct X* p;
     {

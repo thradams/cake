@@ -4,7 +4,7 @@
    members point to keeps its state (through const, nothing reachable changes) */
 
 struct Y { int * p; };
-struct X { struct Y * _Nonnull q; };
+struct X { struct Y * _Notnull q; };
 
 void f_const(const struct X * p);
 void f_mut(struct X * p);

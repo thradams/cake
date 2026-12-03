@@ -18,19 +18,19 @@
     #endif
 
     /* copying */
-    void* _Nonnull memcpy(_Out void* restrict s1, const void* restrict s2, size_t n);
-    void* _Nonnull memccpy(void* restrict s1, const void* restrict s2, int c, size_t n);
-    void* _Nonnull memmove(void* s1, const void* s2, size_t n);
-    char* _Nonnull strcpy(char* restrict s1, const char* restrict s2);
-    char* _Nonnull strncpy(char* restrict s1, const char* restrict s2, size_t n);
+    void* _Notnull memcpy(_Out void* restrict s1, const void* restrict s2, size_t n);
+    void* _Notnull memccpy(void* restrict s1, const void* restrict s2, int c, size_t n);
+    void* _Notnull memmove(void* s1, const void* s2, size_t n);
+    char* _Notnull strcpy(char* restrict s1, const char* restrict s2);
+    char* _Notnull strncpy(char* restrict s1, const char* restrict s2, size_t n);
     char* _Owner strdup(const char* s);
     #if !defined(_WIN32)
         char* _Owner strndup(const char* s, size_t n);
     #endif
 
     /* concatenation */
-    char* _Nonnull strcat(char* restrict s1, const char* restrict s2);
-    char* _Nonnull strncat(char* restrict s1, const char* restrict s2, size_t n);
+    char* _Notnull strcat(char* restrict s1, const char* restrict s2);
+    char* _Notnull strncat(char* restrict s1, const char* restrict s2, size_t n);
 
     /* comparison */
     int memcmp(const void* s1, const void* s2, size_t n);
@@ -50,11 +50,11 @@
     char* strtok(char* _Opt restrict s1, const char* restrict s2);
 
     /* miscellaneous */
-    void* _Nonnull memset(_Out void* s, int c, size_t n);
+    void* _Notnull memset(_Out void* s, int c, size_t n);
     #if defined(__linux__)
-        void* _Nonnull memset_explicit(void* s, int c, size_t n);
+        void* _Notnull memset_explicit(void* s, int c, size_t n);
     #endif
-    char* _Nonnull strerror(int errnum);
+    char* _Notnull strerror(int errnum);
     size_t strlen(const char* s);
     size_t strnlen(const char* s, size_t maxlen);
 
@@ -86,8 +86,8 @@
 #else
 
     char* _Owner strdup(const char* src);
-    void* _Nonnull memset(_Out void* s, int c, __CAKE_SIZE_TYPE__ n);
-    void* _Nonnull memcpy(_Out void* restrict s1, const void* restrict s2, __CAKE_SIZE_TYPE__ n);
+    void* _Notnull memset(_Out void* s, int c, __CAKE_SIZE_TYPE__ n);
+    void* _Notnull memcpy(_Out void* restrict s1, const void* restrict s2, __CAKE_SIZE_TYPE__ n);
     void* memchr(const void* s, int c, __CAKE_SIZE_TYPE__ n);
     char* strchr(const char* s, int c);
     char* strpbrk(const char* s1, const char* s2);

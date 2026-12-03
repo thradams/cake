@@ -136,7 +136,7 @@ int ss_fprintf(struct osstream* stream, const char* fmt, ...)
     return size;
 }
 
-const char* _Nonnull empty_if_null(const char* _Opt s)
+const char* _Notnull empty_if_null(const char* _Opt s)
 {
     return s ? s : "";
 }

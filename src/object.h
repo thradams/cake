@@ -177,7 +177,7 @@ void object_set_any(struct object* p_object);
 bool object_is_one(const struct object* p_object);
 bool object_is_zero(const struct object* p_object);
 
-const struct object* _Nonnull object_get_referenced(const struct object* p_object);
+const struct object* _Notnull object_get_referenced(const struct object* p_object);
 
 NODISCARD
 int object_set(
@@ -195,7 +195,7 @@ enum object_type type_to_object_type(const struct type* type, const struct platf
 void object_print_to_debug(const struct object* object, const struct platform* target);
 
 struct object* object_extend_array_to_index(const struct type* p_type, struct object* a, size_t n, bool is_constant, const struct platform* target);
-struct object* _Nonnull object_get_non_const_referenced(struct object* p_object);
+struct object* _Notnull object_get_non_const_referenced(struct object* p_object);
 
 
 void object_print_value(const struct platform* target, struct osstream* ss, const struct object* a);

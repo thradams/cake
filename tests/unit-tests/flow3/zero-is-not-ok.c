@@ -6,7 +6,7 @@ typedef unsigned long size_t;
 _Clear void* _Owner calloc(size_t n, size_t sz);
 void free(void* _Owner _Opt p);
 
-struct X { char* _Nonnull p_non_null; };
+struct X { char* _Notnull p_non_null; };
 
 void f(char* p);
 

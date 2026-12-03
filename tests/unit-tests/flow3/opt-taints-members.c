@@ -1,10 +1,10 @@
 #pragma safety enable
 
-/* `_Opt struct X* p` is error 2410 (not a parameter's top level); through a plain pointee a _Nonnull member stays non-null */
+/* `_Opt struct X* p` is error 2410 (not a parameter's top level); through a plain pointee a _Notnull member stays non-null */
 
 struct X
 {
-    char* _Nonnull p_not_opt;
+    char* _Notnull p_not_opt;
 };
 
 void through_plain(struct X* p)

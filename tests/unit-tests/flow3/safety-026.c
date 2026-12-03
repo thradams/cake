@@ -1,7 +1,7 @@
 #pragma safety enable
 
 /* returns a non-null pointer */
-int* _Nonnull f();
+int* _Notnull f();
 
 int main()
 {

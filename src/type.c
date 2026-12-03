@@ -201,7 +201,7 @@ void print_type_qualifier_flags(struct osstream* ss, bool* first, enum type_qual
         print_item(ss, first, "_Opt");
 
     if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL)
-        print_item(ss, first, "_Nonnull");
+        print_item(ss, first, "_Notnull");
 
 }
 
@@ -342,6 +342,34 @@ void type_integer_promotion(struct type* a)
     }
 }
 
+/* C 6.3.1.1p2: the value of a bit-field narrower than int is int, also when unsigned (same rule as codegen_print_bitfield_promoted_type) */
+static void type_bitfield_value_promotion(struct type* p_type, const struct platform* target)
+{
+    const int width = type_get_bitfield_width(p_type);
+    const int int_n_bits = target->int_n_bits;
+    p_type->array_num_elements = 0;
+    p_type->storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
+
+    if (p_type->type_specifier_flags & (TYPE_SPECIFIER_BITINT | TYPE_SPECIFIER_ENUM))
+    {
+        /* bit-precise integers are not promoted, enums keep their type */
+    }
+    else if (target->dialect_msvc_like_bitfield_promotion && type_is_unsigned_integer(p_type))
+    {
+        /* MSVC: an unsigned bit-field keeps its unsigned type (unsigned :3 + 0 is unsigned int) */
+    }
+    else if (type_is_unsigned_integer(p_type) ? width < int_n_bits : width <= int_n_bits)
+    {
+        p_type->type_specifier_flags = TYPE_SPECIFIER_INT;
+    }
+    else if (width == int_n_bits)
+    {
+        p_type->type_specifier_flags = TYPE_SPECIFIER_UNSIGNED | TYPE_SPECIFIER_INT;
+    }
+
+    type_integer_promotion(p_type);
+}
+
 void type_remove_non_cake_qualifiers(struct type* p_type)
 {
     p_type->type_qualifier_flags &= TYPE_QUALIFIER_CAKE_MASK;
@@ -352,7 +380,7 @@ void type_remove_all_qualifiers(struct type* p_type)
     p_type->type_qualifier_flags = TYPE_QUALIFIER_NONE;
 }
 
-struct type type_lvalue_conversion(const struct type* p_type)
+struct type type_lvalue_conversion(const struct type* p_type, const struct platform* target)
 {
 
     enum type_category category = type_get_category(p_type);
@@ -416,9 +444,7 @@ struct type type_lvalue_conversion(const struct type* p_type)
      */
     if (type_is_bitfield(&t))
     {
-        t.array_num_elements = 0;
-        t.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
-        type_integer_promotion(&t);
+        type_bitfield_value_promotion(&t, target);
     }
 
     t.category = type_get_category(&t);
@@ -769,6 +795,14 @@ bool type_is_array_of_unknown_size(const struct type* p_type)
     return p_type->category == TYPE_CATEGORY_ARRAY &&
         p_type->array_num_elements == 0 &&
         p_type->p_array_num_elements_expression == NULL;
+}
+
+/* this array level has a dimension that is not a constant expression: int[n] */
+bool type_array_size_is_runtime(const struct type* p_type)
+{
+    return p_type->category == TYPE_CATEGORY_ARRAY &&
+        p_type->p_array_num_elements_expression != NULL &&
+        !object_has_constant_value(&p_type->p_array_num_elements_expression->object);
 }
 
 const struct type* type_get_complete_array(const struct type* p_type)
@@ -1345,8 +1379,8 @@ bool type_is_enumerator(const struct type* p_type)
 */
 struct tag_compare_frame
 {
-    const struct struct_or_union_specifier* _Nonnull a;
-    const struct struct_or_union_specifier* _Nonnull b;
+    const struct struct_or_union_specifier* _Notnull a;
+    const struct struct_or_union_specifier* _Notnull b;
     const struct tag_compare_frame* previous;
 };
 
@@ -1649,14 +1683,11 @@ bool type_is_vla(const struct type* p_type)
 
     while (it && type_is_array(it))
     {
-        if (it->p_array_num_elements_expression)
+        if (type_array_size_is_runtime(it))
         {
-            if (!object_has_constant_value(&it->p_array_num_elements_expression->object))
-            {
-                // int a[7][n]
-                //if any of the array is not constant then it is vla
-                return true;
-            }
+            // int a[7][n]
+            //if any of the array is not constant then it is vla
+            return true;
         }
         it = it->next;
     }
@@ -2434,14 +2465,12 @@ struct type type_common(const struct type* p_type1, const struct type* p_type2, 
     */
     if (type_is_bitfield(&promoted_a))
     {
-        promoted_a.array_num_elements = 0;
-        promoted_a.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
+        type_bitfield_value_promotion(&promoted_a, target);
     }
 
     if (type_is_bitfield(&promoted_b))
     {
-        promoted_b.array_num_elements = 0;
-        promoted_b.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
+        type_bitfield_value_promotion(&promoted_b, target);
     }
 
     /*
@@ -4249,6 +4278,8 @@ static bool type_is_same_impl(const struct type* a,
         if (pa->array_num_elements != pb->array_num_elements &&
             !type_is_array_of_unknown_size(pa) &&
             !type_is_array_of_unknown_size(pb) &&
+            !type_array_size_is_runtime(pa) &&
+            !type_array_size_is_runtime(pb) && /* 6.7.6.2p6: int[n] is compatible with any size */
             !((pa->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) &&
               (pb->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER)))
         {
@@ -4642,7 +4673,7 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
 
     while (pa && pb && pa->category == pb->category)
     {
-        /* below level 0 nothing is a parameter: nullable unless _Nonnull */
+        /* below level 0 nothing is a parameter: nullable unless _Notnull */
         const bool a_opt = !(pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
         const bool b_opt = !(pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
         const bool a_owner = pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER;
@@ -4692,6 +4723,11 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
                 const enum type_qualifier_flags aq = p_param_a->type.type_qualifier_flags;
                 const enum type_qualifier_flags bq = p_param_b->type.type_qualifier_flags;
                 if ((bq & TYPE_QUALIFIER_CAKE_OPT) && !(aq & TYPE_QUALIFIER_CAKE_OPT))
+                {
+                    return false;
+                }
+                /* _Notnull of the parameters must match */
+                if ((aq & TYPE_QUALIFIER_CAKE_NONNULL) != (bq & TYPE_QUALIFIER_CAKE_NONNULL))
                 {
                     return false;
                 }

@@ -1,7 +1,7 @@
 #pragma safety enable
 
 
-_Uninitialized void* _Nonnull _Owner malloc(unsigned long size);
+_Uninitialized void* _Notnull _Owner malloc(unsigned long size);
 void free(void* _Owner _Opt ptr);
 
 struct X {

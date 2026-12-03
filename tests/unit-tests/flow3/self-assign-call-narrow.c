@@ -6,7 +6,7 @@
 
 struct token
 {
-    char* _Nonnull _Owner lexeme;
+    char* _Notnull _Owner lexeme;
 };
 
 struct parser_ctx
@@ -14,7 +14,7 @@ struct parser_ctx
     struct token* current;
 };
 
-const unsigned char* _Nonnull decode(const unsigned char* s, unsigned int* c);
+const unsigned char* _Notnull decode(const unsigned char* s, unsigned int* c);
 
 void f(const struct parser_ctx* ctx)
 {

@@ -268,7 +268,7 @@ enum token_flags
 struct token
 {
     enum token_type type;
-    char* _Nonnull _Owner lexeme; //TODO make const
+    char* _Notnull _Owner lexeme; //TODO make const
     char* original;
 
     int line;
@@ -299,7 +299,7 @@ bool token_list_is_empty(const struct token_list* p);
 void token_list_swap(struct token_list* a, struct token_list* b);
 
 struct token* _Owner clone_token(const struct token* p);
-struct token* _Nonnull token_list_add(struct token_list* list, struct token* _Owner pnew);
+struct token* _Notnull token_list_add(struct token_list* list, struct token* _Owner pnew);
 void token_list_remove(struct token_list* list, struct token* first, struct token* last);
 struct token_list token_list_remove_get(struct token_list* list, struct token* first, struct token* last);
 void token_list_append_list(struct token_list* restrict dest, _Clear struct token_list* restrict source);
@@ -344,7 +344,7 @@ bool token_is_find_definition_cursor(const struct token* p_token, const struct o
 /* -rename: the identifiers found in phase 2, from all files */
 struct rename_item
 {
-    char* _Nonnull _Owner file;
+    char* _Notnull _Owner file;
     int line;
     int col;
 };
@@ -428,12 +428,12 @@ void ss_print_line_and_token(struct osstream* ss,
 
 struct stream
 {
-    const char* _Nonnull const source;
-    const char* _Nonnull current;
+    const char* _Notnull const source;
+    const char* _Notnull current;
     int line;
     int col;
     int line_continuation_count;
-    const char* _Nonnull path;
+    const char* _Notnull path;
 };
 
 int is_digit(const struct stream* p);

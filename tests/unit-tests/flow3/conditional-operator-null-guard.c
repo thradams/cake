@@ -4,7 +4,7 @@
 
 struct S
 {
-    const char* _Nonnull path;  /* non-_Opt: must never be null */
+    const char* _Notnull path;  /* non-_Opt: must never be null */
     int col;
 };
 

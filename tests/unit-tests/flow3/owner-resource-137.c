@@ -1,7 +1,7 @@
 #pragma safety enable
 
 
-char * _Nonnull _Owner strdup(const char* s);
+char * _Notnull _Owner strdup(const char* s);
 void free(void * _Owner p);
 
 struct X {

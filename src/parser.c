@@ -47,7 +47,7 @@
 /*
 * Anonymous structs/unions receive a name
 */
-#define CAKE_GENERATED_TAG_PREFIX  "__tag"
+#define CAKE_GENERATED_TAG_PREFIX  "__cake_tag"
 
 NODISCARD
 int initializer_init_new(struct parser_ctx* ctx,
@@ -162,7 +162,7 @@ void format_ensure_no_space_before(struct token* t)
 }
 
 
-static const char* _Nonnull format_line_indent_before(const struct token* t)
+static const char* _Notnull format_line_indent_before(const struct token* t)
 {
     const struct token* p = t->prev;
     while (p && (p->type == TK_BLANKS || p->type == TK_NEWLINE))
@@ -2134,7 +2134,7 @@ bool first_of_designator(const struct parser_ctx* ctx)
     return ctx->current->type == '[' || ctx->current->type == '.';
 }
 
-const struct token* _Nonnull previous_parser_token_const(const struct token* token)
+const struct token* _Notnull previous_parser_token_const(const struct token* token)
 {
     if (token->prev == NULL)
     {
@@ -2150,7 +2150,7 @@ const struct token* _Nonnull previous_parser_token_const(const struct token* tok
     return prev;
 }
 
-struct token* _Nonnull previous_parser_token(const struct token* token)
+struct token* _Notnull previous_parser_token(const struct token* token)
 {
     return (struct token*)previous_parser_token_const(token);
 }
@@ -2343,7 +2343,7 @@ enum token_type is_keyword(const char* text, const struct platform* target)
         if (strcmp("_Opt", text) == 0)
             return TK_KEYWORD_CAKE_OPT; /* extension */
 
-        if (strcmp("_Nonnull", text) == 0)
+        if (strcmp("_Notnull", text) == 0)
             return TK_KEYWORD_CAKE_NONNULL; /* extension: return never null */
 
         if (strcmp("_Defer", text) == 0)
@@ -4312,7 +4312,7 @@ struct declaration_specifier* _Owner declaration_specifier(struct parser_ctx* ct
     return p_declaration_specifier;
 }
 
-struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p)
+struct init_declarator* _Notnull _Owner init_declarator_share(struct init_declarator* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -5206,7 +5206,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                     }
                     else
                     {
-                        struct type t2 = type_lvalue_conversion(&p_init_declarator->initializer->assignment_expression->object.type);
+                        struct type t2 = type_lvalue_conversion(&p_init_declarator->initializer->assignment_expression->object.type, &ctx->options.platform);
                         type_swap(&t2, &t);
                         type_destroy(&t2);
                     }
@@ -6790,7 +6790,7 @@ struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const s
     return NULL;
 }
 
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
+struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -8248,7 +8248,7 @@ const struct enumerator* find_enumerator_by_value(const struct parser_ctx* ctx, 
     return NULL;
 }
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p)
+struct enum_specifier* _Notnull _Owner enum_specifier_share(struct enum_specifier* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -8774,7 +8774,7 @@ struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_speci
     return enumeratorlist;
 }
 
-struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p)
+struct enumerator* _Notnull _Owner enumerator_share(struct enumerator* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -9210,7 +9210,7 @@ struct function_specifier* _Owner function_specifier(struct parser_ctx* ctx)
     return p_function_specifier;
 }
 
-struct declarator* _Nonnull _Owner declarator_share(struct declarator* p)
+struct declarator* _Notnull _Owner declarator_share(struct declarator* p)
 {
     p->ref_count++;
     return p; //lint 78

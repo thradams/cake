@@ -10,7 +10,7 @@ struct map_entry { int y; };
 struct map_entry* find_variables(const char* lexeme, struct scope** _Opt pp);
 
 /* BAD: inner non-nullable, forwarded to a callee that writes NULL -> warns. */
-struct map_entry* forward_bad(const char* lexeme, struct scope* _Nonnull* _Opt pp)
+struct map_entry* forward_bad(const char* lexeme, struct scope* _Notnull* _Opt pp)
 {
     return find_variables(lexeme, pp); //lint 54
 }

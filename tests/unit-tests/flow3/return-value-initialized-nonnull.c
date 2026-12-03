@@ -17,7 +17,7 @@ void use_struct(void)
     int y = x.a + x.b; /* ok: return value assumed fully initialized */
 }
 
-struct X* _Nonnull make_nonnull(void);
+struct X* _Notnull make_nonnull(void);
 
 void use_ptr_nonnull(void)
 {

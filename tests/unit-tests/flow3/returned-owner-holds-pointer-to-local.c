@@ -6,7 +6,7 @@ void* _Owner malloc(unsigned long n);
 
 struct V
 {
-    int* _Nonnull q;
+    int* _Notnull q;
 };
 
 struct V* _Owner f(void)

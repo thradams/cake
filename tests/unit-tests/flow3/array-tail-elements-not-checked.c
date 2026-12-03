@@ -4,8 +4,8 @@
 
 struct label_state
 {
-    const char* _Nonnull label_name;      /* non-_Opt: null is a contract violation */
-    struct label_state* _Nonnull next;    /* non-_Opt */
+    const char* _Notnull label_name;      /* non-_Opt: null is a contract violation */
+    struct label_state* _Notnull next;    /* non-_Opt */
 };
 
 struct ctx
@@ -16,7 +16,7 @@ struct ctx
 
 struct plain
 {
-    const char* _Nonnull name;            /* non-_Opt */
+    const char* _Notnull name;            /* non-_Opt */
 };
 
 void take_ctx(struct ctx* p);

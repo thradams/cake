@@ -1,7 +1,7 @@
 #pragma  safety enable
 
 struct X {
-  char* _Nonnull _Owner  text;
+  char* _Notnull _Owner  text;
 };
 
 void destroy_x(_Dtor struct X *p)

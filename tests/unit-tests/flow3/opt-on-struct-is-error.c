@@ -4,7 +4,7 @@
 
 struct X
 {
-    char* _Nonnull p;
+    char* _Notnull p;
 };
 
 void by_value(_Opt struct X x) //lint 2410

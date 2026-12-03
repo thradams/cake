@@ -4,7 +4,7 @@ struct X {
   int * p;
 };
 
-struct X * _Nonnull make();
+struct X * _Notnull make();
 
 void f(struct X *p,  int * p2);
 

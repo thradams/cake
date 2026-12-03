@@ -1659,6 +1659,19 @@ int main()
 }
 </code></pre>
 
+<p>Between function types, <code>_Notnull</code> on each parameter must match:</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">#pragma safety enable
+
+void f1(int * _Notnull p);
+void f2(int * p);
+
+void (*a)(int * p) = f1;          //warning 54: incompatible types
+void (*b)(int * _Notnull p) = f2; //warning 54: incompatible types
+</code></pre>
+
 <h3 id="toc_55">55 Unused label</h3>
 
 <!-- runnable -->
@@ -2367,6 +2380,11 @@ warning 97: flow analysis of this function was not done: 13671 objects tracked (
 <p>The other diagnostics of the function are still reported; only the flow
 analysis is skipped.</p>
 
+<p>The analysis of a function also stops when it runs out of memory:</p>
+
+<pre><code>warning 97: flow analysis of this function was not done: out of memory
+</code></pre>
+
 <h3 id="toc_99">98 Control reaches end of non-void function</h3>
 
 <p>This is the implementation side of the result contract (flow.md A3.2): the
@@ -2566,7 +2584,7 @@ void f(const struct list* list)
 <h3 id="toc_107">122 Redundant nullability annotation</h3>
 
 <p>No longer reported. A <code>_Opt</code> outside a parameter is now error 2410, and
-<code>_Nonnull</code> on a parameter is not redundant: the parameter is never null, inside
+<code>_Notnull</code> on a parameter is not redundant: the parameter is never null, inside
 the function too.</p>
 
 <h3 id="toc_108">126 va_start requires a C23 compiler</h3>
@@ -4290,7 +4308,7 @@ only about a parameter&#39;s state: it removes the contract that the caller pass
 it non-null. It is accepted only on the top level of a parameter
 (<code>T* _Opt p</code>, <code>T a[_Opt N]</code>, <code>T (* _Opt f)(void)</code>, <code>PT _Opt p</code> with a pointer typedef). Anywhere
 else (a member, a result, a variable, a typedef, below the top level as in
-<code>T* _Opt* pp</code>, or before the pointed type) it is an error. <code>_Nonnull</code> is
+<code>T* _Opt* pp</code>, or before the pointed type) it is an error. <code>_Notnull</code> is
 accepted everywhere.</p>
 
 <!-- runnable -->

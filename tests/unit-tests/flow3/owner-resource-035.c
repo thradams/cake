@@ -4,8 +4,8 @@
 
 
 void free( void* _Owner _Opt ptr);
-_Uninitialized void* _Nonnull _Owner malloc(int size);
-struct X { char * _Nonnull _Owner text; };
+_Uninitialized void* _Notnull _Owner malloc(int size);
+struct X { char * _Notnull _Owner text; };
 
 void x_destroy(_Dtor struct X*  p)
 {

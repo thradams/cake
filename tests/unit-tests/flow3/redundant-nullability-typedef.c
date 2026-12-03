@@ -17,7 +17,7 @@ typedef struct
 
 typedef struct
 {
-    uint16_t* _Nonnull data;
+    uint16_t* _Notnull data;
 } key3;
 
 void* _Opt my_realloc(void* _Opt ptr, size_t new_size); //lint 2410

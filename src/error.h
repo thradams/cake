@@ -30,7 +30,7 @@ typedef int errno_t;
 
 #endif
 
-const char* _Nonnull get_posix_error_message(int error);
+const char* _Notnull get_posix_error_message(int error);
 int windows_error_to_posix(int i);
 
 void throw_break_point();

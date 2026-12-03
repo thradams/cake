@@ -12,7 +12,7 @@ struct outer {
 };
 
 struct holder {
-    struct outer* _Nonnull p;   /* non-optional: pointee has concrete member state */
+    struct outer* _Notnull p;   /* non-optional: pointee has concrete member state */
 };
 
 void take_inner(const struct inner* q);

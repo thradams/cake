@@ -149,10 +149,10 @@ struct generic_association
 
     struct type type;
     struct type_name* _Owner p_type_name;
-    struct expression* _Nonnull _Owner expression;
+    struct expression* _Notnull _Owner expression;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 
     struct generic_association* _Owner next;
 };
@@ -194,8 +194,8 @@ struct generic_selection
     struct expression* p_view_selected_expression; /* Points to the matching expression */
 
     struct generic_assoc_list generic_assoc_list;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 void generic_selection_delete(_Dtor struct generic_selection* _Owner _Opt p);
@@ -215,7 +215,7 @@ void generic_selection_delete(_Dtor struct generic_selection* _Owner _Opt p);
 */
 struct offsetof_designator
 {
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* identifier;
     struct expression* _Owner index;
 
@@ -244,8 +244,8 @@ struct expression
     struct compound_statement* _Owner compound_statement; //function literal (lambda)
     struct generic_selection* _Owner generic_selection; //_Generic
     struct static_assertion * _Owner static_assertion; //_Generic
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     
     /* EXPR_UNARY_GCC__BUILTIN_OFFSETOF */
     struct offsetof_designator* _Owner offsetof_member_designator;
@@ -308,4 +308,4 @@ void check_assigment(const struct parser_ctx* ctx,
 struct marker expression_to_marker(const struct expression* p_expression);
 
 void flow_expression_to_string(const struct expression* p_expression, struct osstream* oss);
-const struct expression* _Nonnull skip_parenthesis(const struct expression* expr);
+const struct expression* _Notnull skip_parenthesis(const struct expression* expr);

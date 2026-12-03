@@ -1,9 +1,9 @@
 #pragma safety enable
 
 void accepts_null(int** p);
-void rejects_null(int* _Nonnull* p);
+void rejects_null(int* _Notnull* p);
 
-struct X { int* _Nonnull m; };
+struct X { int* _Notnull m; };
 void use_void(void* p);
 void use_x(struct X* p);
 
@@ -13,7 +13,7 @@ void parameter_to_void(int* p)
     use_void(&p);
 }
 
-/* one level only: the member of a parameter keeps its own _Nonnull */
+/* one level only: the member of a parameter keeps its own _Notnull */
 void member_of_parameter(struct X x)
 {
     x.m = 0; //lint 35

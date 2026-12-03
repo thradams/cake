@@ -6,7 +6,7 @@
 struct X
 {
     int* p_opt;
-    int* _Nonnull p_non_null;
+    int* _Notnull p_non_null;
 };
 
 struct X make(void);

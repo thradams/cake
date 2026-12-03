@@ -7,7 +7,7 @@
 void free(void* _Owner _Opt p);
 char* _Owner strdup(const char* s);
 
-struct m { struct m* next; const char* _Nonnull key; };
+struct m { struct m* next; const char* _Notnull key; };
 struct m* find(const char* s);
 int cmp(const char* a, const char* b);
 

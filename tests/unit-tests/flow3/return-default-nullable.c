@@ -1,10 +1,10 @@
 #pragma safety enable
 #define NULL ((void*)0)
 
-/* an unannotated pointer return is nullable; _Nonnull makes it non-null */
+/* an unannotated pointer return is nullable; _Notnull makes it non-null */
 
 int* f(void);
-int* _Nonnull g(void);
+int* _Notnull g(void);
 
 void use_unannotated(void)
 {
@@ -24,7 +24,7 @@ void use_unannotated_checked(void)
 void use_nonnull(void)
 {
     int* p = g();
-    int y = *p; /* ok: _Nonnull result */
+    int y = *p; /* ok: _Notnull result */
 }
 
 int* return_null(void)
@@ -32,7 +32,7 @@ int* return_null(void)
     return NULL; /* ok: unannotated return is nullable */
 }
 
-int* _Nonnull return_null_nonnull(void)
+int* _Notnull return_null_nonnull(void)
 {
     return NULL; //lint 35
 }

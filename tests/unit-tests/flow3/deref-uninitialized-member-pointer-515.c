@@ -1,7 +1,7 @@
 #pragma safety enable
 
 /* issue #515 */
-struct S { int* _Nonnull q; };
+struct S { int* _Notnull q; };
 
 int f(void)
 {

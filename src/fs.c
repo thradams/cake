@@ -260,7 +260,7 @@ char* _Owner read_file_binary(const char* path)
 
 struct TAGDIR
 {
-    void* _Nonnull handle;
+    void* _Notnull handle;
     struct dirent dirent;
 };
 
@@ -571,13 +571,13 @@ void remove_file_extension(const char* filename, int n, char out[/*n*/])
         out[last_dot_index] = 0;
 }
 
-char* _Nonnull basename(const char* filename)
+char* _Notnull basename(const char* filename)
 {
     char* p = fs_strrchr_ex(filename, '/', '\\'); //added \ to windows path
     return p ? p + 1 : (char*)filename;
 }
 
-char* _Nonnull dirname(char* path)
+char* _Notnull dirname(char* path)
 {
     int last = -1;
     for (int i = 0; path[i]; i++)
@@ -801,7 +801,7 @@ static const char file_sys_stat_h[] = {
 
 
 
-char* _Nonnull _Owner read_file(const char* path, bool append_newline)
+char* _Notnull _Owner read_file(const char* path, bool append_newline)
 {
     if (strcmp(path, "c:/__cake_types.h") == 0)
     {

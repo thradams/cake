@@ -4,7 +4,7 @@
 
 struct X { struct X* p; int i; };
 
-_Uninitialized void * _Nonnull _Owner malloc(unsigned int size);
+_Uninitialized void * _Notnull _Owner malloc(unsigned int size);
 struct X * _Owner make_x(void); /* an initialized object with unknown member values */
 void x_delete(_Dtor struct X* _Owner p);
 
@@ -41,7 +41,7 @@ struct Y { struct Y* _Owner left; };
 int more(void);
 int bad(void);
 void y_delete(_Dtor struct Y* _Owner p);
-_Clear struct Y* _Nonnull _Owner y_new(void);
+_Clear struct Y* _Notnull _Owner y_new(void);
 
 struct Y * _Owner set_after_break(struct Y * _Owner e)
 {

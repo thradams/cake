@@ -3,7 +3,7 @@
 struct X
  {
    char * _Owner p;
-   char * _Nonnull p2;
+   char * _Notnull p2;
  };
 
  char* _Owner strdup(const char *s);

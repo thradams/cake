@@ -1,6 +1,6 @@
 #pragma safety enable
 
-/* T** nullability: checking pp then *pp narrows (*pp)->member; `*pp = get(); static_debug(*pp)` used to crash on a NULL REF target; two documented gaps: unchecked *pp does not warn, and narrowing after `*pp = get()` does not reach `(*pp)->` */
+/* T** nullability: checking pp then *pp narrows (*pp)->member; `*pp = get(); static_debug(*pp)` used to crash on a NULL REF target; a documented gap: narrowing after `*pp = get()` does not reach `(*pp)->` */
 
 struct node
 {
@@ -26,7 +26,7 @@ int both_levels_checked(struct node* const* _Opt pp)
 int pp_unchecked(struct node* const* _Opt pp)
 {
     /* pp itself was never checked */
-    return (*pp)->value; //lint 33 possible null pointer dereference
+    return (*pp)->value; //lint 33 33 pp and *pp may be null
 }
 
 int chain_both_links_checked(const struct node* _Opt p)
@@ -52,8 +52,7 @@ int pp_checked_star_pp_not_checked(struct node* const* _Opt pp)
 {
     if (pp)
     {
-        /* known gap: *pp is never checked here but flow3 does not warn */
-        return (*pp)->value;
+        return (*pp)->value; //lint 33 *pp is not checked
     }
     return -1;
 }

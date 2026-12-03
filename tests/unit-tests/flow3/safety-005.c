@@ -1,6 +1,6 @@
 #pragma safety  enable
 
-struct X { char* _Nonnull name; };
+struct X { char* _Notnull name; };
 
 void f(struct X x) {};
 

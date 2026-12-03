@@ -1,11 +1,11 @@
 #pragma safety enable
 
 
-_Uninitialized void* _Nonnull _Owner malloc(unsigned size);
+_Uninitialized void* _Notnull _Owner malloc(unsigned size);
 void free(void* _Owner ptr);
 
 struct X {
-    char* _Nonnull _Owner name;
+    char* _Notnull _Owner name;
 };
 
 _Uninitialized struct X* _Owner F(int i)

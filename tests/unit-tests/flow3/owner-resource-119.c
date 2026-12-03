@@ -1,12 +1,12 @@
 #pragma safety enable
 
 
-_Uninitialized void* _Nonnull _Owner malloc(unsigned long size);
+_Uninitialized void* _Notnull _Owner malloc(unsigned long size);
 void free(void* _Owner ptr);
 
 struct Y {
-    char* _Nonnull _Owner p0;
-    int* _Nonnull _Owner p2;
+    char* _Notnull _Owner p0;
+    int* _Notnull _Owner p2;
     double i2;
 };
 

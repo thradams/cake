@@ -3775,6 +3775,7 @@ struct auto_config_found
     struct include_dirs tcc_dirs;
     int gcc, clang;
     struct include_dirs cc_dirs;     /* gcc's or clang's headers */
+    char cc89[1024];                 /* cc89 next to the IDE's exe, "" when there is none */
 };
 
 static void set3(char (*f)[512], const char* a, const char* b, const char* c)
@@ -3792,6 +3793,7 @@ struct auto_config_target
 {
     const char* name;
     const char* cake_target;
+    int cc89;                        /* compiled by cc89 instead of the target's compiler */
 };
 
 static const struct auto_config_target auto_config_targets[] = {
@@ -3804,7 +3806,40 @@ static const struct auto_config_target auto_config_targets[] = {
     { "GCC Linux ARM64", "aarch64-linux-gnu-gcc" },
     { "GCC Linux ARM32", "arm-linux-gnueabihf-gcc" },
     { "Clang macOS ARM64", "aarch64-apple-darwin-clang" },
+    { "CC89 Windows x64", "x86_64-pc-windows-msvc", 1 },
+    { "CC89 Linux x64", "x86_64-linux-gnu-gcc", 1 },
+    { "CC89 macOS ARM64", "aarch64-apple-darwin-clang", 1 },
 };
+
+/* cc89 compiles Cake's output for the host only: the target slug of this machine */
+static int auto_config_cc89(const struct auto_config_found* f, const char* slug, int debug, struct target_settings* s)
+{
+#if defined(_WIN32)
+    const char* host = "x86_64-pc-windows-msvc";
+    const struct include_dirs* dirs = &f->msvc_dirs;
+#elif defined(__APPLE__)
+    const char* host = "aarch64-apple-darwin-clang";
+    const struct include_dirs* dirs = &f->cc_dirs;
+#else
+    const char* host = "x86_64-linux-gnu-gcc";
+    const struct include_dirs* dirs = &f->cc_dirs;
+#endif
+    if (!f->cc89[0] || strcmp(slug, host) != 0)
+    {
+        return 0;
+    }
+#ifdef _WIN32
+    const char* libs = " -l user32.dll -l gdi32.dll";
+#else
+    const char* libs = "";
+#endif
+    char args[256] = { 0 };
+    snprintf(args, sizeof args, "%s$(CakeOutput) -o \"$(TargetDir)/$(TargetName)_cc89$(TargetExt)\"%s", debug ? "-g " : "", libs);
+    set3(s->post_build, f->cc89, args, "$(TargetDir)");
+    s->include_dirs = *dirs;
+    set3(s->debug, "$(TargetDir)/$(TargetName)_cc89$(TargetExt)", "", "$(TargetDir)");
+    return 1;
+}
 
 /*
     The compiler of Cake target `slug` as the Post-Build Event, its headers
@@ -3930,6 +3965,19 @@ static void copts_auto_config(struct ide* ide)
     if (f.clang)
         ide_detect_cc_include_dirs("clang", includes_add_detected, &f.cc_dirs, problems, sizeof problems);
 #endif
+    {
+        char dir[1024] = { 0 };
+        ide_exe_dir(dir, sizeof dir);
+#ifdef _WIN32
+        join_path(f.cc89, sizeof f.cc89, dir, "cc89.exe");
+#else
+        join_path(f.cc89, sizeof f.cc89, dir, "cc89");
+#endif
+        if (!ide_file_exists(f.cc89))
+        {
+            f.cc89[0] = '\0';
+        }
+    }
     struct ide_text configured = { 0 };
     for (int t = 0; t < COUNT(auto_config_targets); t++)
     {
@@ -3939,8 +3987,12 @@ static void copts_auto_config(struct ide* ide)
             config_default(&found);
             snprintf(found.name, sizeof found.name, "%s %s", auto_config_targets[t].name, k == 0 ? "Debug" : "Release");
             snprintf(found.cake_target, sizeof found.cake_target, "%s", auto_config_targets[t].cake_target);
-            if (!auto_config_one(&f, found.cake_target, k == 0, &found))
+            int ok = auto_config_targets[t].cc89 ? auto_config_cc89(&f, found.cake_target, k == 0, &found)
+                                                 : auto_config_one(&f, found.cake_target, k == 0, &found);
+            if (!ok)
+            {
                 continue;
+            }
             int i = config_find(&c->edit, found.name);
             if (i >= 0)
             {
@@ -4687,6 +4739,7 @@ static void run_finish(struct ide* ide)
     char msg[120] = { 0 };
     snprintf(msg, sizeof msg, "%s %s", ide->run.title, ide->run.failed ? "failed" : "finished");
     status(ide, msg);
+    output(ide, msg);   /* a tool that prints nothing, as cc89, still shows its end */
     if (ide->run.kind == RUN_TOOL)
     {
         if (ide->run.text.data)

@@ -49,7 +49,7 @@ struct map_entry
 {
     struct map_entry* _Owner next;
     unsigned int hash;
-    char* _Nonnull _Owner key;
+    char* _Notnull _Owner key;
 
     enum tag type; /*type of the object pointed by p*/
 

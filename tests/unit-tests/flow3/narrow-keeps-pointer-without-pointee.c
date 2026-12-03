@@ -2,7 +2,7 @@
 
 struct u { int x; };
 struct st { struct u* u; };
-struct sb { struct st* _Nonnull st; };
+struct sb { struct st* _Notnull st; };
 void use(struct u* p);
 
 void f(struct sb* p)

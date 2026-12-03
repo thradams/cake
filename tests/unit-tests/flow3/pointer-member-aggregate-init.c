@@ -6,14 +6,14 @@ struct token { int line; };
 
 struct marker
 {
-    struct token* _Nonnull p_token_begin;
-    struct token* _Nonnull p_token_end;
+    struct token* _Notnull p_token_begin;
+    struct token* _Notnull p_token_end;
 };
 
 struct expression
 {
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 /* the original false positive: returning the aggregate must not report "uninitialized" */

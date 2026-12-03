@@ -91,14 +91,14 @@ static bool is_builtin_macro(const char* name);
 
 struct macro_parameter
 {
-    const char* _Nonnull _Owner name;
+    const char* _Notnull _Owner name;
     struct macro_parameter* _Owner next;
 };
 
 struct macro
 {
     const struct token* p_name_token;
-    const char* _Nonnull _Owner name;
+    const char* _Notnull _Owner name;
     struct token_list replacement_list; /*copy*/
     struct macro_parameter* _Owner parameters;
     bool is_function;
@@ -556,7 +556,7 @@ const char* _Owner find_and_read_include_file(struct preprocessor_ctx* ctx,
 /*used to check recursion*/
 struct macro_expanded
 {
-    const char* _Nonnull name;
+    const char* _Notnull name;
     struct macro_expanded* p_previous;
 };
 
@@ -2314,7 +2314,7 @@ static bool preprocessor_name_is_defined(struct preprocessor_ctx* ctx, const str
 Evaluate a clang query operator to "0" or "1" for the given target.
 'op' is the operator name, 'arg' the (single) argument text.
 */
-static const char* _Nonnull clang_query_operator_value(const struct platform* target, const char* op, const char* arg)
+static const char* _Notnull clang_query_operator_value(const struct platform* target, const char* op, const char* arg)
 {
     if (strcmp(op, "__has_builtin") == 0)
     {
@@ -3166,11 +3166,13 @@ struct token_list process_defined(struct preprocessor_ctx* ctx, struct token_lis
 
                 if (input_list->head->type == TK_STRING_LITERAL)
                 {
-                    if (!checked_strcat(path, sizeof(path), input_list->head->lexeme))
+                    if (!checked_strcat(path, sizeof(path), input_list->head->lexeme + 1))
                     {
                         preprocessor_diagnostic(C_ERROR_PATH_TOO_LONG, ctx, input_list->head, "include path is too long (limit is %d characters)", (int)sizeof(path) - 1);
                         throw;
                     }
+                    /* remove the closing quote, as #include does */
+                    path[strlen(path) - 1] = '\0';
                     token_list_pop_front(input_list); //pop "file"
                 }
                 else
@@ -3202,13 +3204,16 @@ struct token_list process_defined(struct preprocessor_ctx* ctx, struct token_lis
                     token_list_pop_front(input_list); //pop >
                 }
 
-                char fullpath[300] = { 0 };
+                /* the quoted form first searches the directory of the current file */
+                char current_file_dir[FS_MAX_PATH] = { 0 };
+                snprintf(current_file_dir, sizeof current_file_dir, "%s", current_file_full_path);
+                dirname(current_file_dir);
 
                 char full_path_result[200] = { 0 };
                 bool already_included = false;
                 const char* _Owner s = find_and_read_include_file(ctx,
                                                                        path,
-                                                                       fullpath,
+                                                                       current_file_dir,
                                                                        current_file_full_path,
                                                                        is_angle_bracket_form,
                                                                        &already_included,
@@ -3216,7 +3221,8 @@ struct token_list process_defined(struct preprocessor_ctx* ctx, struct token_lis
                                                                        sizeof full_path_result,
                     is_include_next);
 
-                bool has_include = s != NULL;
+                /* a #pragma once file that was already included also exists */
+                bool has_include = s != NULL || already_included;
                 free(s);
 
                 struct token* _Owner p_new_token = calloc(1, sizeof * p_new_token);
@@ -5812,16 +5818,6 @@ static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, s
 
     try
     {
-        /*clear previous usage*/
-        struct macro_argument* p = arguments->head;
-        while (p)
-        {
-            struct macro_argument* next = p->next;
-            p->already_expanded = false;
-            token_list_clear(&p->expanded_list);
-            p = next;
-        }
-
         while (input_list->head)
         {
             assert(!(input_list->head->flags & TK_FLAG_HAS_NEWLINE_BEFORE));
@@ -5838,6 +5834,82 @@ static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, s
 
                     const bool discard_va_opt =
                         has_argument_list_empty_substitution(ctx, p_list_opt, arguments, origin);
+
+                    if (r.tail != NULL && r.tail->type == '#')
+                    {
+                        /* #__VA_OPT__(content): content is replaced, ## applied, then it becomes one string literal (C23 6.10.5.2) */
+                        struct token* p_close = input_list->head;
+                        for (; p_close; p_close = p_close->next)
+                        {
+                            if (p_close->type == '(') parenteses_count++;
+                            else if (p_close->type == ')') parenteses_count--;
+
+                            if (parenteses_count == 0)
+                                break;
+                        }
+
+                        if (p_close == NULL)
+                        {
+                            pre_unexpected_end_of_file(r.tail, ctx);
+                            throw;
+                        }
+
+                        struct token_list content = { 0 };
+                        if (p_close != input_list->head)
+                        {
+                            content = token_list_remove_get(input_list, input_list->head, p_close->prev);
+                        }
+                        token_list_pop_front(input_list); //pop )
+
+                        struct token_list replaced = { 0 };
+                        if (!discard_va_opt && content.head != NULL)
+                        {
+                            struct token_list substituted = replace_macro_arguments(ctx, p_list_opt, &content, arguments, origin);
+                            replaced = concatenate(ctx, &substituted);
+                            token_list_destroy(&substituted);
+                        }
+                        token_list_destroy(&content);
+
+                        /* placemarkers are removed before the content is stringified */
+                        struct token* p_token = replaced.head;
+                        while (p_token)
+                        {
+                            struct token* p_next = p_token->next;
+                            if (p_token->type == TK_PLACEMARKER)
+                            {
+                                token_list_remove(&replaced, p_token, p_token);
+                            }
+                            p_token = p_next;
+                        }
+
+                        if (ctx->n_errors > 0)
+                        {
+                            token_list_destroy(&replaced);
+                            throw;
+                        }
+
+                        char* _Owner s = token_list_join_tokens(&replaced, true);
+                        token_list_destroy(&replaced);
+                        if (s == NULL)
+                        {
+                            throw;
+                        }
+
+                        struct token* _Owner p_new_token = calloc(1, sizeof * p_new_token);
+                        if (p_new_token == NULL)
+                        {
+                            free(s);
+                            throw;
+                        }
+
+                        /* the # is replaced by the string literal */
+                        p_new_token->lexeme = s;
+                        p_new_token->type = TK_STRING_LITERAL;
+                        p_new_token->flags = r.tail->flags;
+                        token_list_pop_back(&r);
+                        token_list_add(&r, p_new_token);
+                        continue;
+                    }
 
                     if (discard_va_opt)
                     {
@@ -6619,6 +6691,15 @@ struct token_list expand_macro(struct preprocessor_ctx* ctx,
 
         if (macro->is_function)
         {
+            /* clear previous usage: each argument is expanded once per invocation, also inside #__VA_OPT__ */
+            struct macro_argument* p_argument = arguments->head;
+            while (p_argument)
+            {
+                p_argument->already_expanded = false;
+                token_list_clear(&p_argument->expanded_list);
+                p_argument = p_argument->next;
+            }
+
             struct token_list copy = macro_copy_replacement_list(ctx, macro, origin);
             struct token_list copy2 = replace_macro_arguments(ctx, p_list_of_macro_expanded_opt, &copy, arguments, origin);
 
@@ -7269,7 +7350,7 @@ static void add_builtin_define(struct preprocessor_ctx* ctx, const char* text)
 }
 
 /* C spelling of an integer object_type; with is_unsigned, the unsigned one */
-static const char* _Nonnull object_type_spelling(enum object_type type, bool is_unsigned)
+static const char* _Notnull object_type_spelling(enum object_type type, bool is_unsigned)
 {
     switch (type)
     {
@@ -7453,7 +7534,7 @@ void add_standard_macros(struct preprocessor_ctx* ctx, const struct platform* ta
     ctx->options.diagnostic_stack.stack[ctx->options.diagnostic_stack.top_index] = w;
 }
 
-const char* _Nonnull get_token_name(enum token_type tk)
+const char* _Notnull get_token_name(enum token_type tk)
 {
     switch (tk)
     {
@@ -7676,7 +7757,7 @@ const char* _Nonnull get_token_name(enum token_type tk)
 };
 
 /* the text the user wrote, or a readable name for tokens without visible text */
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token)
+const char* _Notnull get_diagnostic_token_text(const struct token* _Opt p_token)
 {
     if (p_token == NULL)
         return "end of file";
@@ -7685,7 +7766,7 @@ const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token)
     return p_token->lexeme;
 }
 
-const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk)
+const char* _Notnull get_diagnostic_friendly_token_name(enum token_type tk)
 {
     switch (tk)
     {
@@ -7855,7 +7936,7 @@ const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk)
     case TK_KEYWORD_CAKE_DTOR: return "_OBJ_OWNER";
     case TK_KEYWORD_CAKE_VIEW: return "_view";
     case TK_KEYWORD_CAKE_OPT: return "_Opt";
-    case TK_KEYWORD_CAKE_NONNULL: return "_Nonnull";
+    case TK_KEYWORD_CAKE_NONNULL: return "_Notnull";
 
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: return "static_debugex"; /*extension*/

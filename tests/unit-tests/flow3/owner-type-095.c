@@ -2,7 +2,7 @@
 
 
 
-void* _Nonnull f();
+void* _Notnull f();
 int main()
 {
     //cannot assign a non-owner to owner

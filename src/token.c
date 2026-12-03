@@ -211,15 +211,23 @@ char* _Owner token_list_join_tokens(struct token_list* list, bool bliteral)
         if (has_space)
             ss_fprintf(&ss, " ");
 
+        /* C 6.10.5.2p2: a \ is inserted only before " and \ of a string literal or character constant */
+        const bool escape = current->type == TK_STRING_LITERAL || current->type == TK_CHAR_CONSTANT;
         const char* p = current->lexeme;
         while (*p)
         {
-            if (*p == '"')
+            if (escape && *p == '"')
+            {
                 ss_fprintf(&ss, "\\\"");
-            else if (*p == '\\')
+            }
+            else if (escape && *p == '\\')
+            {
                 ss_fprintf(&ss, "\\\\");
+            }
             else
+            {
                 ss_fprintf(&ss, "%c", *p);
+            }
             p++;
         }
 
@@ -260,7 +268,7 @@ bool token_list_is_equal(const struct token_list* list_a, const struct token_lis
     return p_tka == NULL && p_tkb == NULL;
 }
 
-struct token* _Nonnull token_list_add(struct token_list* list, struct token* _Owner pnew)
+struct token* _Notnull token_list_add(struct token_list* list, struct token* _Owner pnew)
 {
     assert(pnew->next == NULL);
     assert(pnew->prev == NULL);
@@ -1383,6 +1391,7 @@ enum token_type parse_number_core(struct stream* stream, char suffix[4], _Out ch
         stream_match(stream);
         stream_match(stream);
 
+        const char after_point = stream->current[0] == '.' ? stream->current[1] : '\0';
         if (is_hexadecimal_digit(stream))
         {
             while (is_hexadecimal_digit(stream) ||
@@ -1390,6 +1399,10 @@ enum token_type parse_number_core(struct stream* stream, char suffix[4], _Out ch
             {
                 stream_match(stream);
             }
+        }
+        else if (isxdigit((unsigned char)after_point))
+        {
+            /* hexadecimal-fractional-constant: the digits before the point are optional (0x.8p1) */
         }
         else
         {

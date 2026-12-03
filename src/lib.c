@@ -27,7 +27,7 @@
 
     #define _Out
     #define _Opt
-    #define _Nonnull
+    #define _Notnull
     #define _Owner
     #define _Dtor
     #define _View
@@ -152,7 +152,7 @@ typedef int errno_t;
 
 #endif
 
-const char* _Nonnull get_posix_error_message(int error);
+const char* _Notnull get_posix_error_message(int error);
 int windows_error_to_posix(int i);
 
 void throw_break_point();
@@ -164,10 +164,10 @@ void bug();
 
 struct parser
 {
-    const char * _Nonnull start;
-    const char * _Nonnull p;
+    const char * _Notnull start;
+    const char * _Notnull p;
     int depth;
-    struct json_error * _Nonnull error;
+    struct json_error * _Notnull error;
 };
 
 struct buffer
@@ -1913,11 +1913,11 @@ long long file_mtime(const char* path);
 
 /* creates every folder of outdir after root (root itself must exist); 0 or errno */
 int create_multiple_paths(const char* root, const char* outdir);
-char* _Nonnull dirname(char* path);
-char* _Nonnull basename(const char* filename);
+char* _Notnull dirname(char* path);
+char* _Notnull basename(const char* filename);
 void remove_file_extension(const char* filename, int n, char out[/*n*/]);
 
-const char* _Nonnull get_posix_error_message(int error);
+const char* _Notnull get_posix_error_message(int error);
 
 
 bool path_is_relative(const char* path);
@@ -1959,7 +1959,7 @@ int ss_putc(char ch, struct osstream* stream);
 void ss_clear(struct osstream* stream);
 void ss_swap(struct osstream* a, struct osstream* b);
 
-const char* _Nonnull empty_if_null(const char* _Opt s);
+const char* _Notnull empty_if_null(const char* _Opt s);
 
 #line 19 "token.c"
 
@@ -2023,7 +2023,7 @@ struct map_entry
 {
     struct map_entry* _Owner next;
     unsigned int hash;
-    char* _Nonnull _Owner key;
+    char* _Notnull _Owner key;
 
     enum tag type; /*type of the object pointed by p*/
 
@@ -2301,6 +2301,7 @@ struct platform
     bool msvc_like_bitfield_layout;                 /* bit-field units and unnamed bit-field alignment as MSVC */
     bool msvc_like_object_size_limit;               /* one object cannot exceed 0x7FFFFFFF bytes */
     bool dialect_msvc_like_decimal_literal_type;    /* unsuffixed decimal literal can be unsigned long (C90) */
+    bool dialect_msvc_like_bitfield_promotion;      /* unsigned bit-field narrower than int promotes to unsigned int */
     bool dialect_msvc_like_keywords;                /* __ptr32, __ptr64 ... */
     bool dialect_msvc_like_asm_statement;           /* __asm { ... } instead of asm("...") */
     bool dialect_gcc_like_asm_label;                /* int x __asm("name"); */
@@ -3310,7 +3311,7 @@ enum token_flags
 struct token
 {
     enum token_type type;
-    char* _Nonnull _Owner lexeme; //TODO make const
+    char* _Notnull _Owner lexeme; //TODO make const
     char* original;
 
     int line;
@@ -3341,7 +3342,7 @@ bool token_list_is_empty(const struct token_list* p);
 void token_list_swap(struct token_list* a, struct token_list* b);
 
 struct token* _Owner clone_token(const struct token* p);
-struct token* _Nonnull token_list_add(struct token_list* list, struct token* _Owner pnew);
+struct token* _Notnull token_list_add(struct token_list* list, struct token* _Owner pnew);
 void token_list_remove(struct token_list* list, struct token* first, struct token* last);
 struct token_list token_list_remove_get(struct token_list* list, struct token* first, struct token* last);
 void token_list_append_list(struct token_list* restrict dest, _Clear struct token_list* restrict source);
@@ -3386,7 +3387,7 @@ bool token_is_find_definition_cursor(const struct token* p_token, const struct o
 /* -rename: the identifiers found in phase 2, from all files */
 struct rename_item
 {
-    char* _Nonnull _Owner file;
+    char* _Notnull _Owner file;
     int line;
     int col;
 };
@@ -3470,12 +3471,12 @@ void ss_print_line_and_token(struct osstream* ss,
 
 struct stream
 {
-    const char* _Nonnull const source;
-    const char* _Nonnull current;
+    const char* _Notnull const source;
+    const char* _Notnull current;
     int line;
     int col;
     int line_continuation_count;
-    const char* _Nonnull path;
+    const char* _Notnull path;
 };
 
 int is_digit(const struct stream* p);
@@ -3503,7 +3504,7 @@ const unsigned char* escape_sequences_decode_opt(const unsigned char* p, unsigne
 
 struct include_dir
 {
-    const char* _Nonnull _Owner path;
+    const char* _Notnull _Owner path;
     struct include_dir* _Owner next;
 };
 
@@ -3519,7 +3520,7 @@ struct include_dir_list
 */
 struct include_listener
 {
-    void (* _Nonnull callback)(void* _Opt data, const char* source_file, const char* included_file);
+    void (* _Notnull callback)(void* _Opt data, const char* source_file, const char* included_file);
 
     /* optional: called when each source file is done, with its error count */
     void (* file_done)(void* _Opt data, const char* source_file, int error_count);
@@ -3625,8 +3626,8 @@ enum global_unused_kind
 struct global_unused_entry
 {
     enum global_unused_kind kind;
-    char* _Nonnull _Owner name;
-    char* _Nonnull _Owner file;
+    char* _Notnull _Owner name;
+    char* _Notnull _Owner file;
     int line;
     bool used;            /* true if used in at least one file seen so far */
     bool has_definition;  /* true if defined (in a file that is reported) in at least one file so far */
@@ -3650,9 +3651,9 @@ void global_unused_register(struct global_unused_list* p, enum global_unused_kin
 /* registers the macros of the file just preprocessed */
 void preprocessor_register_unused_macros(const struct preprocessor_ctx* ctx, struct global_unused_list* p);
 
-const char* _Nonnull get_token_name(enum token_type tk);
-const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk);
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token);
+const char* _Notnull get_token_name(enum token_type tk);
+const char* _Notnull get_diagnostic_friendly_token_name(enum token_type tk);
+const char* _Notnull get_diagnostic_token_text(const struct token* _Opt p_token);
 void print_all_macros(const struct preprocessor_ctx* prectx);
 
 
@@ -3858,15 +3859,23 @@ char* _Owner token_list_join_tokens(struct token_list* list, bool bliteral)
         if (has_space)
             ss_fprintf(&ss, " ");
 
+        /* C 6.10.5.2p2: a \ is inserted only before " and \ of a string literal or character constant */
+        const bool escape = current->type == TK_STRING_LITERAL || current->type == TK_CHAR_CONSTANT;
         const char* p = current->lexeme;
         while (*p)
         {
-            if (*p == '"')
+            if (escape && *p == '"')
+            {
                 ss_fprintf(&ss, "\\\"");
-            else if (*p == '\\')
+            }
+            else if (escape && *p == '\\')
+            {
                 ss_fprintf(&ss, "\\\\");
+            }
             else
+            {
                 ss_fprintf(&ss, "%c", *p);
+            }
             p++;
         }
 
@@ -3907,7 +3916,7 @@ bool token_list_is_equal(const struct token_list* list_a, const struct token_lis
     return p_tka == NULL && p_tkb == NULL;
 }
 
-struct token* _Nonnull token_list_add(struct token_list* list, struct token* _Owner pnew)
+struct token* _Notnull token_list_add(struct token_list* list, struct token* _Owner pnew)
 {
     assert(pnew->next == NULL);
     assert(pnew->prev == NULL);
@@ -5030,6 +5039,7 @@ enum token_type parse_number_core(struct stream* stream, char suffix[4], _Out ch
         stream_match(stream);
         stream_match(stream);
 
+        const char after_point = stream->current[0] == '.' ? stream->current[1] : '\0';
         if (is_hexadecimal_digit(stream))
         {
             while (is_hexadecimal_digit(stream) ||
@@ -5037,6 +5047,10 @@ enum token_type parse_number_core(struct stream* stream, char suffix[4], _Out ch
             {
                 stream_match(stream);
             }
+        }
+        else if (isxdigit((unsigned char)after_point))
+        {
+            /* hexadecimal-fractional-constant: the digits before the point are optional (0x.8p1) */
         }
         else
         {
@@ -5468,7 +5482,7 @@ static void assert_func(int condition, const char* func, const char* file, int l
 #define assert(expression) assert_func(expression, __func__, __FILE__, __LINE__, #expression)
 
 
-#line 1783 "token.c"
+#line 1796 "token.c"
 
 void token_list_remove_get_test()
 {
@@ -6313,7 +6327,7 @@ static void fp_shortest_digits_float(float value, char* buffer, _Out int* length
     -------------------------------------------------------------------------
 */
 
-static char* _Nonnull fp_write_exponent(int K, char* buffer)
+static char* _Notnull fp_write_exponent(int K, char* buffer)
 {
     if (K < 0)
     {
@@ -6348,7 +6362,7 @@ static char* _Nonnull fp_write_exponent(int K, char* buffer)
    Lay the digits out as a valid C floating literal: a '.' or an 'e' is always
    present, so the result can never be mistaken for an integer constant.
 */
-static char* _Nonnull fp_prettify(char* buffer, int length, int k)
+static char* _Notnull fp_prettify(char* buffer, int length, int k)
 {
     const int kk = length + k; /* the decimal point sits after kk digits */
 
@@ -7137,14 +7151,14 @@ static bool is_builtin_macro(const char* name);
 
 struct macro_parameter
 {
-    const char* _Nonnull _Owner name;
+    const char* _Notnull _Owner name;
     struct macro_parameter* _Owner next;
 };
 
 struct macro
 {
     const struct token* p_name_token;
-    const char* _Nonnull _Owner name;
+    const char* _Notnull _Owner name;
     struct token_list replacement_list; /*copy*/
     struct macro_parameter* _Owner parameters;
     bool is_function;
@@ -7602,7 +7616,7 @@ const char* _Owner find_and_read_include_file(struct preprocessor_ctx* ctx,
 /*used to check recursion*/
 struct macro_expanded
 {
-    const char* _Nonnull name;
+    const char* _Notnull name;
     struct macro_expanded* p_previous;
 };
 
@@ -9360,7 +9374,7 @@ static bool preprocessor_name_is_defined(struct preprocessor_ctx* ctx, const str
 Evaluate a clang query operator to "0" or "1" for the given target.
 'op' is the operator name, 'arg' the (single) argument text.
 */
-static const char* _Nonnull clang_query_operator_value(const struct platform* target, const char* op, const char* arg)
+static const char* _Notnull clang_query_operator_value(const struct platform* target, const char* op, const char* arg)
 {
     if (strcmp(op, "__has_builtin") == 0)
     {
@@ -10212,11 +10226,13 @@ struct token_list process_defined(struct preprocessor_ctx* ctx, struct token_lis
 
                 if (input_list->head->type == TK_STRING_LITERAL)
                 {
-                    if (!checked_strcat(path, sizeof(path), input_list->head->lexeme))
+                    if (!checked_strcat(path, sizeof(path), input_list->head->lexeme + 1))
                     {
                         preprocessor_diagnostic(C_ERROR_PATH_TOO_LONG, ctx, input_list->head, "include path is too long (limit is %d characters)", (int)sizeof(path) - 1);
                         throw;
                     }
+                    /* remove the closing quote, as #include does */
+                    path[strlen(path) - 1] = '\0';
                     token_list_pop_front(input_list); //pop "file"
                 }
                 else
@@ -10248,13 +10264,16 @@ struct token_list process_defined(struct preprocessor_ctx* ctx, struct token_lis
                     token_list_pop_front(input_list); //pop >
                 }
 
-                char fullpath[300] = { 0 };
+                /* the quoted form first searches the directory of the current file */
+                char current_file_dir[FS_MAX_PATH] = { 0 };
+                snprintf(current_file_dir, sizeof current_file_dir, "%s", current_file_full_path);
+                dirname(current_file_dir);
 
                 char full_path_result[200] = { 0 };
                 bool already_included = false;
                 const char* _Owner s = find_and_read_include_file(ctx,
                                                                        path,
-                                                                       fullpath,
+                                                                       current_file_dir,
                                                                        current_file_full_path,
                                                                        is_angle_bracket_form,
                                                                        &already_included,
@@ -10262,7 +10281,8 @@ struct token_list process_defined(struct preprocessor_ctx* ctx, struct token_lis
                                                                        sizeof full_path_result,
                     is_include_next);
 
-                bool has_include = s != NULL;
+                /* a #pragma once file that was already included also exists */
+                bool has_include = s != NULL || already_included;
                 free(s);
 
                 struct token* _Owner p_new_token = calloc(1, sizeof * p_new_token);
@@ -12858,16 +12878,6 @@ static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, s
 
     try
     {
-        /*clear previous usage*/
-        struct macro_argument* p = arguments->head;
-        while (p)
-        {
-            struct macro_argument* next = p->next;
-            p->already_expanded = false;
-            token_list_clear(&p->expanded_list);
-            p = next;
-        }
-
         while (input_list->head)
         {
             assert(!(input_list->head->flags & TK_FLAG_HAS_NEWLINE_BEFORE));
@@ -12884,6 +12894,82 @@ static struct token_list replace_macro_arguments(struct preprocessor_ctx* ctx, s
 
                     const bool discard_va_opt =
                         has_argument_list_empty_substitution(ctx, p_list_opt, arguments, origin);
+
+                    if (r.tail != NULL && r.tail->type == '#')
+                    {
+                        /* #__VA_OPT__(content): content is replaced, ## applied, then it becomes one string literal (C23 6.10.5.2) */
+                        struct token* p_close = input_list->head;
+                        for (; p_close; p_close = p_close->next)
+                        {
+                            if (p_close->type == '(') parenteses_count++;
+                            else if (p_close->type == ')') parenteses_count--;
+
+                            if (parenteses_count == 0)
+                                break;
+                        }
+
+                        if (p_close == NULL)
+                        {
+                            pre_unexpected_end_of_file(r.tail, ctx);
+                            throw;
+                        }
+
+                        struct token_list content = { 0 };
+                        if (p_close != input_list->head)
+                        {
+                            content = token_list_remove_get(input_list, input_list->head, p_close->prev);
+                        }
+                        token_list_pop_front(input_list); //pop )
+
+                        struct token_list replaced = { 0 };
+                        if (!discard_va_opt && content.head != NULL)
+                        {
+                            struct token_list substituted = replace_macro_arguments(ctx, p_list_opt, &content, arguments, origin);
+                            replaced = concatenate(ctx, &substituted);
+                            token_list_destroy(&substituted);
+                        }
+                        token_list_destroy(&content);
+
+                        /* placemarkers are removed before the content is stringified */
+                        struct token* p_token = replaced.head;
+                        while (p_token)
+                        {
+                            struct token* p_next = p_token->next;
+                            if (p_token->type == TK_PLACEMARKER)
+                            {
+                                token_list_remove(&replaced, p_token, p_token);
+                            }
+                            p_token = p_next;
+                        }
+
+                        if (ctx->n_errors > 0)
+                        {
+                            token_list_destroy(&replaced);
+                            throw;
+                        }
+
+                        char* _Owner s = token_list_join_tokens(&replaced, true);
+                        token_list_destroy(&replaced);
+                        if (s == NULL)
+                        {
+                            throw;
+                        }
+
+                        struct token* _Owner p_new_token = calloc(1, sizeof * p_new_token);
+                        if (p_new_token == NULL)
+                        {
+                            free(s);
+                            throw;
+                        }
+
+                        /* the # is replaced by the string literal */
+                        p_new_token->lexeme = s;
+                        p_new_token->type = TK_STRING_LITERAL;
+                        p_new_token->flags = r.tail->flags;
+                        token_list_pop_back(&r);
+                        token_list_add(&r, p_new_token);
+                        continue;
+                    }
 
                     if (discard_va_opt)
                     {
@@ -13665,6 +13751,15 @@ struct token_list expand_macro(struct preprocessor_ctx* ctx,
 
         if (macro->is_function)
         {
+            /* clear previous usage: each argument is expanded once per invocation, also inside #__VA_OPT__ */
+            struct macro_argument* p_argument = arguments->head;
+            while (p_argument)
+            {
+                p_argument->already_expanded = false;
+                token_list_clear(&p_argument->expanded_list);
+                p_argument = p_argument->next;
+            }
+
             struct token_list copy = macro_copy_replacement_list(ctx, macro, origin);
             struct token_list copy2 = replace_macro_arguments(ctx, p_list_of_macro_expanded_opt, &copy, arguments, origin);
 
@@ -14315,7 +14410,7 @@ static void add_builtin_define(struct preprocessor_ctx* ctx, const char* text)
 }
 
 /* C spelling of an integer object_type; with is_unsigned, the unsigned one */
-static const char* _Nonnull object_type_spelling(enum object_type type, bool is_unsigned)
+static const char* _Notnull object_type_spelling(enum object_type type, bool is_unsigned)
 {
     switch (type)
     {
@@ -14499,7 +14594,7 @@ void add_standard_macros(struct preprocessor_ctx* ctx, const struct platform* ta
     ctx->options.diagnostic_stack.stack[ctx->options.diagnostic_stack.top_index] = w;
 }
 
-const char* _Nonnull get_token_name(enum token_type tk)
+const char* _Notnull get_token_name(enum token_type tk)
 {
     switch (tk)
     {
@@ -14722,7 +14817,7 @@ const char* _Nonnull get_token_name(enum token_type tk)
 };
 
 /* the text the user wrote, or a readable name for tokens without visible text */
-const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token)
+const char* _Notnull get_diagnostic_token_text(const struct token* _Opt p_token)
 {
     if (p_token == NULL)
         return "end of file";
@@ -14731,7 +14826,7 @@ const char* _Nonnull get_diagnostic_token_text(const struct token* _Opt p_token)
     return p_token->lexeme;
 }
 
-const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk)
+const char* _Notnull get_diagnostic_friendly_token_name(enum token_type tk)
 {
     switch (tk)
     {
@@ -14901,7 +14996,7 @@ const char* _Nonnull get_diagnostic_friendly_token_name(enum token_type tk)
     case TK_KEYWORD_CAKE_DTOR: return "_OBJ_OWNER";
     case TK_KEYWORD_CAKE_VIEW: return "_view";
     case TK_KEYWORD_CAKE_OPT: return "_Opt";
-    case TK_KEYWORD_CAKE_NONNULL: return "_Nonnull";
+    case TK_KEYWORD_CAKE_NONNULL: return "_Notnull";
 
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: return "static_debugex"; /*extension*/
@@ -16980,7 +17075,7 @@ int ss_fprintf(struct osstream* stream, const char* fmt, ...)
     return size;
 }
 
-const char* _Nonnull empty_if_null(const char* _Opt s)
+const char* _Notnull empty_if_null(const char* _Opt s)
 {
     return s ? s : "";
 }
@@ -17249,7 +17344,7 @@ char* _Owner read_file_binary(const char* path)
 
 struct TAGDIR
 {
-    void* _Nonnull handle;
+    void* _Notnull handle;
     struct dirent dirent;
 };
 
@@ -17560,13 +17655,13 @@ void remove_file_extension(const char* filename, int n, char out[/*n*/])
         out[last_dot_index] = 0;
 }
 
-char* _Nonnull basename(const char* filename)
+char* _Notnull basename(const char* filename)
 {
     char* p = fs_strrchr_ex(filename, '/', '\\'); //added \ to windows path
     return p ? p + 1 : (char*)filename;
 }
 
-char* _Nonnull dirname(char* path)
+char* _Notnull dirname(char* path)
 {
     int last = -1;
     for (int i = 0; path[i]; i++)
@@ -17941,15 +18036,15 @@ static const char file_errno_h[] = {
 ,32,35,100,101,102,105,110,101,32,95,95,83,84,68,67,95,86,69,82,83,73,79,78,95,69
 ,82,82,78,79,95,72,95,95,32,50,48,50,51,49,49,76,10,10,32,32,32,32,35,105,102
 ,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32
-,105,110,116,42,32,95,78,111,110,110,117,108,108,32,95,101,114,114,110,111,40,118,111,105,100
+,105,110,116,42,32,95,78,111,116,110,117,108,108,32,95,101,114,114,110,111,40,118,111,105,100
 ,41,59,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,101,114,114,110,111,32
 ,40,42,95,101,114,114,110,111,40,41,41,10,32,32,32,32,35,101,108,105,102,32,100,101,102
 ,105,110,101,100,40,95,95,65,80,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,105
-,110,116,42,32,95,78,111,110,110,117,108,108,32,95,95,101,114,114,111,114,40,118,111,105,100
+,110,116,42,32,95,78,111,116,110,117,108,108,32,95,95,101,114,114,111,114,40,118,111,105,100
 ,41,59,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,101,114,114,110,111,32
 ,40,42,95,95,101,114,114,111,114,40,41,41,10,32,32,32,32,35,101,108,105,102,32,100,101
 ,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95,41,10,32,32,32,32,32,32,32,32
-,105,110,116,42,32,95,78,111,110,110,117,108,108,32,95,95,101,114,114,110,111,95,108,111,99
+,105,110,116,42,32,95,78,111,116,110,117,108,108,32,95,95,101,114,114,110,111,95,108,111,99
 ,97,116,105,111,110,40,118,111,105,100,41,59,10,32,32,32,32,32,32,32,32,35,100,101,102
 ,105,110,101,32,101,114,114,110,111,32,40,42,95,95,101,114,114,110,111,95,108,111,99,97,116
 ,105,111,110,40,41,41,10,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32,32
@@ -18220,12 +18315,12 @@ static const char file_errno_h[] = {
 ,32,69,87,79,85,76,68,66,76,79,67,75,32,32,32,32,32,69,65,71,65,73,78,10,10
 ,32,32,32,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10,32,32,32,32,35,105,102
 ,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32
-,105,110,116,42,32,95,78,111,110,110,117,108,108,32,95,101,114,114,110,111,40,118,111,105,100
+,105,110,116,42,32,95,78,111,116,110,117,108,108,32,95,101,114,114,110,111,40,118,111,105,100
 ,41,59,10,32,32,32,32,35,101,108,105,102,32,100,101,102,105,110,101,100,40,95,95,65,80
-,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,105,110,116,42,32,95,78,111,110,110
+,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,105,110,116,42,32,95,78,111,116,110
 ,117,108,108,32,95,95,101,114,114,111,114,40,118,111,105,100,41,59,10,32,32,32,32,35,101
 ,108,105,102,32,100,101,102,105,110,101,100,40,95,95,108,105,110,117,120,95,95,41,10,32,32
-,32,32,32,32,32,32,105,110,116,42,32,95,78,111,110,110,117,108,108,32,95,95,101,114,114
+,32,32,32,32,32,32,105,110,116,42,32,95,78,111,116,110,117,108,108,32,95,95,101,114,114
 ,110,111,95,108,111,99,97,116,105,111,110,40,118,111,105,100,41,59,10,32,32,32,32,35,101
 ,110,100,105,102,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60,101
 ,114,114,110,111,46,104,62,10,35,101,110,100,105,102,10
@@ -19102,7 +19197,7 @@ static const char file_locale_h[] = {
 ,125,59,10,10,32,32,32,32,99,104,97,114,42,32,115,101,116,108,111,99,97,108,101,40,105
 ,110,116,32,99,97,116,101,103,111,114,121,44,32,99,111,110,115,116,32,99,104,97,114,42,32
 ,95,79,112,116,32,108,111,99,97,108,101,41,59,10,32,32,32,32,115,116,114,117,99,116,32
-,108,99,111,110,118,42,32,95,78,111,110,110,117,108,108,32,108,111,99,97,108,101,99,111,110
+,108,99,111,110,118,42,32,95,78,111,116,110,117,108,108,32,108,111,99,97,108,101,99,111,110
 ,118,40,118,111,105,100,41,59,10,10,35,101,108,115,101,10,32,32,32,32,35,105,110,99,108
 ,117,100,101,95,110,101,120,116,32,60,108,111,99,97,108,101,46,104,62,10,35,101,110,100,105
 ,102,10
@@ -20364,7 +20459,7 @@ static const char file_stddef_h[] = {
 ,98,108,101,40,41,32,100,111,32,123,125,32,119,104,105,108,101,40,48,41,10,32,32,32,32
 ,35,101,110,100,105,102,10,10,35,101,108,115,101,10,32,32,32,32,35,105,102,32,100,101,102
 ,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32,105,110,116,42
-,32,95,78,111,110,110,117,108,108,32,95,101,114,114,110,111,40,118,111,105,100,41,59,10,32
+,32,95,78,111,116,110,117,108,108,32,95,101,114,114,110,111,40,118,111,105,100,41,59,10,32
 ,32,32,32,35,101,110,100,105,102,10,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101
 ,120,116,32,60,115,116,100,100,101,102,46,104,62,10,35,101,110,100,105,102,10
 #line 762 "fs.c"
@@ -20721,7 +20816,7 @@ static const char file_stdio_h[] = {
 ,114,116,46,100,108,108,58,32,116,104,101,32,115,116,114,101,97,109,115,32,97,114,101,32,116
 ,104,101,32,102,105,114,115,116,32,101,110,116,114,105,101,115,32,111,102,32,105,116,115,32,95
 ,105,111,98,32,97,114,114,97,121,32,40,115,116,114,117,99,116,32,95,105,111,98,117,102,41
-,32,42,47,10,32,32,32,32,32,32,32,32,70,73,76,69,42,32,95,78,111,110,110,117,108
+,32,42,47,10,32,32,32,32,32,32,32,32,70,73,76,69,42,32,95,78,111,116,110,117,108
 ,108,32,95,95,105,111,98,95,102,117,110,99,40,118,111,105,100,41,59,10,32,32,32,32,32
 ,32,32,32,35,100,101,102,105,110,101,32,95,95,99,97,107,101,95,73,79,66,85,70,95,83
 ,73,90,69,32,40,115,105,122,101,111,102,40,118,111,105,100,42,41,32,61,61,32,56,32,63
@@ -20735,7 +20830,7 @@ static const char file_stdio_h[] = {
 ,42,41,95,95,105,111,98,95,102,117,110,99,40,41,32,43,32,50,32,42,32,95,95,99,97
 ,107,101,95,73,79,66,85,70,95,83,73,90,69,41,41,10,32,32,32,32,35,101,108,105,102
 ,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32,32
-,70,73,76,69,42,32,95,78,111,110,110,117,108,108,32,95,95,97,99,114,116,95,105,111,98
+,70,73,76,69,42,32,95,78,111,116,110,117,108,108,32,95,95,97,99,114,116,95,105,111,98
 ,95,102,117,110,99,40,117,110,115,105,103,110,101,100,32,105,110,100,101,120,41,59,10,32,32
 ,32,32,32,32,32,32,35,100,101,102,105,110,101,32,115,116,100,105,110,32,32,40,95,95,97
 ,99,114,116,95,105,111,98,95,102,117,110,99,40,48,41,41,10,32,32,32,32,32,32,32,32
@@ -21090,7 +21185,7 @@ static const char file_stdio_h[] = {
 ,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,35,105,102,32,100,101,102,105
 ,110,101,100,40,95,87,73,78,51,50,41,32,38,38,32,33,100,101,102,105,110,101,100,40,95
 ,95,84,73,78,89,67,95,95,41,10,32,32,32,32,32,32,32,32,70,73,76,69,42,32,95
-,78,111,110,110,117,108,108,32,95,95,97,99,114,116,95,105,111,98,95,102,117,110,99,40,117
+,78,111,116,110,117,108,108,32,95,95,97,99,114,116,95,105,111,98,95,102,117,110,99,40,117
 ,110,115,105,103,110,101,100,32,95,73,120,41,59,10,32,32,32,32,35,101,110,100,105,102,10
 ,10,32,32,32,32,105,110,116,32,115,110,112,114,105,110,116,102,40,95,79,117,116,32,99,104
 ,97,114,42,32,99,111,110,115,116,32,95,66,117,102,102,101,114,44,32,115,105,122,101,95,116
@@ -21145,7 +21240,7 @@ static const char file_stdlib_h[] = {
 ,32,32,32,35,100,101,102,105,110,101,32,69,88,73,84,95,70,65,73,76,85,82,69,32,49
 ,10,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41
 ,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,82,65,78,68,95,77,65,88
-,32,48,120,55,102,102,102,10,32,32,32,32,32,32,32,32,105,110,116,42,32,95,78,111,110
+,32,48,120,55,102,102,102,10,32,32,32,32,32,32,32,32,105,110,116,42,32,95,78,111,116
 ,110,117,108,108,32,95,95,95,109,98,95,99,117,114,95,109,97,120,95,102,117,110,99,40,118
 ,111,105,100,41,59,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,77,66,95
 ,67,85,82,95,77,65,88,32,40,42,95,95,95,109,98,95,99,117,114,95,109,97,120,95,102
@@ -21402,19 +21497,19 @@ static const char file_string_h[] = {
 ,76,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,78,85,76,76,32,40,40
 ,118,111,105,100,42,41,48,41,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32
 ,47,42,32,99,111,112,121,105,110,103,32,42,47,10,32,32,32,32,118,111,105,100,42,32,95
-,78,111,110,110,117,108,108,32,109,101,109,99,112,121,40,95,79,117,116,32,118,111,105,100,42
+,78,111,116,110,117,108,108,32,109,101,109,99,112,121,40,95,79,117,116,32,118,111,105,100,42
 ,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,118,111,105,100,42
 ,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10
-,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108,108,32,109,101,109,99,99,112
+,32,32,32,32,118,111,105,100,42,32,95,78,111,116,110,117,108,108,32,109,101,109,99,99,112
 ,121,40,118,111,105,100,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115
 ,116,32,118,111,105,100,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,105,110,116,32
 ,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,118,111,105,100,42,32,95
-,78,111,110,110,117,108,108,32,109,101,109,109,111,118,101,40,118,111,105,100,42,32,115,49,44
+,78,111,116,110,117,108,108,32,109,101,109,109,111,118,101,40,118,111,105,100,42,32,115,49,44
 ,32,99,111,110,115,116,32,118,111,105,100,42,32,115,50,44,32,115,105,122,101,95,116,32,110
-,41,59,10,32,32,32,32,99,104,97,114,42,32,95,78,111,110,110,117,108,108,32,115,116,114
+,41,59,10,32,32,32,32,99,104,97,114,42,32,95,78,111,116,110,117,108,108,32,115,116,114
 ,99,112,121,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111
 ,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10,32
-,32,32,32,99,104,97,114,42,32,95,78,111,110,110,117,108,108,32,115,116,114,110,99,112,121
+,32,32,32,99,104,97,114,42,32,95,78,111,116,110,117,108,108,32,115,116,114,110,99,112,121
 ,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116
 ,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95
 ,116,32,110,41,59,10,32,32,32,32,99,104,97,114,42,32,95,79,119,110,101,114,32,115,116
@@ -21424,9 +21519,9 @@ static const char file_string_h[] = {
 ,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32,115,105,122,101,95,116,32,110,41,59
 ,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42,32,99,111,110,99,97
 ,116,101,110,97,116,105,111,110,32,42,47,10,32,32,32,32,99,104,97,114,42,32,95,78,111
-,110,110,117,108,108,32,115,116,114,99,97,116,40,99,104,97,114,42,32,114,101,115,116,114,105
+,116,110,117,108,108,32,115,116,114,99,97,116,40,99,104,97,114,42,32,114,101,115,116,114,105
 ,99,116,32,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105
-,99,116,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,95,78,111,110,110,117,108
+,99,116,32,115,50,41,59,10,32,32,32,32,99,104,97,114,42,32,95,78,111,116,110,117,108
 ,108,32,115,116,114,110,99,97,116,40,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
 ,115,49,44,32,99,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32
 ,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,10,32,32,32,32,47,42,32,99,111
@@ -21460,14 +21555,14 @@ static const char file_string_h[] = {
 ,99,104,97,114,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99
 ,111,110,115,116,32,99,104,97,114,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10
 ,10,32,32,32,32,47,42,32,109,105,115,99,101,108,108,97,110,101,111,117,115,32,42,47,10
-,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108,108,32,109,101,109,115,101,116
+,32,32,32,32,118,111,105,100,42,32,95,78,111,116,110,117,108,108,32,109,101,109,115,101,116
 ,40,95,79,117,116,32,118,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,115,105,122
 ,101,95,116,32,110,41,59,10,32,32,32,32,35,105,102,32,100,101,102,105,110,101,100,40,95
 ,95,108,105,110,117,120,95,95,41,10,32,32,32,32,32,32,32,32,118,111,105,100,42,32,95
-,78,111,110,110,117,108,108,32,109,101,109,115,101,116,95,101,120,112,108,105,99,105,116,40,118
+,78,111,116,110,117,108,108,32,109,101,109,115,101,116,95,101,120,112,108,105,99,105,116,40,118
 ,111,105,100,42,32,115,44,32,105,110,116,32,99,44,32,115,105,122,101,95,116,32,110,41,59
 ,10,32,32,32,32,35,101,110,100,105,102,10,32,32,32,32,99,104,97,114,42,32,95,78,111
-,110,110,117,108,108,32,115,116,114,101,114,114,111,114,40,105,110,116,32,101,114,114,110,117,109
+,116,110,117,108,108,32,115,116,114,101,114,114,111,114,40,105,110,116,32,101,114,114,110,117,109
 ,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115,116,114,108,101,110,40,99,111,110,115
 ,116,32,99,104,97,114,42,32,115,41,59,10,32,32,32,32,115,105,122,101,95,116,32,115,116
 ,114,110,108,101,110,40,99,111,110,115,116,32,99,104,97,114,42,32,115,44,32,115,105,122,101
@@ -21528,9 +21623,9 @@ static const char file_string_h[] = {
 ,62,10,32,32,32,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10,10,32,32,32,32
 ,99,104,97,114,42,32,95,79,119,110,101,114,32,115,116,114,100,117,112,40,99,111,110,115,116
 ,32,99,104,97,114,42,32,115,114,99,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78
-,111,110,110,117,108,108,32,109,101,109,115,101,116,40,95,79,117,116,32,118,111,105,100,42,32
+,111,116,110,117,108,108,32,109,101,109,115,101,116,40,95,79,117,116,32,118,111,105,100,42,32
 ,115,44,32,105,110,116,32,99,44,32,95,95,67,65,75,69,95,83,73,90,69,95,84,89,80
-,69,95,95,32,110,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78,111,110,110,117,108
+,69,95,95,32,110,41,59,10,32,32,32,32,118,111,105,100,42,32,95,78,111,116,110,117,108
 ,108,32,109,101,109,99,112,121,40,95,79,117,116,32,118,111,105,100,42,32,114,101,115,116,114
 ,105,99,116,32,115,49,44,32,99,111,110,115,116,32,118,111,105,100,42,32,114,101,115,116,114
 ,105,99,116,32,115,50,44,32,95,95,67,65,75,69,95,83,73,90,69,95,84,89,80,69,95
@@ -22182,23 +22277,23 @@ static const char file_wchar_h[] = {
 ,114,95,116,42,32,114,101,115,116,114,105,99,116,32,110,112,116,114,44,32,119,99,104,97,114
 ,95,116,42,42,32,95,79,112,116,32,114,101,115,116,114,105,99,116,32,101,110,100,112,116,114
 ,44,32,105,110,116,32,98,97,115,101,41,59,10,10,32,32,32,32,119,99,104,97,114,95,116
-,42,32,95,78,111,110,110,117,108,108,32,119,99,115,99,112,121,40,119,99,104,97,114,95,116
+,42,32,95,78,111,116,110,117,108,108,32,119,99,115,99,112,121,40,119,99,104,97,114,95,116
 ,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97
 ,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,41,59,10,32,32,32,32,119,99
-,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,99,115,110,99,112,121,40,119
+,104,97,114,95,116,42,32,95,78,111,116,110,117,108,108,32,119,99,115,110,99,112,121,40,119
 ,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115
 ,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115
 ,105,122,101,95,116,32,110,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78
-,111,110,110,117,108,108,32,119,109,101,109,99,112,121,40,119,99,104,97,114,95,116,42,32,114
+,111,116,110,117,108,108,32,119,109,101,109,99,112,121,40,119,99,104,97,114,95,116,42,32,114
 ,101,115,116,114,105,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116
 ,42,32,114,101,115,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59
-,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,109
+,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,116,110,117,108,108,32,119,109
 ,101,109,109,111,118,101,40,119,99,104,97,114,95,116,42,32,115,49,44,32,99,111,110,115,116
 ,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10
-,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,99,115
+,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,116,110,117,108,108,32,119,99,115
 ,99,97,116,40,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32,115,49,44
 ,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105,99,116,32
-,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108
+,115,50,41,59,10,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,116,110,117,108
 ,108,32,119,99,115,110,99,97,116,40,119,99,104,97,114,95,116,42,32,114,101,115,116,114,105
 ,99,116,32,115,49,44,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,114,101,115
 ,116,114,105,99,116,32,115,50,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32
@@ -22266,7 +22361,7 @@ static const char file_wchar_h[] = {
 ,101,110,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32
 ,32,115,105,122,101,95,116,32,119,99,115,110,108,101,110,40,99,111,110,115,116,32,119,99,104
 ,97,114,95,116,42,32,115,44,32,115,105,122,101,95,116,32,109,97,120,108,101,110,41,59,10
-,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108,32,119,109,101
+,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,116,110,117,108,108,32,119,109,101
 ,109,115,101,116,40,119,99,104,97,114,95,116,42,32,115,44,32,119,99,104,97,114,95,116,32
 ,99,44,32,115,105,122,101,95,116,32,110,41,59,10,32,32,32,32,119,99,104,97,114,95,116
 ,42,32,95,79,119,110,101,114,32,119,99,115,100,117,112,40,99,111,110,115,116,32,119,99,104
@@ -22282,10 +22377,10 @@ static const char file_wchar_h[] = {
 ,115,110,105,99,109,112,40,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,49,44
 ,32,99,111,110,115,116,32,119,99,104,97,114,95,116,42,32,115,50,44,32,115,105,122,101,95
 ,116,32,110,41,59,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78
-,111,110,110,117,108,108,32,95,119,99,115,108,119,114,40,119,99,104,97,114,95,116,42,32,115
-,41,59,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110
+,111,116,110,117,108,108,32,95,119,99,115,108,119,114,40,119,99,104,97,114,95,116,42,32,115
+,41,59,10,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,116,110
 ,117,108,108,32,95,119,99,115,117,112,114,40,119,99,104,97,114,95,116,42,32,115,41,59,10
-,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,110,110,117,108,108
+,32,32,32,32,32,32,32,32,119,99,104,97,114,95,116,42,32,95,78,111,116,110,117,108,108
 ,32,95,119,99,115,114,101,118,40,119,99,104,97,114,95,116,42,32,115,41,59,10,32,32,32
 ,32,35,101,110,100,105,102,10,10,32,32,32,32,47,42,32,119,105,100,101,32,99,104,97,114
 ,97,99,116,101,114,32,116,105,109,101,32,99,111,110,118,101,114,115,105,111,110,32,42,47,10
@@ -22697,7 +22792,7 @@ static const char file_sys_stat_h[] = {
 
 
 
-char* _Nonnull _Owner read_file(const char* path, bool append_newline)
+char* _Notnull _Owner read_file(const char* path, bool append_newline)
 {
     if (strcmp(path, "c:/__cake_types.h") == 0)
     {
@@ -25069,6 +25164,7 @@ bool type_is_enum(const struct type* p_type);
 bool type_is_enumerator(const struct type* p_type);
 bool type_is_array(const struct type* p_type);
 bool type_is_array_of_unknown_size(const struct type* p_type);
+bool type_array_size_is_runtime(const struct type* p_type);
 bool type_has_different_array_parameter_size(const struct type* a, const struct type* b);
 const struct type* type_get_complete_array(const struct type* p_type);
 
@@ -25167,7 +25263,7 @@ bool type_is_unnamed_bitfield(const struct type* p_type);
 struct argument_expression;
 
 
-struct type type_lvalue_conversion(const struct type* p_type);
+struct type type_lvalue_conversion(const struct type* p_type, const struct platform* target);
 void type_remove_all_qualifiers(struct type* p_type);
 void type_remove_non_cake_qualifiers(struct type* p_type);
 void type_swap(struct type* a, struct type* b);
@@ -25393,7 +25489,7 @@ void object_set_any(struct object* p_object);
 bool object_is_one(const struct object* p_object);
 bool object_is_zero(const struct object* p_object);
 
-const struct object* _Nonnull object_get_referenced(const struct object* p_object);
+const struct object* _Notnull object_get_referenced(const struct object* p_object);
 
 NODISCARD
 int object_set(
@@ -25411,7 +25507,7 @@ enum object_type type_to_object_type(const struct type* type, const struct platf
 void object_print_to_debug(const struct object* object, const struct platform* target);
 
 struct object* object_extend_array_to_index(const struct type* p_type, struct object* a, size_t n, bool is_constant, const struct platform* target);
-struct object* _Nonnull object_get_non_const_referenced(struct object* p_object);
+struct object* _Notnull object_get_non_const_referenced(struct object* p_object);
 
 
 void object_print_value(const struct platform* target, struct osstream* ss, const struct object* a);
@@ -25681,10 +25777,10 @@ struct generic_association
 
     struct type type;
     struct type_name* _Owner p_type_name;
-    struct expression* _Nonnull _Owner expression;
+    struct expression* _Notnull _Owner expression;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 
     struct generic_association* _Owner next;
 };
@@ -25726,8 +25822,8 @@ struct generic_selection
     struct expression* p_view_selected_expression; /* Points to the matching expression */
 
     struct generic_assoc_list generic_assoc_list;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 void generic_selection_delete(_Dtor struct generic_selection* _Owner _Opt p);
@@ -25747,7 +25843,7 @@ void generic_selection_delete(_Dtor struct generic_selection* _Owner _Opt p);
 */
 struct offsetof_designator
 {
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* identifier;
     struct expression* _Owner index;
 
@@ -25776,8 +25872,8 @@ struct expression
     struct compound_statement* _Owner compound_statement; //function literal (lambda)
     struct generic_selection* _Owner generic_selection; //_Generic
     struct static_assertion * _Owner static_assertion; //_Generic
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     
     /* EXPR_UNARY_GCC__BUILTIN_OFFSETOF */
     struct offsetof_designator* _Owner offsetof_member_designator;
@@ -25840,7 +25936,7 @@ void check_assigment(const struct parser_ctx* ctx,
 struct marker expression_to_marker(const struct expression* p_expression);
 
 void flow_expression_to_string(const struct expression* p_expression, struct osstream* oss);
-const struct expression* _Nonnull skip_parenthesis(const struct expression* expr);
+const struct expression* _Notnull skip_parenthesis(const struct expression* expr);
 
 #line 14 "parser.h"
 #include <stdbool.h>
@@ -26016,7 +26112,7 @@ struct parser_ctx
     FILE* _Owner sarif_file;
     unsigned int sarif_entries;
 
-    const struct token_list* _Nonnull const p_input_list;
+    const struct token_list* _Notnull const p_input_list;
     struct token* current;
 
     bool inside_generic_association;
@@ -26058,7 +26154,7 @@ struct parser_ctx
     */
     int anonymous_struct_count;
 
-    struct report* _Nonnull p_report;
+    struct report* _Notnull p_report;
 
 
     struct diagnostic_queue diagnostic_queue;
@@ -26131,8 +26227,8 @@ void complete_print_scopes(const struct parser_ctx* ctx);
 /* -complete: prints the members of the struct or union (after '.' or '->') */
 void complete_print_members(const struct parser_ctx* ctx, struct struct_or_union_specifier* p_complete);
 
-const struct token* _Nonnull previous_parser_token_const(const struct token* token);
-struct token* _Nonnull previous_parser_token(const struct token* token);
+const struct token* _Notnull previous_parser_token_const(const struct token* token);
+struct token* _Notnull previous_parser_token(const struct token* token);
 
 struct declarator* find_declarator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
 struct enumerator* find_enumerator(const struct parser_ctx* ctx, const char* lexeme, struct scope** _Opt ppscope_opt);
@@ -26222,8 +26318,8 @@ struct declaration_specifiers
     struct typeof_specifier* typeof_specifier;
     struct atomic_type_specifier* atomic_type_specifier;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 
     struct declaration_specifier* _Owner head;
     struct declaration_specifier* tail;
@@ -26256,8 +26352,8 @@ struct static_assertion
 
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct token* p_lint_token;
     struct expression* _Owner constant_expression; /* null only in static_debug() */
     struct token* string_literal_opt;
@@ -26278,11 +26374,11 @@ bool first_of_static_assertion(const struct parser_ctx* ctx);
 */
 
 struct pragma_declaration {
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
-struct pragma_declaration* _Nonnull _Owner pragma_declaration(struct parser_ctx* ctx);
+struct pragma_declaration* _Notnull _Owner pragma_declaration(struct parser_ctx* ctx);
 void pragma_declaration_delete(_Dtor struct pragma_declaration* _Owner _Opt p);
 
 void execute_pragma_declaration(struct parser_ctx* ctx, struct pragma_declaration* p_pragma);
@@ -26294,8 +26390,8 @@ struct attribute_specifier_sequence
        attribute-specifier-sequence opt attribute-specifier
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     enum msvc_declspec_flags msvc_declspec_flags;
     enum attribute_flags  attributes_flags;
 
@@ -26320,8 +26416,8 @@ struct attribute_specifier
      attribute-specifier:
         [ [ attribute-list ] ]
     */
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct attribute_list* _Owner attribute_list;
     struct attribute_specifier* _Owner  next;
 };
@@ -26345,7 +26441,7 @@ struct storage_class_specifier
       "typedef"
     */
     enum storage_class_specifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 };
 
 struct storage_class_specifier* _Owner storage_class_specifier(struct parser_ctx* ctx);
@@ -26385,7 +26481,7 @@ struct function_specifier
        _Noreturn
     */
     enum function_specifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 };
 struct function_specifier* _Owner  function_specifier(struct parser_ctx* ctx);
 void function_specifier_delete(_Dtor struct function_specifier* _Owner _Opt  p);
@@ -26409,9 +26505,9 @@ struct typeof_specifier
      typeof-specifier:
        "typeof" ( typeof-specifier-argument )
     */
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
-    struct typeof_specifier_argument* _Nonnull _Owner typeof_specifier_argument;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
+    struct typeof_specifier_argument* _Notnull _Owner typeof_specifier_argument;
     struct type type;
 };
 
@@ -26444,7 +26540,7 @@ struct type_specifier
         typeof-specifier
     */
     enum type_specifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
     struct struct_or_union_specifier* _Owner struct_or_union_specifier;
     struct typeof_specifier* _Owner  typeof_specifier;
     struct enum_specifier* _Owner enum_specifier;
@@ -26506,8 +26602,8 @@ struct declaration
 
     struct declarator* contract_declarator;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct token* lint_token;
 
     struct declaration* _Owner next;
@@ -26528,8 +26624,8 @@ struct simple_declaration
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
     struct declaration_specifiers* _Owner p_declaration_specifiers;
     struct init_declarator_list init_declarator_list;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 void simple_declaration_delete(_Dtor struct simple_declaration* _Owner _Opt p);
@@ -26559,8 +26655,8 @@ struct condition
     */
     struct init_declarator* _Owner p_init_declarator;
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 };
 
 void condition_delete(_Dtor struct condition* _Owner _Opt p);
@@ -26588,8 +26684,8 @@ struct atomic_type_specifier
       atomic-type-specifier:
         "_Atomic" ( type-name )
     */
-    struct token* _Nonnull token;
-    struct type_name* _Nonnull _Owner type_name;
+    struct token* _Notnull token;
+    struct type_name* _Notnull _Owner type_name;
     struct type type;
 };
 
@@ -26642,14 +26738,14 @@ struct enum_specifier
     struct token* tag_token;
     /* the tag of the first declaration of this enum in its scope (the identity for -rename, -find-usages) */
     const struct token* first_tag_token;
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     /*points to the complete enum (can be self pointed)*/
     struct enum_specifier* p_complete_enum_specifier;
 };
 
 struct enum_specifier* _Owner enum_specifier(struct parser_ctx*);
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p);
+struct enum_specifier* _Notnull _Owner enum_specifier_share(struct enum_specifier* p);
 void enum_specifier_release(_Dtor struct enum_specifier* _Owner _Opt p);
 const struct enum_specifier* get_complete_enum_specifier(const struct enum_specifier* p_enum_specifier);
 const struct enum_specifier* get_enum_specifier_definition(const struct enum_specifier* p_enum_specifier);
@@ -26685,7 +26781,7 @@ struct struct_or_union_specifier
     struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt;
     struct member_declaration_list member_declaration_list;
 
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* last_token;
 
     bool is_owner;
@@ -26739,7 +26835,7 @@ struct struct_or_union_specifier
 };
 
 struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser_ctx* ctx);
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
+struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p);
 void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt  p);
 
@@ -26755,13 +26851,13 @@ struct init_declarator
 
     int ref_count; /* shared ownership */
 
-    struct declarator* _Nonnull _Owner p_declarator;
+    struct declarator* _Notnull _Owner p_declarator;
     struct initializer* _Owner initializer;
     struct init_declarator* _Owner next;
 };
 
 
-struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p);
+struct init_declarator* _Notnull _Owner init_declarator_share(struct init_declarator* p);
 void init_declarator_release(_Dtor struct init_declarator* _Owner _Opt p);
 struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
     struct declaration_specifiers* p_declaration_specifiers
@@ -26774,7 +26870,7 @@ struct initializer
        assignment-expression
        braced-initializer
     */
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct braced_initializer* _Owner braced_initializer;
     struct expression* _Owner assignment_expression;
 };
@@ -26870,7 +26966,7 @@ struct declarator* _Owner declarator(struct parser_ctx* ctx,
     bool abstract_acceptable,
     struct token** _Opt pptokenname);
 
-struct declarator* _Nonnull _Owner declarator_share(struct declarator* p);
+struct declarator* _Notnull _Owner declarator_share(struct declarator* p);
 void declarator_release(_Dtor struct declarator* _Owner _Opt  p);
 
 struct array_declarator
@@ -27003,7 +27099,7 @@ struct parameter_declaration
     */
     struct attribute_specifier_sequence* _Owner  attribute_specifier_sequence_opt;
 
-    struct declaration_specifiers* _Nonnull _Owner declaration_specifiers;
+    struct declaration_specifiers* _Notnull _Owner declaration_specifiers;
     struct declarator* _Owner  declarator;
 
     struct parameter_declaration* _Owner next;
@@ -27020,10 +27116,10 @@ struct type_name
        specifier-qualifier-list abstract-declarator opt
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
-    struct specifier_qualifier_list* _Nonnull _Owner specifier_qualifier_list;
-    struct declarator* _Nonnull _Owner abstract_declarator; //TODO OPT
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
+    struct specifier_qualifier_list* _Notnull _Owner specifier_qualifier_list;
+    struct declarator* _Notnull _Owner abstract_declarator; //TODO OPT
     struct type type;
 };
 
@@ -27032,7 +27128,7 @@ void type_name_delete(_Dtor struct type_name* _Owner _Opt p);
 
 struct argument_expression
 {
-    struct expression* _Nonnull _Owner expression;
+    struct expression* _Notnull _Owner expression;
     struct argument_expression* _Owner next;
     bool set_unkown; //used in flow analysis need to be removed..
 };
@@ -27047,8 +27143,8 @@ struct braced_initializer
       { initializer-list , }
     */
 
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct initializer_list* _Owner initializer_list;
 };
 
@@ -27099,8 +27195,8 @@ struct specifier_qualifier_list
 
     struct type_specifier_qualifier* _Owner head;
     struct type_specifier_qualifier* tail;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
 
     struct attribute_specifier_sequence* _Owner p_attribute_specifier_sequence;
 
@@ -27120,7 +27216,7 @@ struct alignment_specifier
     enum alignment_specifier_flags flags;
     struct type_name* _Owner type_name;
     struct expression* _Owner constant_expression;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 };
 
 struct alignment_specifier* _Owner alignment_specifier(struct parser_ctx* ctx);
@@ -27136,7 +27232,7 @@ struct type_qualifier
        "_Atomic"
     */
     enum type_qualifier_flags flags;
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
 
     /*
       Next is used when inside struct type_qualifier_list
@@ -27254,7 +27350,7 @@ struct defer_statement
      deferred-block:
          unlabeled-statement
     */
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* last_token;
     struct unlabeled_statement* _Owner unlabeled_statement;
 };
@@ -27288,7 +27384,7 @@ struct try_statement
     */
     struct secondary_block* _Owner secondary_block;
     struct secondary_block* _Owner catch_secondary_block_opt;
-    struct token* _Nonnull first_token; /*try*/
+    struct token* _Notnull first_token; /*try*/
     struct token* last_token;
     struct token* catch_token_opt; /*catch*/
 
@@ -27303,8 +27399,8 @@ void try_statement_delete(_Dtor struct try_statement* _Owner _Opt p);
 
 struct asm_statement
 {
-    struct token* _Nonnull p_first_token;
-    struct token* _Nonnull p_last_token;
+    struct token* _Notnull p_first_token;
+    struct token* _Notnull p_last_token;
 };
 
 struct asm_statement* _Owner asm_statement(struct parser_ctx* ctx);
@@ -27360,13 +27456,13 @@ struct selection_statement
     struct secondary_block* _Owner secondary_block;
     struct secondary_block* _Owner else_secondary_block_opt;
 
-    struct token* _Nonnull open_parentesis_token;
-    struct token* _Nonnull close_parentesis_token;
+    struct token* _Notnull open_parentesis_token;
+    struct token* _Notnull close_parentesis_token;
 
     //case labels inside the switch
     struct case_label_list label_list;
 
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* last_token;
     struct token* lint_token;
     struct token* else_token_opt;
@@ -27388,7 +27484,7 @@ struct iteration_statement
         "for" ( declaration expression _Opt ; expression _Opt ) secondary-block
     */
 
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct token* second_token; /*do {} while*/
     struct token* p_lint_token; /*do {} while*/
     struct secondary_block* _Owner secondary_block;
@@ -27414,8 +27510,8 @@ struct jump_statement
     */
 
     struct token* label;
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
     struct token* p_lint_token;
 
     struct expression* _Owner expression_opt;
@@ -27451,7 +27547,7 @@ struct block_item
       unlabeled-statement
       label
     */
-    struct token* _Nonnull first_token; //?necessary
+    struct token* _Notnull first_token; //?necessary
     struct declaration* _Owner declaration;
     /* not owner, points to a declarator owned by its init_declarator */
     struct declarator* declarator;
@@ -27502,7 +27598,7 @@ struct initializer_list_item
      */
 
     struct designation* _Owner designation;
-    struct initializer* _Nonnull _Owner initializer;
+    struct initializer* _Notnull _Owner initializer;
     struct initializer_list_item* _Owner next;
 };
 
@@ -27515,7 +27611,7 @@ struct initializer_list
         designation opt initializer
         initializer-list , designation opt initializer
     */
-    struct token* _Nonnull first_token;
+    struct token* _Notnull first_token;
     struct initializer_list_item* _Owner head;
     struct initializer_list_item* tail;
     int size;
@@ -27551,9 +27647,9 @@ struct secondary_block
      secondary-block:
        statement
     */
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token;
-    struct statement* _Nonnull _Owner statement;
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token;
+    struct statement* _Notnull _Owner statement;
 };
 
 void secondary_block_delete(_Dtor struct secondary_block* _Owner _Opt p);
@@ -27583,8 +27679,8 @@ struct labeled_statement
      label statement:
        label statement
     */
-    struct label* _Nonnull _Owner label;
-    struct statement* _Nonnull _Owner statement;
+    struct label* _Notnull _Owner label;
+    struct statement* _Notnull _Owner statement;
 };
 
 struct labeled_statement* _Owner labeled_statement(struct parser_ctx* ctx, struct attribute_specifier_sequence* _Owner _Opt p_attribute_specifier_sequence);
@@ -27625,7 +27721,7 @@ struct designation
      designation:
        designator-list =
     */
-    struct designator_list* _Nonnull _Owner designator_list;
+    struct designator_list* _Notnull _Owner designator_list;
 };
 
 struct designation* _Owner designation(struct parser_ctx* ctx);
@@ -27707,7 +27803,7 @@ struct enumerator
     int ref_count; /* shared ownership */
     bool used; /* -unused-extern-report */
 
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
     struct attribute_specifier_sequence* _Owner attribute_specifier_sequence_opt;
 
     struct expression* _Owner constant_expression_opt;
@@ -27715,14 +27811,14 @@ struct enumerator
     /*
       having the enum specifier we have better information about the type
     */
-    const struct enum_specifier* _Nonnull enum_specifier;
+    const struct enum_specifier* _Notnull enum_specifier;
 
     struct enumerator* _Owner next;
     struct object value;
 };
 
 struct enumerator* _Owner enumerator(struct parser_ctx* ctx, const struct enum_specifier* p_enum_specifier, const struct enum_specifier* _Opt prev_decl_same_scope, struct object* p_enumerator_value, struct integer128* min_value, struct integer128* max_value, bool* next_ovf);
-struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p);
+struct enumerator* _Notnull _Owner enumerator_share(struct enumerator* p);
 void enumerator_release(_Dtor struct enumerator* _Owner _Opt  p);
 
 struct attribute_argument_clause
@@ -27742,7 +27838,7 @@ bool first_of_attribute(const struct parser_ctx* ctx);
 
 struct balanced_token
 {
-    struct token* _Nonnull token;
+    struct token* _Notnull token;
     struct balanced_token* _Owner next;
 };
 
@@ -27787,7 +27883,7 @@ struct label
     struct expression* _Owner constant_expression_end;
 
     struct token* p_identifier_opt;
-    struct token* _Nonnull p_first_token;
+    struct token* _Notnull p_first_token;
     struct label* next;
 
     int label_id; //unique id inside the function scope
@@ -28630,7 +28726,7 @@ void object_default_initialization(struct object* p_object, bool is_constant)
     }
 }
 
-struct object* _Nonnull object_get_non_const_referenced(struct object* p_object)
+struct object* _Notnull object_get_non_const_referenced(struct object* p_object)
 {
     if (p_object->p_ref != NULL)
     {
@@ -28640,7 +28736,7 @@ struct object* _Nonnull object_get_non_const_referenced(struct object* p_object)
     return p_object;
 }
 
-const struct object* _Nonnull object_get_referenced(const struct object* p_object)
+const struct object* _Notnull object_get_referenced(const struct object* p_object)
 {
     if (p_object->p_ref != NULL)
     {
@@ -30791,7 +30887,7 @@ struct object object_shift_right(const struct platform* target,
 struct defer_visit_ctx
 {
     struct secondary_block* catch_secondary_block_opt;
-    struct parser_ctx * _Nonnull const  ctx;
+    struct parser_ctx * _Notnull const  ctx;
     _View struct ast ast;    
     struct defer_scope* _Owner tail_block;
     int parameter_list;
@@ -31562,8 +31658,8 @@ static const struct declarator* printf_typedef_declarator(const struct expressio
 */
 struct printf_typedef_entry
 {
-    const char* _Nonnull name;
-    const char* _Nonnull suffix;  /* the PRI macro's tail: "32", "LEAST8", "MAX" */
+    const char* _Notnull name;
+    const char* _Notnull suffix;  /* the PRI macro's tail: "32", "LEAST8", "MAX" */
     bool is_unsigned;
 };
 
@@ -31728,7 +31824,7 @@ static const char* printf_specifier_for_type(const struct type* p_type, const st
 }
 
 /* Name of the type a conversion reads off the va_list, for the message. */
-static const char* _Nonnull object_type_to_name(enum object_type t)
+static const char* _Notnull object_type_to_name(enum object_type t)
 {
     switch (t)
     {
@@ -32373,7 +32469,7 @@ static void check_fmt(const struct parser_ctx* ctx,
 
 struct printf_like_function
 {
-    const char* _Nonnull name;
+    const char* _Notnull name;
     int fmt_arg_index; // 0-based index of the format string parameter
 };
 
@@ -32632,7 +32728,7 @@ static void check_const_reachable_write(const struct parser_ctx* ctx, const stru
     parameter: the callee may change it. To a const parameter it is fine:
     that function assumes the same and is checked the same way.
 */
-const struct expression* _Nonnull skip_parenthesis(const struct expression* expr)
+const struct expression* _Notnull skip_parenthesis(const struct expression* expr)
 {
     while (expr->expression_type == EXPR_PRIMARY_PARENTHESIS)
     {
@@ -33069,7 +33165,7 @@ struct generic_assoc_list generic_association_list(struct parser_ctx* ctx, struc
 
             if (expression_is_subjected_to_lvalue_conversion(p_generic_selection->expression))
             {
-                lvalue_type = type_lvalue_conversion(&p_generic_selection->expression->object.type);
+                lvalue_type = type_lvalue_conversion(&p_generic_selection->expression->object.type, &ctx->options.platform);
                 p_selection_type = &lvalue_type;
             }
         }
@@ -34711,7 +34807,7 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
                 {
                     struct type controlling = { 0 };
                     if (p_expression_node->generic_selection->expression)
-                        controlling = type_lvalue_conversion(&p_expression_node->generic_selection->expression->object.type);
+                        controlling = type_lvalue_conversion(&p_expression_node->generic_selection->expression->object.type, &ctx->options.platform);
                     else if (p_expression_node->generic_selection->type_name)
                         controlling = type_dup(&p_expression_node->generic_selection->type_name->type);
                     struct osstream ss = { 0 };
@@ -35185,7 +35281,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         {
                             struct type pointee = type_remove_pointer(p_first_argument_type);
                             type_destroy(&p_expression_node_new->object.type);
-                            p_expression_node_new->object.type = type_lvalue_conversion(&pointee);
+                            p_expression_node_new->object.type = type_lvalue_conversion(&pointee, &ctx->options.platform);
                             type_destroy(&pointee);
                             break;
                         }
@@ -36291,7 +36387,7 @@ struct expression* _Owner static_assertion_expr(struct parser_ctx* ctx)
             unexpected_end_of_file(ctx);
             throw;
         }
-        p_new_expression->last_token = previous_parser_token(ctx->current); //lint 35 assert line 5233
+        p_new_expression->last_token = previous_parser_token(ctx->current);
     }
     catch
     {
@@ -38202,6 +38298,8 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                                 !enum_conversion &&
                                 !computed_value &&
                                 pointer_value_reached_through_const(p_operand) == NULL &&
+                                !type_is_vm(&p_expression_node->object.type) && /* int (*)[n] and int (*)[4] are compatible, not the same */
+                                !type_is_vm(&p_expression_node->left->object.type) &&
                                 !type_has_typedef(&p_expression_node->object.type) &&
                                 !type_has_typedef(&p_expression_node->left->object.type))
                             {
@@ -38742,8 +38840,8 @@ struct expression* _Owner additive_expression(struct parser_ctx* ctx, bool is_di
                         {
                             // — both operands are pointers to qualified or unqualified versions of compatible complete object
                             // types;
-                            struct type t1 = type_lvalue_conversion(&new_expression->left->object.type);
-                            struct type t2 = type_lvalue_conversion(&new_expression->right->object.type);
+                            struct type t1 = type_lvalue_conversion(&new_expression->left->object.type, &ctx->options.platform);
+                            struct type t2 = type_lvalue_conversion(&new_expression->right->object.type, &ctx->options.platform);
 
                             if (!type_is_same(&t1, &t2, false))
                             {
@@ -39000,8 +39098,8 @@ static void check_comparison(const struct parser_ctx* ctx,
     }
 
     /* arrays and functions are compared as pointers */
-    struct type a_type = type_lvalue_conversion(&p_a_expression->object.type);
-    struct type b_type = type_lvalue_conversion(&p_b_expression->object.type);
+    struct type a_type = type_lvalue_conversion(&p_a_expression->object.type, &ctx->options.platform);
+    struct type b_type = type_lvalue_conversion(&p_b_expression->object.type, &ctx->options.platform);
     struct type* p_a_type = &a_type;
     struct type* p_b_type = &b_type;
 
@@ -40807,7 +40905,7 @@ static void merge_pointee_qualifiers(struct type* p_result, const struct type* p
 /*
 * flow.md A15.8: in `c ? a : b` the _Opt of the result value is left to
 * flow, but below it a and b share the pointed objects, so nullability and _Owner
-* must match at every pointee level. A pointee is nullable unless _Nonnull.
+* must match at every pointee level. A pointee is nullable unless _Notnull.
 */
 static bool conditional_pointees_are_compatible(const struct type* p_left, const struct type* p_right)
 {
@@ -40976,7 +41074,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
 
             if (expression_is_subjected_to_lvalue_conversion(p_left_or_cond))
             {
-                left_type = type_lvalue_conversion(&p_left_or_cond->object.type);
+                left_type = type_lvalue_conversion(&p_left_or_cond->object.type, &ctx->options.platform);
             }
             else
             {
@@ -40985,7 +41083,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
 
             if (expression_is_subjected_to_lvalue_conversion(p_conditional_expression->right))
             {
-                right_type = type_lvalue_conversion(&p_conditional_expression->right->object.type);
+                right_type = type_lvalue_conversion(&p_conditional_expression->right->object.type, &ctx->options.platform);
             }
             else
             {
@@ -41484,9 +41582,9 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
     if (!expression_is_null_pointer_constant(p_b_expression))
     {
         struct type b_type = expression_is_subjected_to_lvalue_conversion(p_b_expression) ?
-            type_lvalue_conversion(p_b_type) : type_dup(p_b_type);
+            type_lvalue_conversion(p_b_type, &ctx->options.platform) : type_dup(p_b_type);
         struct type a_type = (type_is_array(p_a_type) || type_is_function(p_a_type)) ?
-            type_lvalue_conversion(p_a_type) : type_dup(p_a_type);
+            type_lvalue_conversion(p_a_type, &ctx->options.platform) : type_dup(p_a_type);
 
         if (!type_extensions_are_compatible(&b_type, &a_type))
         {
@@ -41639,7 +41737,7 @@ void check_assigment(const struct parser_ctx* ctx,
 
     if (expression_is_subjected_to_lvalue_conversion(p_b_expression))
     {
-        b_type_lvalue = type_lvalue_conversion(p_b_type);
+        b_type_lvalue = type_lvalue_conversion(p_b_type, &ctx->options.platform);
     }
     else
     {
@@ -41867,12 +41965,12 @@ void check_assigment(const struct parser_ctx* ctx,
                                "passing null as array");
                 }
             }
-            a_type_lvalue = type_lvalue_conversion(p_a_type);
+            a_type_lvalue = type_lvalue_conversion(p_a_type, &ctx->options.platform);
         }
         else if (a_is_adjusted_function_parameter)
         {
             /* function parameter -> pointer to function */
-            a_type_lvalue = type_lvalue_conversion(p_a_type);
+            a_type_lvalue = type_lvalue_conversion(p_a_type, &ctx->options.platform);
         }
         else
         {
@@ -42147,6 +42245,9 @@ struct pre_expression_ctx
 {
     /*all preprocessor expressions are calculated with long long*/
     long long value;
+
+    /* true inside an operand of &&, || or ?: that is not evaluated: no division by zero error */
+    bool unevaluated;
 };
 
 static void pre_postfix_expression(struct preprocessor_ctx* ctx, struct pre_expression_ctx* ectx);
@@ -42668,7 +42769,11 @@ static void pre_multiplicative_expression(struct preprocessor_ctx* ctx, struct p
             }
             else if (op == '/')
             {
-                if (ectx->value == 0)
+                if (ectx->value == 0 && ectx->unevaluated)
+                {
+                    ectx->value = 0;
+                }
+                else if (ectx->value == 0)
                 {
                     preprocessor_diagnostic(C_PRE_DIVISION_BY_ZERO, ctx, op_token, "division by zero");
                     throw;
@@ -42681,7 +42786,11 @@ static void pre_multiplicative_expression(struct preprocessor_ctx* ctx, struct p
             }
             else if (op == '%')
             {
-                if (ectx->value == 0)
+                if (ectx->value == 0 && ectx->unevaluated)
+                {
+                    ectx->value = 0;
+                }
+                else if (ectx->value == 0)
                 {
                     preprocessor_diagnostic(C_PRE_DIVISION_BY_ZERO, ctx, op_token, "division by zero");
                     throw;
@@ -42994,7 +43103,13 @@ static void pre_logical_and_expression(struct preprocessor_ctx* ctx, struct pre_
         {
             pre_match(ctx);
             long long left_value = ectx->value;
+            const bool saved_unevaluated = ectx->unevaluated;
+            if (left_value == 0)
+            {
+                ectx->unevaluated = true; /* 0 && x: x is not evaluated */
+            }
             pre_inclusive_or_expression(ctx, ectx);
+            ectx->unevaluated = saved_unevaluated;
             if (ctx->n_errors > 0)
                 throw;
 
@@ -43024,7 +43139,13 @@ static void pre_logical_or_expression(struct preprocessor_ctx* ctx, struct pre_e
         {
             pre_match(ctx);
             long long left_value = ectx->value;
+            const bool saved_unevaluated = ectx->unevaluated;
+            if (left_value != 0)
+            {
+                ectx->unevaluated = true; /* 1 || x: x is not evaluated */
+            }
             pre_logical_and_expression(ctx, ectx);
+            ectx->unevaluated = saved_unevaluated;
             if (ctx->n_errors > 0)
                 throw;
 
@@ -43133,7 +43254,7 @@ static void pre_conditional_expression(struct preprocessor_ctx* ctx, struct pre_
                 }
 
                 pre_match(ctx); //:
-                struct pre_expression_ctx temp = { 0 };
+                struct pre_expression_ctx temp = { .unevaluated = true };
                 pre_conditional_expression(ctx, &temp);
                 if (ctx->n_errors > 0)
                     throw;
@@ -43142,7 +43263,7 @@ static void pre_conditional_expression(struct preprocessor_ctx* ctx, struct pre_
             {
                 if (!elvis)
                 {
-                    struct pre_expression_ctx temp = { 0 };
+                    struct pre_expression_ctx temp = { .unevaluated = true };
                     pre_expression(ctx, &temp);
                     if (ctx->n_errors > 0)
                         throw;
@@ -43313,10 +43434,11 @@ struct flow_alternatives
 };
 
 void flow_alternatives_clear(_Clear struct flow_alternatives* vs);
-void flow_alternatives_append(struct flow_alternatives* dst, const struct flow_alternatives* src);
-void flow_alternatives_add(struct flow_alternatives* vs, const struct flow_alternative* p_alternative);
-void flow_alternatives_push(struct flow_alternatives* vs, const struct flow_alternative* p_alternative);
-void flow_alternatives_remove_duplicates(struct flow_alternatives* vs);
+/* these return 0, or ENOMEM when out of memory */
+int flow_alternatives_append(struct flow_alternatives* dst, const struct flow_alternatives* src);
+int flow_alternatives_add(struct flow_alternatives* vs, const struct flow_alternative* p_alternative);
+int flow_alternatives_push(struct flow_alternatives* vs, const struct flow_alternative* p_alternative);
+int flow_alternatives_remove_duplicates(struct flow_alternatives* vs);
 
 void flow_alternatives_pool_shutdown(void);
 int flow_alternatives_live_count(void);
@@ -43327,7 +43449,7 @@ int flow_alternatives_live_count(void);
 
 struct flow_key_alternatives
 {
-    const struct object* _Nonnull p_obj_key; /*key*/
+    const struct object* _Notnull p_obj_key; /*key*/
     struct flow_alternatives alternatives;
     struct flow_key_alternatives* _Owner next;
 };
@@ -43418,6 +43540,9 @@ struct flow_allocated_object_arena
     int capacity;
 };
 
+/* past this many objects flow_allocated_object_arena_new returns NULL: a limit, not out of memory */
+enum { FLOW_ALLOCATED_OBJECT_ARENA_MAX_SIZE = 5000 };
+
 void flow_branch_arena_clear(_Clear struct flow_branch_arena* a);
 struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct flow_branch* _Opt parent, enum flow_branch_kind kind);
 struct flow_branch* flow_branch_arena_new_dead(struct flow_branch_arena* a, struct flow_branch* parent, enum flow_branch_kind kind);
@@ -43427,6 +43552,8 @@ struct object* flow_allocated_object_arena_new(struct flow_allocated_object_aren
 
 struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Opt m, const struct object* obj);
 struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Opt m, const struct object* obj);
+/* the entry of obj that m owns: m's own one, or a copy of the nearest ancestor's, in the same order; NULL on out of memory */
+struct flow_key_alternatives* flow_branch_own_entry(struct flow_branch* _Opt m, const struct object* obj);
 void flow_branch_remove(struct flow_branch* _Opt m, const struct object* obj);
 
 /*
@@ -43445,17 +43572,18 @@ struct flow_branch_entries
 struct flow_branch_entries flow_branch_entries_begin(const struct flow_branch* _Opt first, const struct flow_branch* _Opt stop);
 const struct flow_key_alternatives* flow_branch_entries_next(struct flow_branch_entries* it);
 
-void flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
-void flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts);
-void flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
-void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token);
+/* these return 0, or ENOMEM when out of memory */
+int flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
+int flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts);
+int flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token);
+int flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token);
 
-void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms);
-void flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b);
-void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
+int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms);
+int flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b);
+int flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
                                     const struct flow_branch* _Opt p_retag_origin,
                                     bool full_state, bool join_reached_before);
 
@@ -43471,7 +43599,7 @@ void flow_branch_raw_dump(const struct flow_branch* _Opt map, const struct flow_
 
 struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a, struct flow_branch* _Opt parent, bool is_true, const struct expression* _Opt p_expr);
 const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow_alternative* alt, const struct flow_branch* _Opt new_origin);
-void flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label);
+int flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label);
 bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind);
 bool flow_branch_is_under_same_object(const struct flow_branch* _Opt p_map);
 
@@ -43493,7 +43621,8 @@ struct object_set
     int table_capacity;
 };
 
-void object_set_add(struct object_set* l, const struct object* obj);
+/* 0, or ENOMEM */
+int object_set_add(struct object_set* l, const struct object* obj);
 void object_set_destroy(_Dtor struct object_set* l);
 
 
@@ -43503,8 +43632,8 @@ void object_set_destroy(_Dtor struct object_set* l);
 
 struct flow_label_state
 {
-    const char* _Nonnull label_name;
-    struct flow_branch* _Nonnull p_flow_branch;
+    const char* _Notnull label_name;
+    struct flow_branch* _Notnull p_flow_branch;
 };
 
 /*
@@ -43602,7 +43731,7 @@ struct flow_reported_finding
 
 struct flow_ctx
 {
-    struct parser_ctx* _Nonnull const ctx;
+    struct parser_ctx* _Notnull const ctx;
 
     clock_t function_start_time; /* see flow_start_visit_declaration */
     bool stopped; /* the analysis of the current function was stopped, see flow_check_limits */
@@ -43745,7 +43874,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.1.1"
+#define CAKE_VERSION "1.1.5"
 
 
  
@@ -43803,7 +43932,7 @@ struct codegen_ctx
     struct osstream block_scope_declarators;
 
     /*
-       vm_dim_id of every `__vmN` dimension snapshot declared in the C blocks
+       vm_dim_id of every `__cake_vmN` dimension snapshot declared in the C blocks
        currently open (innermost last). Block-opening code saves
        vm_snapshot_count and restores it when the block closes, so snapshots
        of enclosing blocks stay visible (a VM typedef used in a nested block
@@ -43829,6 +43958,8 @@ struct codegen_ctx
 
     bool runtime_assert_used;
     char runtime_assert_function_name[50];
+
+    char atomic_lock_name[50]; /* spin lock of the _Atomic helpers with no lock-free primitive */
 
     /*
         set when the user's code calls __assert_fail (e.g. via the glibc
@@ -43874,10 +44005,10 @@ struct codegen_ctx
         bool end_label_used;
     } break_reference;
 
-    bool is__func__predefined_identifier_added;
+    char func_variable_name[220]; /* __func__ variable of the current function, empty until its first use */
     struct try_statement* p_current_try_statement;
 
-    struct ast* _Nonnull p_ast;
+    struct ast* _Notnull p_ast;
     
     bool error;
 
@@ -43902,7 +44033,7 @@ void codegen_visit_ctx_destroy(_Dtor struct codegen_ctx* ctx);
 /*
 * Anonymous structs/unions receive a name
 */
-#define CAKE_GENERATED_TAG_PREFIX  "__tag"
+#define CAKE_GENERATED_TAG_PREFIX  "__cake_tag"
 
 NODISCARD
 int initializer_init_new(struct parser_ctx* ctx,
@@ -44017,7 +44148,7 @@ void format_ensure_no_space_before(struct token* t)
 }
 
 
-static const char* _Nonnull format_line_indent_before(const struct token* t)
+static const char* _Notnull format_line_indent_before(const struct token* t)
 {
     const struct token* p = t->prev;
     while (p && (p->type == TK_BLANKS || p->type == TK_NEWLINE))
@@ -45989,7 +46120,7 @@ bool first_of_designator(const struct parser_ctx* ctx)
     return ctx->current->type == '[' || ctx->current->type == '.';
 }
 
-const struct token* _Nonnull previous_parser_token_const(const struct token* token)
+const struct token* _Notnull previous_parser_token_const(const struct token* token)
 {
     if (token->prev == NULL)
     {
@@ -46005,7 +46136,7 @@ const struct token* _Nonnull previous_parser_token_const(const struct token* tok
     return prev;
 }
 
-struct token* _Nonnull previous_parser_token(const struct token* token)
+struct token* _Notnull previous_parser_token(const struct token* token)
 {
     return (struct token*)previous_parser_token_const(token);
 }
@@ -46198,7 +46329,7 @@ enum token_type is_keyword(const char* text, const struct platform* target)
         if (strcmp("_Opt", text) == 0)
             return TK_KEYWORD_CAKE_OPT; /* extension */
 
-        if (strcmp("_Nonnull", text) == 0)
+        if (strcmp("_Notnull", text) == 0)
             return TK_KEYWORD_CAKE_NONNULL; /* extension: return never null */
 
         if (strcmp("_Defer", text) == 0)
@@ -48167,7 +48298,7 @@ struct declaration_specifier* _Owner declaration_specifier(struct parser_ctx* ct
     return p_declaration_specifier;
 }
 
-struct init_declarator* _Nonnull _Owner init_declarator_share(struct init_declarator* p)
+struct init_declarator* _Notnull _Owner init_declarator_share(struct init_declarator* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -49061,7 +49192,7 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                     }
                     else
                     {
-                        struct type t2 = type_lvalue_conversion(&p_init_declarator->initializer->assignment_expression->object.type);
+                        struct type t2 = type_lvalue_conversion(&p_init_declarator->initializer->assignment_expression->object.type, &ctx->options.platform);
                         type_swap(&t2, &t);
                         type_destroy(&t2);
                     }
@@ -50645,7 +50776,7 @@ struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const s
     return NULL;
 }
 
-struct struct_or_union_specifier* _Nonnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
+struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -52103,7 +52234,7 @@ const struct enumerator* find_enumerator_by_value(const struct parser_ctx* ctx, 
     return NULL;
 }
 
-struct enum_specifier* _Nonnull _Owner enum_specifier_share(struct enum_specifier* p)
+struct enum_specifier* _Notnull _Owner enum_specifier_share(struct enum_specifier* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -52629,7 +52760,7 @@ struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_speci
     return enumeratorlist;
 }
 
-struct enumerator* _Nonnull _Owner enumerator_share(struct enumerator* p)
+struct enumerator* _Notnull _Owner enumerator_share(struct enumerator* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -53065,7 +53196,7 @@ struct function_specifier* _Owner function_specifier(struct parser_ctx* ctx)
     return p_function_specifier;
 }
 
-struct declarator* _Nonnull _Owner declarator_share(struct declarator* p)
+struct declarator* _Notnull _Owner declarator_share(struct declarator* p)
 {
     p->ref_count++;
     return p; //lint 78
@@ -64367,14 +64498,24 @@ void defer_visit_ctx_destroy(_Dtor struct defer_visit_ctx* p)
 
 #include <ctype.h>
 
-#define CAKE_FILE_SCOPE_PREFIX "__c"  /* Prefix used to create file scope declarators */
+/* generated names: __cake_<kind><n> or __cake_<kind>_<name>; a user name or counter always follows a '_' (see manual 5.5) */
+#define CAKE_FILE_SCOPE_PREFIX "__cake_"  /* Prefix used to create file scope declarators */
 
 #define LITERAL_FUNCTION_BASE_NAME CAKE_FILE_SCOPE_PREFIX "fn"
 #define COMPOUND_LITERAL_BASE_NAME CAKE_FILE_SCOPE_PREFIX "obj"
+#define FUNC_NAME_BASE_NAME CAKE_FILE_SCOPE_PREFIX "func_"
+
+/* kinds of block scope names made by generate_name */
+#define CAKE_PREFIX_TEMPORARY "__cake_t"
+#define CAKE_PREFIX_FLAG "__cake_f"
+
+#define CAKE_PREFIX_PARAMETER "__cake_p"   /* unnamed parameter */
+#define CAKE_PREFIX_VM "__cake_vm"         /* captured size of a variably-modified type */
+#define CAKE_PREFIX_MEMBER "__cake_m"      /* anonymous member */
+#define CAKE_PREFIX_LABEL "__cake_L"       /* Prefix used to create labels */
+#define CAKE_PREFIX_BITS "__cake_bits"     /* storage of lowered bit-fields, by byte offset */
+
 #define IDENTATION_STR "    "
-
-
-#define CAKE_PREFIX_LABEL "__L" /* Prefix used to create labels */
 
 void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...)
 {
@@ -64444,24 +64585,10 @@ void codegen_visit_ctx_destroy(_Dtor struct codegen_ctx* ctx)
     ss_close(&ctx->add_this_after_external_decl);
 
 }
-static void generate_name(int n, int sz, char* out)
+/* block scope temporary or flag; both kinds share the per-function counter */
+static void generate_name(struct codegen_ctx* ctx, const char* kind, int sz, char* out)
 {
-    int letter = n % 26;
-    int suffix = n / 26;
-
-    if (suffix == 0)
-    {
-        // just a single letter
-        out[0] = '_';
-        out[1] = '_';
-        out[2] = 'a' + (char)letter;
-        out[3] = '\0';
-    }
-    else
-    {
-        // letter + number
-        snprintf(out, sz, "__%c%d", 'a' + letter, suffix);
-    }
+    snprintf(out, sz, "%s%u", kind, ctx->cake_local_declarator_number++);
 }
 
 int generate_file_scope_new_name(struct codegen_ctx* ctx, const char* current_name, int sz, char new_name[])
@@ -64474,7 +64601,7 @@ int generate_file_scope_new_name(struct codegen_ctx* ctx, const char* current_na
         {
             for (int i = 2; i < 1000000; )
             {
-                snprintf(new_name, sz, "%s%d", current_name, i);
+                snprintf(new_name, sz, "%s_%d", current_name, i);
                 struct map_entry* it2 = hashmap_find(&ctx->p_ast->file_scope.variables, new_name);
                 if (it2 == NULL)
                 {
@@ -64513,6 +64640,30 @@ static void declarator_save_original_name(struct declarator* p_declarator)
         p_declarator->original_name = strdup(p_declarator->name_opt->lexeme);
 }
 
+/* function part of a generated name: "f", "f_add" (local function add of f), "literal" */
+static const char* generated_function_name_part(const struct declarator* _Opt p_function_opt)
+{
+    if (p_function_opt == NULL)
+    {
+        return "file";
+    }
+
+    if (p_function_opt->name_opt == NULL)
+    {
+        return "literal";
+    }
+
+    const char* name = p_function_opt->name_opt->lexeme;
+    const size_t prefix_length = sizeof(CAKE_FILE_SCOPE_PREFIX) - 1;
+    if (p_function_opt->declarator_renamed &&
+        strncmp(name, CAKE_FILE_SCOPE_PREFIX, prefix_length) == 0)
+    {
+        return name + prefix_length;
+    }
+
+    return name;
+}
+
 int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct init_declarator* p_init_declarator)
 {
     try
@@ -64521,7 +64672,8 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
 
         const char* current_name = p_init_declarator->p_declarator->name_opt->lexeme;
         char qualified_name[200] = { 0 };
-        snprintf(qualified_name, sizeof(qualified_name), CAKE_FILE_SCOPE_PREFIX "%s", current_name);
+        snprintf(qualified_name, sizeof(qualified_name), CAKE_FILE_SCOPE_PREFIX "%s_%s",
+                 generated_function_name_part(ctx->p_current_function_opt), current_name);
 
         char new_name[220] = { 0 };
         struct map_entry* it =
@@ -64532,7 +64684,7 @@ int rename_file_scope_declarator_if_necessary(struct codegen_ctx* ctx, struct in
             {
                 for (int i = 2; i < 1000000; )
                 {
-                    snprintf(new_name, sizeof(new_name), "%s%d", qualified_name, i);
+                    snprintf(new_name, sizeof(new_name), "%s_%d", qualified_name, i);
                     struct map_entry* it2 = hashmap_find(&ctx->p_ast->file_scope.variables, new_name);
                     if (it2 == NULL)
                     {
@@ -64620,7 +64772,7 @@ struct struct_entry
     */
     bool declaration_was_printed;
 
-    struct struct_or_union_specifier* _Nonnull p_struct_or_union_specifier;
+    struct struct_or_union_specifier* _Notnull p_struct_or_union_specifier;
 
     /*
      Structs that must be defined beforehand because we need the full definition.
@@ -64977,7 +65129,7 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
                     struct struct_or_union_specifier* p_complete =
                         get_complete_struct_or_union_specifier(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
 
-                    /* every anonymous struct takes an index, found or not (d_print_struct names them __m0, __m1...) */
+                    /* every anonymous struct takes an index, found or not (d_print_struct names them __cake_m0, __cake_m1...) */
                     const int this_index = no_name_index++;
                     if (p_complete)
                     {
@@ -64985,7 +65137,7 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
                         p_member_declarator = find_member_declarator_name_by_index(p_complete, member_index, mname, p_count, pp_owner);
                         if (p_member_declarator)
                         {
-                            snprintf(name, 100, "__m%d.%s", this_index, mname);
+                            snprintf(name, 100, CAKE_PREFIX_MEMBER "%d.%s", this_index, mname);
                             return p_member_declarator;
                         }
                     }
@@ -65005,7 +65157,7 @@ static struct member_declarator* find_member_declarator_name_by_index(struct str
 
 /*
   Finds member 'index' of p_type. name is its spelling in the generated code
-  ("x", or "__m0.x" inside an anonymous struct); *pp_member and *pp_owner are
+  ("x", or "__cake_m0.x" inside an anonymous struct); *pp_member and *pp_owner are
   its declarator and the struct that directly contains it.
 */
 static int find_member_name(const struct type* p_type,
@@ -65049,7 +65201,7 @@ static int find_member_name(const struct type* p_type,
 
   The run is tiled from its first byte with the largest unsigned type that is
   naturally aligned there, still fits in the run and is not more aligned than
-  the struct; each tile is named __bits<byte offset>. Bit offsets come from
+  the struct; each tile is named __cake_bits<byte offset>. Bit offsets come from
   get_sizeof_struct, so the layout is the one of the target. Bit 0 is the low
   bit of the lowest byte (little endian).
 
@@ -65219,7 +65371,7 @@ static size_t codegen_print_bitfield_tiles(const struct codegen_ctx* ctx, struct
     {
         const size_t size = codegen_bitfield_tile_size(ctx, pos, end, cap);
         const char* type_name = codegen_unsigned_type_of_size(ctx, size);
-        ss_fprintf(ss, IDENTATION_STR "%s __bits%zu;\n", type_name ? type_name : "unsigned char", pos);
+        ss_fprintf(ss, IDENTATION_STR "%s " CAKE_PREFIX_BITS "%zu;\n", type_name ? type_name : "unsigned char", pos);
         if (size > largest)
             largest = size;
         pos += size;
@@ -65243,17 +65395,27 @@ static void codegen_print_bitfield_promoted_type(struct codegen_ctx* ctx,
     const int int_bits = ctx->options.platform.int_n_bits;
     const bool is_unsigned = type_is_bool(p_type) || (p_type->type_specifier_flags & TYPE_SPECIFIER_UNSIGNED);
 
-    if (is_unsigned ? width < int_bits : width <= int_bits)
+    if (is_unsigned && ctx->options.platform.dialect_msvc_like_bitfield_promotion)
+    {
+        d_print_type(ctx, oss, p_type, NULL, false, false); /* MSVC: an unsigned bit-field keeps its type (type_bitfield_value_promotion) */
+    }
+    else if (is_unsigned ? width < int_bits : width <= int_bits)
+    {
         ss_fprintf(oss, "int");
+    }
     else if (is_unsigned && width == int_bits)
+    {
         ss_fprintf(oss, "unsigned int");
+    }
     else
+    {
         d_print_type(ctx, oss, p_type, NULL, false, false);
+    }
 }
 
 /*
   Emits the value of bitfield p_member. base is the text before the tile
-  name, e.g. "s." or "p->__m0.".
+  name, e.g. "s." or "p->__cake_m0.".
 */
 static void codegen_emit_bitfield_read(struct codegen_ctx* ctx,
                                        struct osstream* oss,
@@ -65292,15 +65454,15 @@ static void codegen_emit_bitfield_read(struct codegen_ctx* ctx,
 
             if (first_bit > tile_first_bit)
             {
-                ss_fprintf(&text, "(%s__bits%zu >> %zu)", base, pos, first_bit - tile_first_bit);
+                ss_fprintf(&text, "(%s" CAKE_PREFIX_BITS "%zu >> %zu)", base, pos, first_bit - tile_first_bit);
             }
             else if (first_bit < tile_first_bit)
             {
-                ss_fprintf(&text, "((%s)%s__bits%zu << %zu)", acc_type, base, pos, tile_first_bit - first_bit);
+                ss_fprintf(&text, "((%s)%s" CAKE_PREFIX_BITS "%zu << %zu)", acc_type, base, pos, tile_first_bit - first_bit);
             }
             else
             {
-                ss_fprintf(&text, "%s__bits%zu", base, pos);
+                ss_fprintf(&text, "%s" CAKE_PREFIX_BITS "%zu", base, pos);
             }
             parts++;
         }
@@ -65462,16 +65624,16 @@ static void codegen_emit_bitfield_store(struct codegen_ctx* ctx,
                 assignments++;
 
                 if (fills_tile || (is_constant && first_write))
-                    ss_fprintf(oss, "%s__bits%zu = %s", base, pos, bits.c_str);
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = %s", base, pos, bits.c_str);
                 else if (first_write)
-                    ss_fprintf(oss, "%s__bits%zu = %s & 0x%llx%s", base, pos, bits.c_str, tile_mask, suffix);
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = %s & 0x%llx%s", base, pos, bits.c_str, tile_mask, suffix);
                 else if (is_constant && constant_tile_bits == 0)
-                    ss_fprintf(oss, "%s__bits%zu &= 0x%llx%s", base, pos, ~tile_mask & tile_all, suffix);
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu &= 0x%llx%s", base, pos, ~tile_mask & tile_all, suffix);
                 else if (is_constant)
-                    ss_fprintf(oss, "%s__bits%zu = (%s__bits%zu & 0x%llx%s) | %s",
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = (%s" CAKE_PREFIX_BITS "%zu & 0x%llx%s) | %s",
                                base, pos, base, pos, ~tile_mask & tile_all, suffix, bits.c_str);
                 else
-                    ss_fprintf(oss, "%s__bits%zu = (%s__bits%zu & 0x%llx%s) | (%s & 0x%llx%s)",
+                    ss_fprintf(oss, "%s" CAKE_PREFIX_BITS "%zu = (%s" CAKE_PREFIX_BITS "%zu & 0x%llx%s) | (%s & 0x%llx%s)",
                                base, pos, base, pos, ~tile_mask & tile_all, suffix, bits.c_str, tile_mask, suffix);
             }
             ss_close(&bits);
@@ -65491,7 +65653,7 @@ static void codegen_emit_bitfield_store(struct codegen_ctx* ctx,
 /*
   A bitfield access 'left.name' or 'left->name' under -no-bitfields.
   base is the text before the tile name: left, the operator and the
-  anonymous struct path of name ("p->__m0.").
+  anonymous struct path of name ("p->__cake_m0.").
 */
 struct codegen_bitfield_access
 {
@@ -65556,7 +65718,7 @@ static bool codegen_bitfield_access(struct codegen_ctx* ctx,
         if (arrow && expression_has_side_effects(p_expression->left))
         {
             char pointer_name[100] = { 0 };
-            generate_name(ctx->cake_local_declarator_number++, sizeof pointer_name, pointer_name);
+            generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof pointer_name, pointer_name);
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
             d_print_type(ctx, &decl, &p_expression->left->object.type, pointer_name, false, false);
@@ -65697,8 +65859,8 @@ static struct member_declarator* codegen_member_declarator_of_object_index(struc
 
 /*
   Prints the generated-code spelling of the path from p_stop (exclusive, NULL
-  for the root) to p_object, e.g. ".a.__m0.x". An anonymous struct member has
-  the designator of its parent; codegen names it __mN (see struct printing).
+  for the root) to p_object, e.g. ".a.__cake_m0.x". An anonymous struct member has
+  the designator of its parent; codegen names it __cake_mN (see struct printing).
 */
 static void codegen_print_designator(struct osstream* ss, const struct object* p_object, const struct object* _Opt p_stop)
 {
@@ -65727,7 +65889,7 @@ static void codegen_print_designator(struct osstream* ss, const struct object* p
                 index++;
             p = p->next;
         }
-        ss_fprintf(ss, ".__m%d", index);
+        ss_fprintf(ss, "." CAKE_PREFIX_MEMBER "%d", index);
         return;
     }
     ss_fprintf(ss, "%s", suffix);
@@ -65976,7 +66138,7 @@ static bool codegen_emit_bitfield_operation(struct codegen_ctx* ctx,
     return is_bitfield;
 }
 
-static const char* _Nonnull get_op_by_expression_type(enum expression_type type);
+static const char* _Notnull get_op_by_expression_type(enum expression_type type);
 
 /*
   An expression statement that is an assignment, ++ or -- of a lowered
@@ -66154,7 +66316,7 @@ static void il_print_string(const struct token* first_token, const struct token*
 
 }
 
-static const char* _Nonnull get_op_by_expression_type(enum expression_type type)
+static const char* _Notnull get_op_by_expression_type(enum expression_type type)
 {
     switch (type)
     {
@@ -66194,7 +66356,7 @@ static void codegen_visit_compound_statement_2(const char* _Opt var_name, struct
    Emits the runtime value of one VM array dimension.
 
    A dimension that belongs to a DECLARED type (VLA object, VM pointer, VM
-   parameter, VM typedef) was snapshotted into `__vmN` at its declaration,
+   parameter, VM typedef) was snapshotted into `__cake_vmN` at its declaration,
    which is in an enclosing block, so the id is in ctx->vm_snapshot_ids and
    the snapshot is what C semantics require (`int a[n]; n = 9; sizeof(a)`
    keeps the old n).
@@ -66218,7 +66380,7 @@ static void vm_emit_dim(struct codegen_ctx* ctx, struct osstream* oss, const str
 
     if (snapshotted)
     {
-        ss_fprintf(oss, "__vm%d", p_type->vm_dim_id);
+        ss_fprintf(oss, CAKE_PREFIX_VM "%d", p_type->vm_dim_id);
     }
     else
     {
@@ -66323,7 +66485,7 @@ static void codegen_vm_ptr_advance_text(struct codegen_ctx* ctx, struct osstream
                                         struct expression* p_ptr_expr, const char* _Opt lvalue_text, const char* op, struct expression* _Opt p_count_expr)
 {
     /* an array operand ("a + 1" with "int a[n][m]") is the pointer it decays to */
-    struct type pointer_type = type_lvalue_conversion(&p_ptr_expr->object.type);
+    struct type pointer_type = type_lvalue_conversion(&p_ptr_expr->object.type, &ctx->options.platform);
 
     ss_fprintf(oss, "(");
     d_print_type(ctx, oss, &pointer_type, NULL, false, false);
@@ -66388,7 +66550,7 @@ static void codegen_vm_ptr_postfix_step(struct codegen_ctx* ctx, struct osstream
                                         struct expression* p_ptr_expr, const char* op)
 {
     char name[100] = { 0 };
-    generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+    generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
     struct osstream decl = { 0 };
     print_identation_core(&decl, ctx->indentation);
@@ -66916,7 +67078,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
                                   bool return_old,
                                   char helper_name[100])
 {
-    struct type value_type = type_lvalue_conversion(p_atomic_type);
+    struct type value_type = type_lvalue_conversion(p_atomic_type, &ctx->options.platform);
     struct osstream value_type_text = { 0 };
     struct osstream operand_text = { 0 };
     struct osstream key = { 0 };
@@ -66924,7 +67086,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
     d_print_type(ctx, &value_type_text, &value_type, NULL, false, false);
     if (p_operand_type)
     {
-        struct type operand_type = type_lvalue_conversion(p_operand_type);
+        struct type operand_type = type_lvalue_conversion(p_operand_type, &ctx->options.platform);
         d_print_type(ctx, &operand_text, &operand_type, "v", false, false);
         type_destroy(&operand_type);
     }
@@ -66966,7 +67128,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
             codegen_atomic_helper(ctx, p_atomic_type, "cas", NULL, false, cas_name);
         }
 
-        /* descriptive name: __catomic_<type>_<operation>, e.g. __catomic_int_fetch_add */
+        /* descriptive name: __cake_atomic_<type>_<operation>, e.g. __cake_atomic_int_fetch_add */
         const char* operation_name = kind;
         if (!is_load && !is_cas && !is_store && !is_xchg)
         {
@@ -67075,17 +67237,23 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
             else if (size == 8) tcc_integer = "unsigned long long";
         }
 
-        const char* lock_text = is_tcc ?
-            "    { long z = 0; long one = 1; while (!__atomic_compare_exchange(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, &z, &one, 0, 5, 5)) z = 0; }\n" :
-            "    while (_InterlockedCompareExchange(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, 1, 0) != 0) {}\n";
-        const char* unlock_text = is_tcc ?
-            "    { long zero = 0; __atomic_store(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, &zero, 5); }\n" :
-            "    _InterlockedCompareExchange(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock, 0, 1);\n";
+        char lock_text[200] = { 0 };
+        char unlock_text[200] = { 0 };
+        if (is_tcc)
+        {
+            snprintf(lock_text, sizeof lock_text, "    { long z = 0; long one = 1; while (!__atomic_compare_exchange(&%s, &z, &one, 0, 5, 5)) z = 0; }\n", ctx->atomic_lock_name);
+            snprintf(unlock_text, sizeof unlock_text, "    { long zero = 0; __atomic_store(&%s, &zero, 5); }\n", ctx->atomic_lock_name);
+        }
+        else
+        {
+            snprintf(lock_text, sizeof lock_text, "    while (_InterlockedCompareExchange(&%s, 1, 0) != 0) {}\n", ctx->atomic_lock_name);
+            snprintf(unlock_text, sizeof unlock_text, "    _InterlockedCompareExchange(&%s, 0, 1);\n", ctx->atomic_lock_name);
+        }
 
         if (is_tcc && tcc_integer[0] == '\0' && !ctx->atomic_helpers_msvc_declared)
         {
             ctx->atomic_helpers_msvc_declared = true;
-            ss_fprintf(&ctx->atomic_helpers_declarations, "static long " CAKE_FILE_SCOPE_PREFIX "atomic_lock;\n\n");
+            ss_fprintf(&ctx->atomic_helpers_declarations, "static long %s;\n\n", ctx->atomic_lock_name);
         }
 
         if (is_msvc && !ctx->atomic_helpers_msvc_declared)
@@ -67097,7 +67265,7 @@ static void codegen_atomic_helper(struct codegen_ctx* ctx,
                        "long _InterlockedCompareExchange(long volatile * p, long exchange, long comparand);\n"
                        "__int64 _InterlockedCompareExchange64(__int64 volatile * p, __int64 exchange, __int64 comparand);\n"
                        "#pragma intrinsic(_InterlockedCompareExchange8, _InterlockedCompareExchange16, _InterlockedCompareExchange, _InterlockedCompareExchange64)\n"
-                       "static long " CAKE_FILE_SCOPE_PREFIX "atomic_lock;\n\n");
+                       "static long %s;\n\n", ctx->atomic_lock_name);
         }
 
         struct osstream signature_name = { 0 };
@@ -67335,7 +67503,7 @@ static void codegen_emit_stable_lvalue(struct codegen_ctx* ctx, struct osstream*
     }
 
     char name[100] = { 0 };
-    generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+    generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
     struct type pointer_type = type_add_pointer(&p_lvalue->object.type);
     struct osstream decl = { 0 };
@@ -67378,7 +67546,7 @@ static void codegen_emit_logical(struct codegen_ctx* ctx, struct osstream* oss, 
     else
     {
         char name[100] = { 0 };
-        generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+        generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
         print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
         ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", name);
@@ -67425,11 +67593,11 @@ static void codegen_emit_conditional(struct codegen_ctx* ctx, struct osstream* o
     {
         const bool is_void = type_is_void(&p_expression->object.type);
         char name[100] = { 0 };
-        generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+        generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
         if (!is_void)
         {
-            struct type result_type = type_lvalue_conversion(&p_expression->object.type);
+            struct type result_type = type_lvalue_conversion(&p_expression->object.type, &ctx->options.platform);
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
             d_print_type(ctx, &decl, &result_type, name, false, false);
@@ -67563,7 +67731,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             struct osstream add_this_before = { 0 };
 
             char name[100] = { 0 };
-            generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+            generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
@@ -67656,31 +67824,29 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
         {
             assert(ctx->p_current_function_opt);
 
-            char func_name[200] = { 0 };
-            char name[220] = { 0 };
-            if (ctx->p_current_function_opt->name_opt) //lint 33 33 33 assert line 2851
+            /* declared on the first __func__ of the function: __cake_func_f, __cake_func_f_add, __cake_func_literal */
+            if (ctx->func_variable_name[0] == '\0')
             {
-                /* local functions are renamed; __func__ is the source name (N3884) */
-                const char* source_name = ctx->p_current_function_opt->original_name ?
-                    ctx->p_current_function_opt->original_name :
-                    ctx->p_current_function_opt->name_opt->lexeme; //lint 33 assert line 2851
-                snprintf(func_name, sizeof func_name, "%s", source_name);
-                snprintf(name, sizeof(name), "__cake_func_%s", ctx->p_current_function_opt->name_opt->lexeme); //lint 33 assert line 2851
-            }
-            else
-            {
-                snprintf(func_name, sizeof func_name, "unnamed");
-                snprintf(name, sizeof(name), "__cake_func_%p", ctx->p_current_function_opt);
-            }
+                char func_name[200] = { 0 };
+                if (ctx->p_current_function_opt->name_opt) //lint 33 33 33 assert line 2851
+                {
+                    /* local functions are renamed; __func__ is the source name (N3884) */
+                    const char* source_name = ctx->p_current_function_opt->original_name ?
+                        ctx->p_current_function_opt->original_name :
+                        ctx->p_current_function_opt->name_opt->lexeme; //lint 33 assert line 2851
+                    snprintf(func_name, sizeof func_name, "%s", source_name);
+                }
+                else
+                {
+                    snprintf(func_name, sizeof func_name, "unnamed");
+                }
 
-            if (!ctx->is__func__predefined_identifier_added)
-            {
-                assert(ctx->p_current_function_opt);
-
-                ctx->is__func__predefined_identifier_added = true;
-                ss_fprintf(&ctx->add_this_before_external_decl, "static char %s[] = \"%s\";\n", name, func_name);
+                char base_name[220] = { 0 };
+                snprintf(base_name, sizeof base_name, FUNC_NAME_BASE_NAME "%s", generated_function_name_part(ctx->p_current_function_opt));
+                generate_file_scope_new_name(ctx, base_name, sizeof ctx->func_variable_name, ctx->func_variable_name);
+                ss_fprintf(&ctx->add_this_before_external_decl, "static char %s[] = \"%s\";\n", ctx->func_variable_name, func_name);
             }
-            ss_fprintf(oss, "%s", name);
+            ss_fprintf(oss, "%s", ctx->func_variable_name);
 
         }
         break;
@@ -68013,7 +68179,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             else
             {
                 char name[100] = { 0 };
-                generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
                 struct osstream local = { 0 };
 
@@ -68529,7 +68695,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 char helper_name[100] = { 0 };
                 codegen_atomic_helper(ctx, &int_type, "load", NULL, false, helper_name);
                 type_destroy(&int_type);
-                ss_fprintf(oss, "%s(&" CAKE_FILE_SCOPE_PREFIX "atomic_lock)", helper_name);
+                ss_fprintf(oss, "%s(&%s)", helper_name, ctx->atomic_lock_name);
                 break;
             }
 
@@ -68763,11 +68929,16 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             ctx->break_reference = no_break_reference;
             const struct declarator* p_current_function_opt = ctx->p_current_function_opt;
             ctx->p_current_function_opt = p_expression->type_name->abstract_declarator; //lint 33 assert line 3956
+            /* __func__ of the literal is not the __func__ of the enclosing function */
+            char saved_func_variable_name[sizeof ctx->func_variable_name] = { 0 };
+            snprintf(saved_func_variable_name, sizeof saved_func_variable_name, "%s", ctx->func_variable_name);
+            ctx->func_variable_name[0] = '\0';
             const int current_indentation = ctx->indentation;
             ctx->indentation = 0;
             struct osstream function_literal_body = { 0 };
             codegen_visit_compound_statement(ctx, &function_literal_body, p_expression->compound_statement, NULL, NULL); //lint 35 assert line 3965
             ctx->p_current_function_opt = p_current_function_opt;
+            snprintf(ctx->func_variable_name, sizeof ctx->func_variable_name, "%s", saved_func_variable_name);
             ctx->indentation = current_indentation;
             ctx->p_current_try_statement = p_saved_try_statement;
             ctx->break_reference = saved_break_reference;
@@ -68841,7 +69012,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             }
             else
             {
-                generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
                 /* block-scope compound literal — automatic storage duration */
                 struct osstream local = { 0 };
@@ -68873,7 +69044,20 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             if (p_expression->right != NULL &&
             type_is_vm(&p_expression->right->object.type))
             {
-                vm_emit_sizeof_expr(ctx, oss, &p_expression->right->object.type);
+                if (type_is_vla(&p_expression->right->object.type) &&
+                    expression_has_side_effects(p_expression->right))
+                {
+                    /* 6.5.3.4p2: a VLA operand is evaluated, sizeof(*p++) advances p */
+                    ss_fprintf(oss, "((void)(");
+                    codegen_visit_expression(ctx, oss, p_expression->right);
+                    ss_fprintf(oss, "), ");
+                    vm_emit_sizeof_expr(ctx, oss, &p_expression->right->object.type);
+                    ss_fprintf(oss, ")");
+                }
+                else
+                {
+                    vm_emit_sizeof_expr(ctx, oss, &p_expression->right->object.type);
+                }
             }
             else
             {
@@ -69036,7 +69220,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 ss_fprintf(oss, " - (char*)");
                 codegen_visit_expression(ctx, oss, p_expression->right); //lint 35 assert line 4225
                 ss_fprintf(oss, ") / ");
-                struct type left_pointer = type_lvalue_conversion(&p_expression->left->object.type); //lint 33 assert line 4224
+                struct type left_pointer = type_lvalue_conversion(&p_expression->left->object.type, &ctx->options.platform); //lint 33 assert line 4224
                 struct type pointee = type_remove_pointer(&left_pointer);
                 vm_emit_sizeof_expr(ctx, oss, &pointee);
                 type_destroy(&pointee);
@@ -69461,9 +69645,9 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                     struct osstream add_this_before = { 0 };
 
                     char name[100] = { 0 };
-                    generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                    generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
-                    struct type result_type = type_lvalue_conversion(&p_expression->object.type);
+                    struct type result_type = type_lvalue_conversion(&p_expression->object.type, &ctx->options.platform);
                     struct osstream decl = { 0 };
                     print_identation_core(&decl, ctx->indentation);
                     d_print_type(ctx, &decl, &result_type, name, false, false);
@@ -69641,7 +69825,7 @@ static void codegen_visit_jump_statement(struct codegen_ctx* ctx, struct osstrea
                 // }
 
                 char name[100] = { 0 };
-                generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
                 {
                     struct osstream local = { 0 };
@@ -69879,7 +70063,7 @@ static void codegen_visit_iteration_statement(struct codegen_ctx* ctx, struct os
                   to the test as well.
                 */
                 char flag[100] = { 0 };
-                generate_name(ctx->cake_local_declarator_number++, sizeof flag, flag);
+                generate_name(ctx, CAKE_PREFIX_FLAG, sizeof flag, flag);
                 print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
                 ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", flag);
 
@@ -69981,7 +70165,7 @@ static void codegen_visit_iteration_statement(struct codegen_ctx* ctx, struct os
             char flag[100] = { 0 };
             if (use_flag)
             {
-                generate_name(ctx->cake_local_declarator_number++, sizeof flag, flag);
+                generate_name(ctx, CAKE_PREFIX_FLAG, sizeof flag, flag);
                 print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
                 ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", flag);
 
@@ -70243,7 +70427,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
             ctx->indentation++;
 
             char name[100] = { 0 };
-            generate_name(ctx->cake_local_declarator_number++, sizeof name, name);
+            generate_name(ctx, CAKE_PREFIX_TEMPORARY, sizeof name, name);
 
             print_identation(ctx, &ss);
 
@@ -70848,7 +71032,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
         return;
     }
 
-    int saved_cake_local_declarator_number = ctx->cake_local_declarator_number;
+    const unsigned int saved_cake_local_declarator_number = ctx->cake_local_declarator_number;
     ctx->cake_local_declarator_number = 0; /* reset */
 
     /*
@@ -70872,15 +71056,10 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
     ctx->p_current_try_statement = NULL;
     ctx->break_reference = no_break_reference;
 
-    /*
-        __func__'s generated variable name is per-function (__cake_func_<name>),
-        so the "already added" flag must be reset for each function, otherwise
-        only the first function in the translation unit that uses __func__
-        gets its static const char[] declaration emitted, and every other
-        function that uses __func__ references an undeclared identifier.
-    */
-    bool previous_is__func__predefined_identifier_added = ctx->is__func__predefined_identifier_added;
-    ctx->is__func__predefined_identifier_added = false;
+    /* each function declares its own __func__ variable */
+    char previous_func_variable_name[sizeof ctx->func_variable_name] = { 0 };
+    snprintf(previous_func_variable_name, sizeof previous_func_variable_name, "%s", ctx->func_variable_name);
+    ctx->func_variable_name[0] = '\0';
 
     const struct type* func_type = &function_definition->object.type;
     while (func_type && func_type->category != TYPE_CATEGORY_FUNCTION)
@@ -70914,7 +71093,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
     ctx->p_current_function_opt = previous_func; //restore
     ctx->p_current_try_statement = p_saved_try_statement; //restore
     ctx->break_reference = saved_break_reference; //restore
-    ctx->is__func__predefined_identifier_added = previous_is__func__predefined_identifier_added; //restore
+    snprintf(ctx->func_variable_name, sizeof ctx->func_variable_name, "%s", previous_func_variable_name); //restore
     ctx->indentation = indentation; //restore
     ctx->cake_local_declarator_number = saved_cake_local_declarator_number; //restore
     ctx->vm_snapshot_count = saved_vm_snapshot_count; //restore
@@ -70958,7 +71137,7 @@ static void register_struct_types_and_functions(struct codegen_ctx* ctx,
                         *   We already have a file scope tag with the same name
                         */
                                 char new_name[220] = { 0 };
-                                snprintf(new_name, sizeof new_name, CAKE_FILE_SCOPE_PREFIX "%s%d", p_complete->tag_name, p_complete->unique_id);
+                                snprintf(new_name, sizeof new_name, CAKE_FILE_SCOPE_PREFIX "tag_%s_%d", p_complete->tag_name, p_complete->unique_id);
                                 snprintf(p_complete->tag_name, sizeof p_complete->tag_name, "%s", new_name);
 
                                 struct hash_item_set i = { 0 };
@@ -71313,8 +71492,7 @@ static void d_print_type_core(struct codegen_ctx* ctx,
             bool vm = false;
             while (it && it->category == TYPE_CATEGORY_ARRAY)
             {
-                if (it->p_array_num_elements_expression != NULL &&
-                    !object_has_constant_value(&it->p_array_num_elements_expression->object))
+                if (type_array_size_is_runtime(it))
                 {
                     vm = true;
                 }
@@ -71398,8 +71576,8 @@ static void d_print_type_core(struct codegen_ctx* ctx,
                 char generated_name[16] = { 0 };
                 if (param_name == NULL && name_unnamed_parameters && !type_is_void(&pa->type))
                 {
-                    /* not generate_name: the temporaries of the body use __a, __b... in the scope of the parameters */
-                    snprintf(generated_name, sizeof generated_name, "__p%d", parameter_index);
+                    /* not generate_name: the temporaries of the body use the same counter in the scope of the parameters */
+                    snprintf(generated_name, sizeof generated_name, CAKE_PREFIX_PARAMETER "%d", parameter_index);
                     param_name = generated_name;
                 }
 
@@ -72539,9 +72717,7 @@ static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,
         const struct type* it = p_type;
         while (it)
         {
-            if (it->category == TYPE_CATEGORY_ARRAY &&
-                it->p_array_num_elements_expression != NULL &&
-                !object_has_constant_value(&it->p_array_num_elements_expression->object))
+            if (type_array_size_is_runtime(it))
             {
                 bool already_declared = false;
                 for (int i = 0; i < ctx->vm_snapshot_count; i++)
@@ -72570,7 +72746,7 @@ static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,
                     ctx->vm_snapshot_count++;
 
                     char name[100] = { 0 };
-                    snprintf(name, sizeof name, "__vm%d", it->vm_dim_id);
+                    snprintf(name, sizeof name, CAKE_PREFIX_VM "%d", it->vm_dim_id);
 
                     /* declaration hoisted to block top */
                     print_identation(ctx, &ctx->block_scope_declarators);
@@ -73121,7 +73297,7 @@ static void d_print_struct(struct codegen_ctx* ctx, struct osstream* ss, struct 
                 }
 
                 char name[100] = { 0 };
-                snprintf(name, sizeof name, "__m%d", no_name_index++);
+                snprintf(name, sizeof name, CAKE_PREFIX_MEMBER "%d", no_name_index++);
                 ss_fprintf(&body, IDENTATION_STR);
                 d_print_type(ctx, &body, &t, name, false, false);
                 ss_fprintf(&body, ";\n");
@@ -73413,7 +73589,8 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
 
         generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "memcpy", sizeof ctx->memcpy_function_name, ctx->memcpy_function_name);
         generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "memset", sizeof ctx->memset_function_name, ctx->memset_function_name);
-        generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "runtime_assert_failed", sizeof ctx->runtime_assert_function_name, ctx->runtime_assert_function_name);
+        generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "assert_failed", sizeof ctx->runtime_assert_function_name, ctx->runtime_assert_function_name);
+        generate_file_scope_new_name(ctx, CAKE_FILE_SCOPE_PREFIX "atomic_lock", sizeof ctx->atomic_lock_name, ctx->atomic_lock_name);
 
         {
             struct osstream local = { 0 };
@@ -73661,6 +73838,7 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
 #include <stdio.h>
 #include <limits.h>
 #include <stdint.h>
+#include <errno.h>
 
 
 
@@ -73685,54 +73863,64 @@ static struct flow_alt_pool g_flow_alt_pool = { 0 };
 
 static struct flow_alternative* _Owner flow_alt_pool_alloc(struct flow_alt_pool* pool)
 {
-    if (pool->free_list == NULL)
+    struct flow_alternative* _Owner p_result = NULL;
+    try
     {
-        union flow_alt_pool_node* _Owner block =
-            calloc(FLOW_ALT_POOL_BLOCK_NODES, sizeof(union flow_alt_pool_node));
-        if (block == NULL)
-            return NULL;
-
-        if (pool->blocks_size == pool->blocks_capacity)
+        if (pool->free_list == NULL)
         {
-            int new_capacity = pool->blocks_capacity == 0 ? 8 : pool->blocks_capacity * 2;
-            union flow_alt_pool_node* _Owner* _Owner new_blocks =
-                realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
-            if (new_blocks == NULL)
+            union flow_alt_pool_node* _Owner block =
+                calloc(FLOW_ALT_POOL_BLOCK_NODES, sizeof(union flow_alt_pool_node));
+            if (block == NULL)
             {
-                free(block);
-                return NULL;
+                throw;
             }
-            pool->blocks = new_blocks;
-            pool->blocks_capacity = new_capacity;
-        }
-        pool->blocks[pool->blocks_size++] = block; //lint 33
 
-        /* Thread every node in this block onto the free list. */
-        for (int i = 0; i < FLOW_ALT_POOL_BLOCK_NODES - 1; i++)
-        {
-            block[i].next = &block[i + 1];
+            if (pool->blocks_size == pool->blocks_capacity)
+            {
+                int new_capacity = pool->blocks_capacity == 0 ? 8 : pool->blocks_capacity * 2;
+                union flow_alt_pool_node* _Owner* _Owner new_blocks =
+                    realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
+                if (new_blocks == NULL)
+                {
+                    free(block);
+                    throw;
+                }
+                pool->blocks = new_blocks;
+                pool->blocks_capacity = new_capacity;
+            }
+            pool->blocks[pool->blocks_size++] = block; //lint 33
+
+            /* Thread every node in this block onto the free list. */
+            for (int i = 0; i < FLOW_ALT_POOL_BLOCK_NODES - 1; i++)
+            {
+                block[i].next = &block[i + 1];
+            }
+            block[FLOW_ALT_POOL_BLOCK_NODES - 1].next = pool->free_list;
+            pool->free_list = block; //lint 26 (pool block, freed by flow_alt_pool_free_all)
         }
-        block[FLOW_ALT_POOL_BLOCK_NODES - 1].next = pool->free_list;
-        pool->free_list = block; //lint 26 (pool block, freed by flow_alt_pool_free_all)
+
+        union flow_alt_pool_node* node = pool->free_list;
+        pool->free_list = node->next;
+        /*
+            Recycled nodes carry stale bytes from their previous life (only the
+            leading `next` field was written while parked on the free list).
+            Callers rely on calloc-style zero defaults for fields they don't set
+            explicitly (e.g. value_kind/value), so zero the node every time it is
+            handed out, not just on first carve from a fresh block.
+        */
+        memset(&node->alt, 0, sizeof(node->alt));
+        pool->live_count++;
+        /*
+            Not actually heap-owned -- recycled from the pool above and returned
+            to it by flow_alt_pool_release, never freed individually. It enters the ownership
+            contract here, at the use site, with the lint below.
+        */
+        p_result = &node->alt; //lint 78
     }
-
-    union flow_alt_pool_node* node = pool->free_list;
-    pool->free_list = node->next;
-    /*
-        Recycled nodes carry stale bytes from their previous life (only the
-        leading `next` field was written while parked on the free list).
-        Callers rely on calloc-style zero defaults for fields they don't set
-        explicitly (e.g. value_kind/value), so zero the node every time it is
-        handed out, not just on first carve from a fresh block.
-    */
-    memset(&node->alt, 0, sizeof(node->alt));
-    pool->live_count++;
-    /*
-        Not actually heap-owned -- recycled from the pool above and returned
-        to it by flow_alt_pool_release, never freed individually. It enters the ownership
-        contract here, at the use site, with the lint below.
-    */
-    return &node->alt; //lint 78
+    catch
+    {
+    }
+    return p_result;
 }
 
 static void flow_alt_pool_free_all(_Clear struct flow_alt_pool* pool)
@@ -73804,14 +73992,16 @@ static bool flow_alternatives_grow(struct flow_alternatives* vs)
     return false;
 }
 
-void flow_alternatives_add(struct flow_alternatives* vs, const struct flow_alternative* p_alternative)
+int flow_alternatives_add(struct flow_alternatives* vs, const struct flow_alternative* p_alternative)
 {
+    int error = 0;
     try
     {
         /*
             O(vs->size) dedup scan. To add many alternatives use
             flow_alternatives_push and one flow_alternatives_remove_duplicates.
         */
+        bool found = false;
         for (int i = 0; i < vs->size; i++)
         {
             if (flow_value_is_same(vs->data[i], p_alternative) &&
@@ -73821,31 +74011,38 @@ void flow_alternatives_add(struct flow_alternatives* vs, const struct flow_alter
                     vs->data[i]->p_narrowed_from == p_alternative->p_narrowed_from &&
                     vs->data[i]->contradicted == p_alternative->contradicted) //lint 33 33 33 33 33 33
             {
-                return;
+                found = true;
+                break;
             }
         }
 
-        if (!flow_alternatives_grow(vs))
+        if (!found)
         {
-            throw;
-        }
+            if (!flow_alternatives_grow(vs))
+            {
+                throw;
+            }
 
-        struct flow_alternative* _Owner p_new = flow_alt_pool_alloc(&g_flow_alt_pool);
-        if (p_new == NULL)
-        {
-            throw;
+            struct flow_alternative* _Owner p_new = flow_alt_pool_alloc(&g_flow_alt_pool);
+            if (p_new == NULL)
+            {
+                throw;
+            }
+            *p_new = *p_alternative;
+            vs->data[vs->size] = p_new; /*MOVED*/
+            vs->size++; //lint 33 assert
         }
-        *p_new = *p_alternative;
-        vs->data[vs->size] = p_new; /*MOVED*/
-        vs->size++; //lint 33 assert
     }
     catch
     {
+        error = ENOMEM;
     }
+    return error;
 }
 
-void flow_alternatives_push(struct flow_alternatives* vs, const struct flow_alternative* p_alternative)
+int flow_alternatives_push(struct flow_alternatives* vs, const struct flow_alternative* p_alternative)
 {
+    int error = 0;
     try
     {
         if (!flow_alternatives_grow(vs))
@@ -73864,12 +74061,14 @@ void flow_alternatives_push(struct flow_alternatives* vs, const struct flow_alte
     }
     catch
     {
+        error = ENOMEM;
     }
+    return error;
 }
 
 struct flow_alt_sort_item
 {
-    const struct flow_alternative* _Nonnull p_alternative;
+    const struct flow_alternative* _Notnull p_alternative;
     int index;
 };
 
@@ -73978,8 +74177,9 @@ static bool flow_alternative_same_except_origin(const struct flow_alternative* a
         a->contradicted == b->contradicted;
 }
 
-void flow_alternatives_remove_duplicates(struct flow_alternatives* vs)
+int flow_alternatives_remove_duplicates(struct flow_alternatives* vs)
 {
+    int error = 0;
     /*
         One value reached through many arms (an arm that did not write the object
         re-tags it with the arm) keeps one copy per origin. Past this many the
@@ -74006,6 +74206,7 @@ void flow_alternatives_remove_duplicates(struct flow_alternatives* vs)
         is_duplicate = calloc((size_t)vs->size, sizeof(bool));
         if (items == NULL || is_duplicate == NULL)
         {
+            error = ENOMEM;
             throw;
         }
 
@@ -74075,10 +74276,12 @@ void flow_alternatives_remove_duplicates(struct flow_alternatives* vs)
     }
     free(items);
     free(is_duplicate);
+    return error;
 }
 
-void flow_alternatives_append(struct flow_alternatives* dst, const struct flow_alternatives* src)
+int flow_alternatives_append(struct flow_alternatives* dst, const struct flow_alternatives* src)
 {
+    int error = 0;
     /*
         Small lists: the linear dedup scan in flow_alternatives_add is cheaper
         than sorting. Big ones: push everything and dedup once, O(n log n).
@@ -74086,19 +74289,23 @@ void flow_alternatives_append(struct flow_alternatives* dst, const struct flow_a
     enum { FLOW_ALT_APPEND_LINEAR_LIMIT = 256 };
     if ((long long)dst->size * src->size <= FLOW_ALT_APPEND_LINEAR_LIMIT)
     {
-        for (int i = 0; i < src->size; i++)
+        for (int i = 0; error == 0 && i < src->size; i++)
         {
-            flow_alternatives_add(dst, src->data[i]); //lint 33
+            error = flow_alternatives_add(dst, src->data[i]); //lint 33
         }
     }
     else
     {
-        for (int i = 0; i < src->size; i++)
+        for (int i = 0; error == 0 && i < src->size; i++)
         {
-            flow_alternatives_push(dst, src->data[i]); //lint 33
+            error = flow_alternatives_push(dst, src->data[i]); //lint 33
         }
-        flow_alternatives_remove_duplicates(dst);
+        if (error == 0)
+        {
+            error = flow_alternatives_remove_duplicates(dst);
+        }
     }
+    return error;
 }
 
 void flow_alternatives_clear(_Clear struct flow_alternatives* vs)
@@ -74385,6 +74592,7 @@ bool flow_alternative_can_be_zero(const struct flow_alternative* alt)
 #include <string.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <errno.h>
 
 
 
@@ -74396,8 +74604,7 @@ bool flow_alternative_can_be_zero(const struct flow_alternative* alt)
 
 enum
 { 
-   FLOW_BRANCH_INITIAL_BUCKETS = 8,
-   FLOW_ALLOCATED_OBJECT_ARENA_MAX_SIZE = 5000
+   FLOW_BRANCH_INITIAL_BUCKETS = 8
 };
 
 
@@ -74461,7 +74668,7 @@ static bool flow_alternatives_same_values(const struct flow_alternatives* a, con
     return true;
 }
 
-void object_set_add(struct object_set* l, const struct object* obj);
+int object_set_add(struct object_set* l, const struct object* obj);
 void object_set_destroy(_Dtor struct object_set* l);
 static bool object_set_table_insert(struct object_set* l, const struct object* obj)
 {
@@ -74503,31 +74710,33 @@ static bool object_set_table_insert(struct object_set* l, const struct object* o
     return false;
 }
 
-void object_set_add(struct object_set* l, const struct object* obj)
+int object_set_add(struct object_set* l, const struct object* obj)
 {
+    int error = 0;
     try
     {
-        if (object_set_table_insert(l, obj))
+        /* true: already present */
+        if (!object_set_table_insert(l, obj))
         {
-            return; /* already present */
-        }
-
-        if (l->size == l->capacity)
-        {
-            int new_capacity = l->capacity ? l->capacity * 2 : 8;
-            const struct object** _Owner p = realloc(l->items, new_capacity * sizeof(struct object*));
-            if (p == NULL)
+            if (l->size == l->capacity)
             {
-                throw;
+                int new_capacity = l->capacity ? l->capacity * 2 : 8;
+                const struct object** _Owner p = realloc(l->items, new_capacity * sizeof(struct object*));
+                if (p == NULL)
+                {
+                    throw;
+                }
+                l->items = p; //lint 26  (realloc semantics)
+                l->capacity = new_capacity;
             }
-            l->items = p; //lint 26  (realloc semantics)
-            l->capacity = new_capacity;
+            l->items[l->size++] = obj; //lint 33
         }
-        l->items[l->size++] = obj; //lint 33
     }
     catch
     {
+        error = ENOMEM;
     }
+    return error;
 }
 
 void object_set_destroy(_Dtor struct object_set* l)
@@ -74871,6 +75080,32 @@ struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Opt m, c
     }
 }
 
+struct flow_key_alternatives* flow_branch_own_entry(struct flow_branch* _Opt m, const struct object* obj)
+{
+    struct flow_key_alternatives* p_entry = NULL;
+    if (m != NULL)
+    {
+        p_entry = flow_branch_find(m, obj);
+        if (p_entry == NULL)
+        {
+            const struct flow_key_alternatives* p_source = flow_branch_search_up(m->p_parent_map, obj);
+            p_entry = flow_branch_find_add(m, obj);
+            if (p_entry != NULL && p_source != NULL)
+            {
+                /* push, not add: the source has no duplicates and index i must stay index i */
+                for (int i = 0; p_entry != NULL && i < p_source->alternatives.size; i++)
+                {
+                    if (flow_alternatives_push(&p_entry->alternatives, p_source->alternatives.data[i]) != 0) //lint 33
+                    {
+                        p_entry = NULL;
+                    }
+                }
+            }
+        }
+    }
+    return p_entry;
+}
+
 /* a side of an entry pair: made at function entry or at a call (_Opt, same object), it holds in the whole body and never closes in a join */
 bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind)
 {
@@ -74896,157 +75131,204 @@ bool flow_branch_is_under_same_object(const struct flow_branch* _Opt p_map)
     return under_same_object;
 }
 
-void flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
+int flow_branch_set_object_moved(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
 {
-    if (m == NULL)
-        return;
-
-    if (obj->members.head)
-    {
-        for (const struct object* member = obj->members.head; member; member = member->next)
-        {
-            flow_branch_set_object_moved(m, member, p_token);
-        }
-        return;
-    }
-
-    struct flow_key_alternatives* e = flow_branch_find_add(m, obj);
-    if (e == NULL) return;
-    bool copied_from_above = false;
-    if (e->alternatives.size == 0)
-    {
-        /*
-            The values are in a map above (set before the if, moved inside it):
-            the move happens to them on this path. Without them the pointer
-            would lose its target and read as "may be null".
-        */
-        const struct flow_key_alternatives* p_above = flow_branch_search_up(m->p_parent_map, obj);
-        if (p_above != NULL)
-        {
-            flow_alternatives_append(&e->alternatives, &p_above->alternatives);
-            copied_from_above = true;
-        }
-    }
-    if (e->alternatives.size == 0)
-    {
-        struct flow_alternative a =
-        {
-            .value_kind = FLOW_VALUE_KIND_SIGNED,
-            .value = {.i = ANY_VALUE},
-            .value_relation = FLOW_RELATION_ANY,
-            .imaginary = FLOW_IMAGINARY_MOVED,
-            .p_origin_map = m,
-            .p_origin_token = p_token
-        };
-        flow_alternatives_add(&e->alternatives, &a);
-    }
-    else
-    {
-        for (int i = 0; i < e->alternatives.size; i++)
-        {
-            /*
-                Update .line too, not just .imaginary: .line is what the
-                eventual "object 'p' is moved (see line N)" diagnostic
-                reports, and it must point at WHERE THE MOVE HAPPENED, not
-                wherever this alternative was last seeded (e.g. the
-                declaration/initializer line). Leaving the old .line behind
-                pointed a double-free/use-after-move report at the variable's
-                declaration instead of the first free()/move -- confirmed via
-                `p = malloc(1); free(p); free(p);` reporting "(see line
-                <declaration>)" instead of "(see line <first free>)".
-                User-reported.
-            */
-            e->alternatives.data[i]->imaginary = FLOW_IMAGINARY_MOVED; //lint 33
-            e->alternatives.data[i]->p_origin_token = p_token; //lint 33
-
-            /*
-                A variable's value copied from above is moved on this path (what it
-                points to ended here too); a same-object side is kept. Not for a
-                member: with a pointer carried by a loop the same member is reached
-                as several objects, and the move of one would be read on the others.
-            */
-            if (copied_from_above && obj->parent == NULL &&
-                !flow_branch_is_under_same_object(e->alternatives.data[i]->p_origin_map)) //lint 33
-            {
-                e->alternatives.data[i]->p_origin_map = m; //lint 33
-            }
-        }
-    }
-}
-
-void flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
-{
-    if (m == NULL)
-        return;
-
+    int error = 0;
     try
     {
-        if (obj->members.head)
+        if (m == NULL)
+        {
+            /* nothing to set */
+        }
+        else if (obj->members.head)
         {
             for (const struct object* member = obj->members.head; member; member = member->next)
             {
-                flow_branch_set_object_zero(m, member, p_token);
+                if (flow_branch_set_object_moved(m, member, p_token) != 0)
+                {
+                    throw;
+                }
             }
-            return;
         }
-        struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
-        if (p_flow_key_alternatives == NULL) throw;
-
-        flow_alternatives_clear(&p_flow_key_alternatives->alternatives);
-
-        struct flow_alternative a =
+        else
         {
-            .value_kind = FLOW_VALUE_KIND_SIGNED,
-            .value = {.i = 0},
-            .value_relation = FLOW_RELATION_EQUAL,
-            .imaginary = FLOW_IMAGINARY_NONE,
-            .p_origin_map = m,
-            .p_origin_token = p_token
-        };
-        flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a);
+            struct flow_key_alternatives* e = flow_branch_find_add(m, obj);
+            if (e == NULL)
+            {
+                throw;
+            }
+            bool copied_from_above = false;
+            if (e->alternatives.size == 0)
+            {
+                /*
+                    The values are in a map above (set before the if, moved inside it):
+                    the move happens to them on this path. Without them the pointer
+                    would lose its target and read as "may be null".
+                */
+                const struct flow_key_alternatives* p_above = flow_branch_search_up(m->p_parent_map, obj);
+                if (p_above != NULL)
+                {
+                    if (flow_alternatives_append(&e->alternatives, &p_above->alternatives) != 0)
+                    {
+                        throw;
+                    }
+                    copied_from_above = true;
+                }
+            }
+            if (e->alternatives.size == 0)
+            {
+                struct flow_alternative a =
+                {
+                    .value_kind = FLOW_VALUE_KIND_SIGNED,
+                    .value = {.i = ANY_VALUE},
+                    .value_relation = FLOW_RELATION_ANY,
+                    .imaginary = FLOW_IMAGINARY_MOVED,
+                    .p_origin_map = m,
+                    .p_origin_token = p_token
+                };
+                if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                {
+                    throw;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < e->alternatives.size; i++)
+                {
+                    /*
+                        Update .line too, not just .imaginary: .line is what the
+                        eventual "object 'p' is moved (see line N)" diagnostic
+                        reports, and it must point at WHERE THE MOVE HAPPENED, not
+                        wherever this alternative was last seeded (e.g. the
+                        declaration/initializer line). Leaving the old .line behind
+                        pointed a double-free/use-after-move report at the variable's
+                        declaration instead of the first free()/move -- confirmed via
+                        `p = malloc(1); free(p); free(p);` reporting "(see line
+                        <declaration>)" instead of "(see line <first free>)".
+                        User-reported.
+                    */
+                    e->alternatives.data[i]->imaginary = FLOW_IMAGINARY_MOVED; //lint 33
+                    e->alternatives.data[i]->p_origin_token = p_token; //lint 33
+
+                    /*
+                        A variable's value copied from above is moved on this path (what it
+                        points to ended here too); a same-object side is kept. Not for a
+                        member: with a pointer carried by a loop the same member is reached
+                        as several objects, and the move of one would be read on the others.
+                    */
+                    if (copied_from_above && obj->parent == NULL &&
+                        !flow_branch_is_under_same_object(e->alternatives.data[i]->p_origin_map)) //lint 33
+                    {
+                        e->alternatives.data[i]->p_origin_map = m; //lint 33
+                    }
+                }
+            }
+        }
     }
     catch
     {
+        error = ENOMEM;
     }
+    return error;
 }
 
-void flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
+int flow_branch_set_object_zero(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
 {
-    if (m == NULL)
-        return;
-
+    int error = 0;
     try
     {
-        if (obj->members.head)
+        if (m == NULL)
+        {
+            /* nothing to set */
+        }
+        else if (obj->members.head)
         {
             for (const struct object* member = obj->members.head; member; member = member->next)
             {
-                flow_branch_set_object_uninitialized(m, member, p_token);
+                if (flow_branch_set_object_zero(m, member, p_token) != 0)
+                {
+                    throw;
+                }
             }
-            return;
         }
-        struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
-        if (p_flow_key_alternatives == NULL) throw;
-
-        flow_alternatives_clear(&p_flow_key_alternatives->alternatives);
-
-        struct flow_alternative a =
+        else
         {
-            .value_kind = FLOW_VALUE_KIND_SIGNED,
-            .value = {.i = UNINITIALIZED_VALUE},
-            .value_relation = FLOW_RELATION_UNINITIALIZED,
-            .imaginary = FLOW_IMAGINARY_NONE,
-            .p_origin_map = m,
-            .p_origin_token = p_token
-        };
-        flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a);
+            struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
+            if (p_flow_key_alternatives == NULL) throw;
+
+            flow_alternatives_clear(&p_flow_key_alternatives->alternatives);
+
+            struct flow_alternative a =
+            {
+                .value_kind = FLOW_VALUE_KIND_SIGNED,
+                .value = {.i = 0},
+                .value_relation = FLOW_RELATION_EQUAL,
+                .imaginary = FLOW_IMAGINARY_NONE,
+                .p_origin_map = m,
+                .p_origin_token = p_token
+            };
+            if (flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a) != 0)
+            {
+                throw;
+            }
+        }
     }
     catch
     {
+        error = ENOMEM;
     }
+    return error;
 }
 
-static void flow_branch_set_object_any_core(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
+int flow_branch_set_object_uninitialized(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
+{
+    int error = 0;
+    try
+    {
+        if (m == NULL)
+        {
+            /* nothing to set */
+        }
+        else if (obj->members.head)
+        {
+            for (const struct object* member = obj->members.head; member; member = member->next)
+            {
+                if (flow_branch_set_object_uninitialized(m, member, p_token) != 0)
+                {
+                    throw;
+                }
+            }
+        }
+        else
+        {
+            struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
+            if (p_flow_key_alternatives == NULL) throw;
+
+            flow_alternatives_clear(&p_flow_key_alternatives->alternatives);
+
+            struct flow_alternative a =
+            {
+                .value_kind = FLOW_VALUE_KIND_SIGNED,
+                .value = {.i = UNINITIALIZED_VALUE},
+                .value_relation = FLOW_RELATION_UNINITIALIZED,
+                .imaginary = FLOW_IMAGINARY_NONE,
+                .p_origin_map = m,
+                .p_origin_token = p_token
+            };
+            if (flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a) != 0)
+            {
+                throw;
+            }
+        }
+    }
+    catch
+    {
+        error = ENOMEM;
+    }
+    return error;
+}
+
+static int flow_branch_set_object_any_core(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees);
 
 /*
     A call may modify what the pointer members of its argument point to, one
@@ -75072,252 +75354,319 @@ static void flow_branch_set_object_any_core(struct flow_branch* _Opt m, const st
 
     reach_pointees: any other pointee may have been modified (the deep model).
 */
-static void flow_branch_set_pointees_any(struct flow_branch* m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
+static int flow_branch_set_pointees_any(struct flow_branch* m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
 {
-    if (!type_is_pointer(&obj->type))
-        return;
-
-    const bool release = release_owned_pointees && type_is_owner(&obj->type);
-    if (!release && !reach_pointees)
-        return;
-
-    struct flow_key_alternatives* e = flow_branch_search_up(m, obj);
-    if (e == NULL || e->alternatives.size == 0)
-        return;
-
-    const struct object** _Owner pointees = calloc(e->alternatives.size, sizeof pointees[0]);
-    if (pointees == NULL)
-        return;
-
-    int count = 0;
-    for (int i = 0; i < e->alternatives.size; i++)
+    int error = 0;
+    const struct object** _Owner pointees = NULL;
+    try
     {
-        struct flow_alternative* a = e->alternatives.data[i]; //lint 33
-        if (a &&
-                a->value_kind == FLOW_VALUE_KIND_PTR &&
-                a->value.p != NULL &&
-                a->value.p != obj)
+        const bool release = release_owned_pointees && type_is_owner(&obj->type);
+        struct flow_key_alternatives* e = (type_is_pointer(&obj->type) && (release || reach_pointees))
+            ? flow_branch_search_up(m, obj)
+            : NULL;
+
+        if (e != NULL && e->alternatives.size > 0)
         {
-            pointees[count++] = a->value.p;
+            pointees = calloc(e->alternatives.size, sizeof pointees[0]);
+            if (pointees == NULL)
+            {
+                throw;
+            }
+
+            int count = 0;
+            for (int i = 0; i < e->alternatives.size; i++)
+            {
+                struct flow_alternative* a = e->alternatives.data[i]; //lint 33
+                if (a &&
+                        a->value_kind == FLOW_VALUE_KIND_PTR &&
+                        a->value.p != NULL &&
+                        a->value.p != obj)
+                {
+                    pointees[count++] = a->value.p;
+                }
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                /* the worst case: whoever set it to "any" may have freed the old pointee */
+                const int pointee_error = release ?
+                    flow_branch_set_object_lifetime_ended(m, pointees[i], p_token) :
+                    flow_branch_set_object_any_core(m, pointees[i], p_token, enable_cake_contracts, false, false);
+                if (pointee_error != 0)
+                {
+                    throw;
+                }
+            }
         }
     }
-
-    for (int i = 0; i < count; i++)
+    catch
     {
-        /* the worst case: whoever set it to "any" may have freed the old pointee */
-        if (release)
-            flow_branch_set_object_lifetime_ended(m, pointees[i], p_token);
-        else
-            flow_branch_set_object_any_core(m, pointees[i], p_token, enable_cake_contracts, false, false);
+        error = ENOMEM;
     }
 
     free(pointees);
+    return error;
 }
 
 /* the pointee keeps its state; what its pointer members point to becomes ANY */
-void flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts)
+int flow_branch_set_reachable_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts)
 {
-    if (m == NULL)
-        return;
-
-    if (obj->members.head)
+    int error = 0;
+    if (m != NULL)
     {
-        for (const struct object* member = obj->members.head; member; member = member->next)
+        if (obj->members.head)
         {
-            flow_branch_set_reachable_any_n(m, member, p_token, enable_cake_contracts);
+            for (const struct object* member = obj->members.head; error == 0 && member; member = member->next)
+            {
+                error = flow_branch_set_reachable_any_n(m, member, p_token, enable_cake_contracts);
+            }
         }
-        return;
+        else
+        {
+            /* through const the owned objects are not released, only possibly modified */
+            error = flow_branch_set_pointees_any(m, obj, p_token, enable_cake_contracts, false, true);
+        }
     }
-
-    /* through const the owned objects are not released, only possibly modified */
-    flow_branch_set_pointees_any(m, obj, p_token, enable_cake_contracts, false, true);
+    return error;
 }
 
 /*
     release_owned_pointees: what obj's owner pointer members point to may have been freed.
     reach_pointees: what obj's pointer members point to (one level deep) becomes ANY.
 */
-void flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
+int flow_branch_set_object_any_n(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
 {
-    flow_branch_set_object_any_core(m, obj, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
+    return flow_branch_set_object_any_core(m, obj, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
 }
 
-static void flow_branch_set_object_any_core(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
+static int flow_branch_set_object_any_core(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token, bool enable_cake_contracts, bool release_owned_pointees, bool reach_pointees)
 {
-    if (m == NULL)
-        return;
-
+    int error = 0;
     try
     {
-        if (obj->members.head)
+        if (m == NULL)
+        {
+            /* nothing to set */
+        }
+        else if (obj->members.head)
         {
             for (const struct object* member = obj->members.head; member; member = member->next)
             {
-                flow_branch_set_object_any_core(m, member, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
-            }
-            return;
-        }
-
-        /* one level deep only: the pointees' own pointer members are not followed */
-        flow_branch_set_pointees_any(m, obj, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees);
-
-        struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
-        if (p_flow_key_alternatives == NULL) throw;
-        flow_alternatives_clear(&p_flow_key_alternatives->alternatives);
-
-        /*
-            A plain FLOW_VALUE_KIND_SIGNED/ANY alternative is read by
-            flow_alternative_can_be_zero as "could be zero" regardless of
-            the object's actual type -- fine for scalars, but wrong for a
-            non-optional pointer member: its own type already guarantees it
-            can never be null, "unknown value" or not. Without this,
-            invalidating a struct's members (e.g. after passing &x to a
-            plain mutable-pointer parameter, or through a _Out call) made
-            every non-_Opt pointer member of that struct look
-            possibly-null afterward, even though nothing could have made it
-            null -- found via a user-reported false positive:
-
-             struct X { int* p_non_null; };
-             struct X x = make();
-             f(&x);                  // f(struct X*), plain mutable pointer
-             int y = *x.p_non_null;  // "possible null pointer dereference"
-
-            Seed a NOT_EQUAL-0 PTR alternative instead for that case, so the
-            member is still correctly treated as "unknown identity, but
-            definitely non-null" -- the same guarantee flow3 already gives a
-            non-_Opt pointer PARAMETER on entry.
-        */
-        if (
-                type_is_pointer(&obj->type) &&
-                type_is_nonnull(&obj->type))
-        {
-            struct flow_alternative a =
-            {
-                .value_kind = FLOW_VALUE_KIND_PTR,
-                .value = {.p = NULL},
-                .value_relation = FLOW_RELATION_NOT_EQUAL,
-                .imaginary = FLOW_IMAGINARY_NONE,
-                .p_origin_map = m,
-                .p_origin_token = p_token
-            };
-            flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a);
-            return;
-        }
-
-        struct flow_alternative a =
-        {
-            .value_kind = FLOW_VALUE_KIND_SIGNED,
-            .value = {.i = ANY_VALUE},
-            .value_relation = FLOW_RELATION_ANY,
-            .imaginary = FLOW_IMAGINARY_NONE,
-            .p_origin_map = m,
-            .p_origin_token = p_token
-        };
-        flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a);
-    }
-    catch
-    {
-    }
-}
-
-void flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
-{
-    if (m == NULL)
-        return;
-
-    if (obj->members.head)
-    {
-        for (const struct object* member = obj->members.head; member; member = member->next)
-        {
-            flow_branch_set_object_lifetime_ended(m, member, p_token);
-        }
-        return;
-    }
-    struct flow_key_alternatives* e = flow_branch_find_add(m, obj);
-    if (e == NULL)
-    {
-        return;
-    }
-    if (e->alternatives.size == 0)
-    {
-
-        struct flow_alternative a =
-        {
-            .value_kind = FLOW_VALUE_KIND_SIGNED,
-            .value = {.i = UNINITIALIZED_VALUE},
-            .value_relation = FLOW_RELATION_UNINITIALIZED,
-            .imaginary = FLOW_IMAGINARY_NONE,
-            .p_origin_map = m,
-            .p_origin_token = p_token
-        };
-        flow_alternatives_add(&e->alternatives, &a);
-
-    }
-
-    for (int i = 0; i < e->alternatives.size; i++)
-    {
-        /*
-           Preserve MOVED: a moved owner reaching the end of its scope is
-           fine, and overwriting the flag would make a later exit pass
-           (e.g. the enclosing compound's defer list after a return already
-           checked the object) report a false "owner not moved".
-        */
-        if (e->alternatives.data[i]->imaginary != FLOW_IMAGINARY_MOVED) //lint 33
-        {
-            e->alternatives.data[i]->imaginary = FLOW_IMAGINARY_ENDED; //lint 33
-            /*
-                The "(see line N)" in the eventual diagnostic must point at
-                where the lifetime actually ended, not wherever this
-                alternative happened to be seeded (e.g. an earlier read of
-                the same member) -- otherwise it misdirects the reader to
-                an unrelated line.
-            */
-            e->alternatives.data[i]->p_origin_token = p_token; //lint 33
-            /* the lifetime ends on this path, not on the arm that wrote the value; a same-object side is kept */
-            if (!flow_branch_is_under_same_object(e->alternatives.data[i]->p_origin_map)) //lint 33
-            {
-                e->alternatives.data[i]->p_origin_map = m; //lint 33
-            }
-        }
-    }
-}
-
-void flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token)
-{
-    if (m == NULL)
-        return;
-
-    if (obj->members.head)
-    {
-        for (const struct object* member = obj->members.head; member; member = member->next)
-        {
-            flow_branch_apply_dtor_or_clear_effect(m, member, is_clear, p_token);
-        }
-        return;
-    }
-
-    if (type_is_owner(&obj->type) && type_is_pointer(&obj->type))
-    {
-        struct flow_key_alternatives* e = flow_branch_search_up(m, obj);
-        if (e)
-        {
-            for (int i = 0; i < e->alternatives.size; i++)
-            {
-                struct flow_alternative* a = e->alternatives.data[i]; //lint 33
-                if (a &&
-                        a->value_kind == FLOW_VALUE_KIND_PTR &&
-                        a->value.p != NULL)
+                if (flow_branch_set_object_any_core(m, member, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees) != 0)
                 {
-                    flow_branch_set_object_lifetime_ended(m, a->value.p, p_token);
+                    throw;
+                }
+            }
+        }
+        else
+        {
+            /* one level deep only: the pointees' own pointer members are not followed */
+            if (flow_branch_set_pointees_any(m, obj, p_token, enable_cake_contracts, release_owned_pointees, reach_pointees) != 0)
+            {
+                throw;
+            }
+
+            struct flow_key_alternatives* p_flow_key_alternatives = flow_branch_find_add(m, obj);
+            if (p_flow_key_alternatives == NULL) throw;
+            flow_alternatives_clear(&p_flow_key_alternatives->alternatives);
+
+            /*
+                A plain FLOW_VALUE_KIND_SIGNED/ANY alternative is read by
+                flow_alternative_can_be_zero as "could be zero" regardless of
+                the object's actual type -- fine for scalars, but wrong for a
+                non-optional pointer member: its own type already guarantees it
+                can never be null, "unknown value" or not. Without this,
+                invalidating a struct's members (e.g. after passing &x to a
+                plain mutable-pointer parameter, or through a _Out call) made
+                every non-_Opt pointer member of that struct look
+                possibly-null afterward, even though nothing could have made it
+                null -- found via a user-reported false positive:
+
+                 struct X { int* p_non_null; };
+                 struct X x = make();
+                 f(&x);                  // f(struct X*), plain mutable pointer
+                 int y = *x.p_non_null;  // "possible null pointer dereference"
+
+                Seed a NOT_EQUAL-0 PTR alternative instead for that case, so the
+                member is still correctly treated as "unknown identity, but
+                definitely non-null" -- the same guarantee flow3 already gives a
+                non-_Opt pointer PARAMETER on entry.
+            */
+            if (
+                    type_is_pointer(&obj->type) &&
+                    type_is_nonnull(&obj->type))
+            {
+                struct flow_alternative a =
+                {
+                    .value_kind = FLOW_VALUE_KIND_PTR,
+                    .value = {.p = NULL},
+                    .value_relation = FLOW_RELATION_NOT_EQUAL,
+                    .imaginary = FLOW_IMAGINARY_NONE,
+                    .p_origin_map = m,
+                    .p_origin_token = p_token
+                };
+                if (flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a) != 0)
+                {
+                    throw;
+                }
+            }
+            else
+            {
+                struct flow_alternative a =
+                {
+                    .value_kind = FLOW_VALUE_KIND_SIGNED,
+                    .value = {.i = ANY_VALUE},
+                    .value_relation = FLOW_RELATION_ANY,
+                    .imaginary = FLOW_IMAGINARY_NONE,
+                    .p_origin_map = m,
+                    .p_origin_token = p_token
+                };
+                if (flow_alternatives_add(&p_flow_key_alternatives->alternatives, &a) != 0)
+                {
+                    throw;
                 }
             }
         }
     }
+    catch
+    {
+        error = ENOMEM;
+    }
+    return error;
+}
 
-    if (is_clear)
-        flow_branch_set_object_zero(m, obj, p_token);
-    else
-        flow_branch_set_object_uninitialized(m, obj, p_token);
+int flow_branch_set_object_lifetime_ended(struct flow_branch* _Opt m, const struct object* obj, const struct token* _Opt p_token)
+{
+    int error = 0;
+    try
+    {
+        if (m == NULL)
+        {
+            /* nothing to set */
+        }
+        else if (obj->members.head)
+        {
+            for (const struct object* member = obj->members.head; member; member = member->next)
+            {
+                if (flow_branch_set_object_lifetime_ended(m, member, p_token) != 0)
+                {
+                    throw;
+                }
+            }
+        }
+        else
+        {
+            struct flow_key_alternatives* e = flow_branch_find_add(m, obj);
+            if (e == NULL)
+            {
+                throw;
+            }
+            if (e->alternatives.size == 0)
+            {
+                struct flow_alternative a =
+                {
+                    .value_kind = FLOW_VALUE_KIND_SIGNED,
+                    .value = {.i = UNINITIALIZED_VALUE},
+                    .value_relation = FLOW_RELATION_UNINITIALIZED,
+                    .imaginary = FLOW_IMAGINARY_NONE,
+                    .p_origin_map = m,
+                    .p_origin_token = p_token
+                };
+                if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                {
+                    throw;
+                }
+            }
+
+            for (int i = 0; i < e->alternatives.size; i++)
+            {
+                /*
+                   Preserve MOVED: a moved owner reaching the end of its scope is
+                   fine, and overwriting the flag would make a later exit pass
+                   (e.g. the enclosing compound's defer list after a return already
+                   checked the object) report a false "owner not moved".
+                */
+                if (e->alternatives.data[i]->imaginary != FLOW_IMAGINARY_MOVED) //lint 33
+                {
+                    e->alternatives.data[i]->imaginary = FLOW_IMAGINARY_ENDED; //lint 33
+                    /*
+                        The "(see line N)" in the eventual diagnostic must point at
+                        where the lifetime actually ended, not wherever this
+                        alternative happened to be seeded (e.g. an earlier read of
+                        the same member) -- otherwise it misdirects the reader to
+                        an unrelated line.
+                    */
+                    e->alternatives.data[i]->p_origin_token = p_token; //lint 33
+                    /* the lifetime ends on this path, not on the arm that wrote the value; a same-object side is kept */
+                    if (!flow_branch_is_under_same_object(e->alternatives.data[i]->p_origin_map)) //lint 33
+                    {
+                        e->alternatives.data[i]->p_origin_map = m; //lint 33
+                    }
+                }
+            }
+        }
+    }
+    catch
+    {
+        error = ENOMEM;
+    }
+    return error;
+}
+
+int flow_branch_apply_dtor_or_clear_effect(struct flow_branch* _Opt m, const struct object* obj, bool is_clear, const struct token* _Opt p_token)
+{
+    int error = 0;
+    try
+    {
+        if (m == NULL)
+        {
+            /* nothing to set */
+        }
+        else if (obj->members.head)
+        {
+            for (const struct object* member = obj->members.head; member; member = member->next)
+            {
+                if (flow_branch_apply_dtor_or_clear_effect(m, member, is_clear, p_token) != 0)
+                {
+                    throw;
+                }
+            }
+        }
+        else
+        {
+            if (type_is_owner(&obj->type) && type_is_pointer(&obj->type))
+            {
+                struct flow_key_alternatives* e = flow_branch_search_up(m, obj);
+                if (e)
+                {
+                    for (int i = 0; i < e->alternatives.size; i++)
+                    {
+                        struct flow_alternative* a = e->alternatives.data[i]; //lint 33
+                        if (a &&
+                                a->value_kind == FLOW_VALUE_KIND_PTR &&
+                                a->value.p != NULL &&
+                                flow_branch_set_object_lifetime_ended(m, a->value.p, p_token) != 0)
+                        {
+                            throw;
+                        }
+                    }
+                }
+            }
+
+            const int effect_error = is_clear ?
+                flow_branch_set_object_zero(m, obj, p_token) :
+                flow_branch_set_object_uninitialized(m, obj, p_token);
+            if (effect_error != 0)
+            {
+                throw;
+            }
+        }
+    }
+    catch
+    {
+        error = ENOMEM;
+    }
+    return error;
 }
 
 static void flow_branch_free_entries(struct flow_branch* m);
@@ -75384,12 +75733,10 @@ static void flow_branch_free_entries(struct flow_branch* m)
     m->num_of_entries = 0;
 }
 
-static void flow_branch_move_entries(struct flow_branch* restrict dest, struct flow_branch* restrict src)
+static int flow_branch_move_entries(struct flow_branch* restrict dest, struct flow_branch* restrict src)
 {
-    if (src->buckets == NULL)
-        return;
-
-    for (int i = 0; i < src->num_of_buckets; i++)
+    int error = 0;
+    for (int i = 0; src->buckets != NULL && i < src->num_of_buckets; i++)
     {
         struct flow_key_alternatives* _Owner e = src->buckets[i];
         while (e)
@@ -75406,12 +75753,14 @@ static void flow_branch_move_entries(struct flow_branch* restrict dest, struct f
             else
             {
                 flow_alternatives_clear(&e->alternatives);
+                error = ENOMEM;
             }
             free(e);
             e = next;
         }
         src->buckets[i] = NULL;
     }
+    return error;
 }
 
 static struct flow_key_alternatives* flow_branch_arm_find_entry(const struct flow_branch* arm, const struct flow_branch* parent, const struct object* obj)
@@ -75427,8 +75776,11 @@ static struct flow_key_alternatives* flow_branch_arm_find_entry(const struct flo
     return NULL;
 }
 
-void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms)
+int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms)
 {
+    /* a failure is recorded and the merge goes on, so temp and the arms are still cleaned up */
+    int error = 0;
+
     /*
         Write into a temporary map parented to parent so pre-branch
         reads are clean and don't see our own partial writes.
@@ -75479,7 +75831,10 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
             {
                 for (const struct flow_key_alternatives* e = cur->buckets[j]; e; e = e->next)
                 {
-                    object_set_add(&objs, e->p_obj_key);
+                    if (object_set_add(&objs, e->p_obj_key) != 0)
+                    {
+                        error = ENOMEM;
+                    }
                 }
             }
         }
@@ -75492,6 +75847,7 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
         struct flow_key_alternatives* p_temp_entry = flow_branch_find_add(&temp, obj);
         if (p_temp_entry == NULL)
         {
+            error = ENOMEM;
             continue;
         }
         flow_alternatives_clear(&p_temp_entry->alternatives);
@@ -75552,9 +75908,15 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
             {
                 struct flow_alternative tagged = *agreed->data[k]; //lint 33
                 /* keep the alternative's own pre-merge origin */
-                flow_alternatives_push(&p_temp_entry->alternatives, &tagged);
+                if (flow_alternatives_push(&p_temp_entry->alternatives, &tagged) != 0)
+                {
+                    error = ENOMEM;
+                }
             }
-            flow_alternatives_remove_duplicates(&p_temp_entry->alternatives);
+            if (flow_alternatives_remove_duplicates(&p_temp_entry->alternatives) != 0)
+            {
+                error = ENOMEM;
+            }
             continue;
         }
 
@@ -75571,7 +75933,10 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
             {
                 for (int k = 0; k < p_entry->alternatives.size; k++)
                 {
-                    flow_alternatives_push(&p_temp_entry->alternatives, p_entry->alternatives.data[k]); //lint 33
+                    if (flow_alternatives_push(&p_temp_entry->alternatives, p_entry->alternatives.data[k]) != 0) //lint 33
+                    {
+                        error = ENOMEM;
+                    }
                 }
             }
             else
@@ -75613,7 +75978,10 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
                             }
                         }
                         tagged.p_origin_token = a2->p_origin_token;
-                        flow_alternatives_push(&p_temp_entry->alternatives, &tagged);
+                        if (flow_alternatives_push(&p_temp_entry->alternatives, &tagged) != 0)
+                        {
+                            error = ENOMEM;
+                        }
                     }
                 }
                 else if (!type_is_pointer(&obj->type))
@@ -75627,17 +75995,26 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
                         .p_origin_map = arms[j],
                         .p_origin_token = NULL
                     };
-                    flow_alternatives_push(&p_temp_entry->alternatives, &unknown);
+                    if (flow_alternatives_push(&p_temp_entry->alternatives, &unknown) != 0)
+                    {
+                        error = ENOMEM;
+                    }
                 }
             }
         }
-        flow_alternatives_remove_duplicates(&p_temp_entry->alternatives);
+        if (flow_alternatives_remove_duplicates(&p_temp_entry->alternatives) != 0)
+        {
+            error = ENOMEM;
+        }
     }
 
     object_set_destroy(&objs);
 
     /* Move all merged results from temp into parent, then clean up temp. */
-    flow_branch_move_entries(parent, &temp);
+    if (flow_branch_move_entries(parent, &temp) != 0)
+    {
+        error = ENOMEM;
+    }
     flow_branch_clear(&temp);
 
     /*
@@ -75721,18 +76098,21 @@ void flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch
             flow_branch_free_entries(cur);
         }
     }
+    return error;
 }
 
-void flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b)
+int flow_branch_merge_a_b(struct flow_branch* parent, const struct flow_branch* a, const struct flow_branch* b)
 {
     const struct flow_branch* arms[2] = { a, b };
-    flow_branch_merge_arms(parent, arms, 2);
+    return flow_branch_merge_arms(parent, arms, 2);
 }
 
-void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
-                                          const struct flow_branch* _Opt p_retag_origin,
-                                          bool full_state, bool join_reached_before)
+int flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_branch* _Opt p_src,
+                                         const struct flow_branch* _Opt p_retag_origin,
+                                         bool full_state, bool join_reached_before)
 {
+    /* a failure is recorded and the walk goes on, so objs is still destroyed */
+    int error = 0;
     struct object_set objs = { 0 };
 
     for (const struct flow_branch* cur = p_src; cur; cur = cur->p_parent_map)
@@ -75760,7 +76140,10 @@ void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_br
         {
             for (const struct flow_key_alternatives* e = cur->buckets[i]; e; e = e->next)
             {
-                object_set_add(&objs, e->p_obj_key);
+                if (object_set_add(&objs, e->p_obj_key) != 0)
+                {
+                    error = ENOMEM;
+                }
             }
         }
     }
@@ -75770,7 +76153,10 @@ void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_br
     {
         for (struct flow_key_alternatives* e = p_join->buckets[i]; e; e = e->next)
         {
-            object_set_add(&objs, e->p_obj_key);
+            if (object_set_add(&objs, e->p_obj_key) != 0)
+            {
+                error = ENOMEM;
+            }
         }
     }
 
@@ -75786,15 +76172,17 @@ void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_br
         struct flow_key_alternatives* p_join_entry = flow_branch_find_add(p_join, obj);
         if (p_join_entry == NULL)
         {
+            error = ENOMEM;
             continue;
         }
         if (!full_state && join_reached_before && is_new_in_join && p_join->p_parent_map != NULL)
         {
             /* earlier jumps did not write it: they arrived with the value above p_join */
             const struct flow_key_alternatives* p_earlier_entry = flow_branch_search_up(p_join->p_parent_map, obj);
-            if (p_earlier_entry != NULL)
+            if (p_earlier_entry != NULL &&
+                flow_alternatives_append(&p_join_entry->alternatives, &p_earlier_entry->alternatives) != 0)
             {
-                flow_alternatives_append(&p_join_entry->alternatives, &p_earlier_entry->alternatives);
+                error = ENOMEM;
             }
         }
         if (p_retag_origin != NULL)
@@ -75839,16 +76227,20 @@ void flow_branch_accumulate_into_join(struct flow_branch* p_join, struct flow_br
                 {
                     tagged.p_origin_map = p_retag_origin;
                 }
-                flow_alternatives_add(&p_join_entry->alternatives, &tagged);
+                if (flow_alternatives_add(&p_join_entry->alternatives, &tagged) != 0)
+                {
+                    error = ENOMEM;
+                }
             }
         }
-        else
+        else if (flow_alternatives_append(&p_join_entry->alternatives, &p_src_entry->alternatives) != 0)
         {
-            flow_alternatives_append(&p_join_entry->alternatives, &p_src_entry->alternatives);
+            error = ENOMEM;
         }
     }
 
     object_set_destroy(&objs);
+    return error;
 }
 
 struct flow_branch* flow_branch_arena_new_branch(struct flow_branch_arena* a,
@@ -75889,16 +76281,30 @@ const struct flow_branch* flow_alternative_narrowed_provenance(const struct flow
 }
 
 /* a copy of label, a ready string printed as it is */
-void flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label)
+int flow_branch_set_label(struct flow_branch* _Opt m, const char* _Opt label)
 {
-    if (m != NULL && label != NULL)
+    int error = 0;
+    try
     {
-        free(m->label);
-        m->label = strdup(label);
+        if (m != NULL && label != NULL)
+        {
+            char* _Owner p_copy = strdup(label);
+            if (p_copy == NULL)
+            {
+                throw;
+            }
+            free(m->label);
+            m->label = p_copy;
+        }
     }
+    catch
+    {
+        error = ENOMEM;
+    }
+    return error;
 }
 
-static const char* _Nonnull flow_branch_kind_name(enum flow_branch_kind kind)
+static const char* _Notnull flow_branch_kind_name(enum flow_branch_kind kind)
 {
     switch (kind)
     {
@@ -76066,6 +76472,7 @@ void flow_branch_raw_dump(const struct flow_branch* _Opt map, const struct flow_
 #include <stdlib.h>
 #include <stdint.h>
 #include <limits.h>
+#include <errno.h>
 
 #include <stdio.h>
 
@@ -76086,6 +76493,8 @@ struct flow_true_false_branches
 };
  
 static void flow_check_dianostic_suppression(struct flow_ctx* ctx, const struct token* p_token);
+static void flow_stop_out_of_memory(struct flow_ctx* ctx);
+static struct flow_key_alternatives* flow_ctx_find_add(struct flow_ctx* ctx, struct flow_branch* _Opt m, const struct object* obj);
 
 
 static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ctx, struct expression* _Opt p_expression);
@@ -76104,7 +76513,7 @@ static bool flow_set_object_signed(struct flow_ctx* ctx,
                                    enum flow_relation relation,
                                    const struct token* _Opt p_token)
 {
-    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
     if (e == NULL)
         return false;
     flow_alternatives_clear(&e->alternatives);
@@ -76117,7 +76526,10 @@ static bool flow_set_object_signed(struct flow_ctx* ctx,
         .p_origin_map = ctx->p_current_flow_branch,
         .p_origin_token = p_token
     };
-    flow_alternatives_add(&e->alternatives, &a);
+    if (flow_alternatives_add(&e->alternatives, &a) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
     return true;
 }
 
@@ -76154,7 +76566,7 @@ static void flow_branch_tag_pointer_target_arm(const struct flow_branch* p_arm);
 static bool flow_target_origins_exclusive(const struct flow_branch* const target_origins[], const struct flow_branch* const* _Opt target_narrowed_from, const struct object* const* _Opt target_objects, int target_count);
 static void flow_tag_exclusive_sides(struct flow_ctx* ctx, struct flow_branch* _Opt p_true, struct flow_branch* _Opt p_false);
 
-static void flow_widen_loop_variant_objects(struct flow_branch* _Opt p_pass1_exit,
+static int flow_widen_loop_variant_objects(struct flow_branch* _Opt p_pass1_exit,
                                             struct flow_branch* _Opt p_pass2_exit,
                                             struct flow_branch** arms,
                                             int num_arms,
@@ -76431,6 +76843,80 @@ static void flow_ctx_start_function(struct flow_ctx* ctx)
     ctx->function_start_time = clock();
 }
 
+/*
+    Out of memory in the flow data: the values are incomplete, so the analysis
+    of this function stops, reported once (like flow_check_limits).
+*/
+static void flow_stop_out_of_memory(struct flow_ctx* ctx)
+{
+    if (!ctx->stopped)
+    {
+        ctx->stopped = true;
+        const struct token* p_token = NULL;
+        if (ctx->p_current_function_declarator != NULL &&
+            ctx->p_current_function_declarator->direct_declarator != NULL)
+        {
+            p_token = ctx->p_current_function_declarator->direct_declarator->name_opt;
+        }
+        if (p_token != NULL)
+        {
+            const struct marker m = { .p_token_begin = p_token, .p_token_end = p_token };
+            diagnostic(W_FLOW_NOT_DONE, ctx->ctx, NULL, &m, "flow analysis of this function was not done: out of memory");
+        }
+    }
+}
+
+/* the flow_branch functions that return NULL on out of memory, stopping the analysis then */
+static struct flow_key_alternatives* flow_ctx_find_add(struct flow_ctx* ctx, struct flow_branch* _Opt m, const struct object* obj)
+{
+    struct flow_key_alternatives* p_entry = flow_branch_find_add(m, obj);
+    if (p_entry == NULL && m != NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    return p_entry;
+}
+
+static struct flow_branch* flow_ctx_arena_new(struct flow_ctx* ctx, struct flow_branch* _Opt parent, enum flow_branch_kind kind)
+{
+    struct flow_branch* p_branch = flow_branch_arena_new(&ctx->flow_branch_arena, parent, kind);
+    if (p_branch == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    return p_branch;
+}
+
+static struct flow_branch* flow_ctx_arena_new_dead(struct flow_ctx* ctx, struct flow_branch* parent, enum flow_branch_kind kind)
+{
+    struct flow_branch* p_branch = flow_branch_arena_new_dead(&ctx->flow_branch_arena, parent, kind);
+    if (p_branch == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    return p_branch;
+}
+
+static struct flow_branch* flow_ctx_arena_new_branch(struct flow_ctx* ctx, struct flow_branch* _Opt parent, bool is_true, const struct expression* _Opt p_expr)
+{
+    struct flow_branch* p_branch = flow_branch_arena_new_branch(&ctx->flow_branch_arena, parent, is_true, p_expr);
+    if (p_branch == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    return p_branch;
+}
+
+static struct object* flow_ctx_object_new(struct flow_ctx* ctx)
+{
+    struct object* p_object = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
+    if (p_object == NULL && ctx->allocated_object_arena.size < FLOW_ALLOCATED_OBJECT_ARENA_MAX_SIZE)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    return p_object;
+}
+
 /* the parameter of the current function whose state was seeded at p_token (parameters are seeded at the first token of their declaration specifiers) */
 static const struct parameter_declaration* flow_find_parameter_seeded_at(const struct flow_ctx* ctx, const struct token* p_token)
 {
@@ -76582,8 +77068,8 @@ static struct flow_true_false_branches flow_ensure_branch_pair(struct flow_ctx* 
     {
         struct flow_branch* base = pair.p_true ? pair.p_true : p_fallback;
 
-        pair.p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, base, true, p_expr);
-        pair.p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, base, false, p_expr);
+        pair.p_true = flow_ctx_arena_new_branch(ctx, base, true, p_expr);
+        pair.p_false = flow_ctx_arena_new_branch(ctx, base, false, p_expr);
         if (pair.p_true == NULL || pair.p_false == NULL)
         {
             /* allocation failure: degrade to the old identity behaviour */
@@ -76607,7 +77093,7 @@ static struct flow_true_false_branches flow_ensure_branch_pair(struct flow_ctx* 
     /* When one arm of an already-distinct branch pair still literally IS p_fallback, wrap it in its own fresh child map -- otherwise the branch body mutating it in place (e.g. marking it unreachable) corrupts the shared ancestor p_fallback and misreports unrelated code as unreachable. */
     if (pair.p_true == p_fallback)
     {
-        struct flow_branch* fresh = flow_branch_arena_new_branch(&ctx->flow_branch_arena, pair.p_true, true, p_expr);
+        struct flow_branch* fresh = flow_ctx_arena_new_branch(ctx, pair.p_true, true, p_expr);
         if (fresh != NULL)
         {
             pair.p_true = fresh;
@@ -76615,7 +77101,7 @@ static struct flow_true_false_branches flow_ensure_branch_pair(struct flow_ctx* 
     }
     if (pair.p_false == p_fallback)
     {
-        struct flow_branch* fresh = flow_branch_arena_new_branch(&ctx->flow_branch_arena, pair.p_false, false, p_expr);
+        struct flow_branch* fresh = flow_ctx_arena_new_branch(ctx, pair.p_false, false, p_expr);
         if (fresh != NULL)
         {
             pair.p_false = fresh;
@@ -76764,15 +77250,21 @@ static void flow_defer_item_set_end_of_lifetime(struct flow_ctx* ctx, const stru
             }
 
             const struct token* p_token = position_token;
-            flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch,
-                                               &p_declarator->object,
-                                               p_token);
+            if (flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch,
+                                                      &p_declarator->object,
+                                                      p_token) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         else if (p_item->compound_literal)
         {
-            flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch,
-                                               &p_item->compound_literal->object,
-                                               position_token);
+            if (flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch,
+                                                      &p_item->compound_literal->object,
+                                                      position_token) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
     }
     catch
@@ -76817,7 +77309,7 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
 
     if (p_object->members.head)
     {
-        struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
         if (e == NULL) return;
 
         flow_alternatives_clear(&e->alternatives);
@@ -76830,7 +77322,10 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
             .p_origin_map = ctx->p_current_flow_branch,
             .p_origin_token = p_token
         };
-        flow_alternatives_add(&e->alternatives, &a);
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
 
         struct object*  p_object_it = p_object->members.head;
         for (; p_object_it; p_object_it = p_object_it->next)
@@ -76886,7 +77381,7 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
     }
 
     {
-        struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
         if (e == NULL)
             return; /* no entry to seed */
 
@@ -76900,7 +77395,10 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
             .p_origin_map = ctx->p_current_flow_branch,
             .p_origin_token = p_token
         };
-        flow_alternatives_add(&e->alternatives, &a);
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
     }
 }
 
@@ -76919,12 +77417,18 @@ static bool flow_outside_decision(struct flow_ctx* ctx,
                                   struct flow_branch** pp_true,
                                   struct flow_branch** pp_false)
 {
-    struct flow_branch* p_true = flow_branch_arena_new(&ctx->flow_branch_arena, p_parent, true_kind);
-    struct flow_branch* p_false = flow_branch_arena_new(&ctx->flow_branch_arena, p_parent, false_kind);
+    struct flow_branch* p_true = flow_ctx_arena_new(ctx, p_parent, true_kind);
+    struct flow_branch* p_false = flow_ctx_arena_new(ctx, p_parent, false_kind);
     flow_tag_branch_pair(ctx, p_true, p_false);
     /* the labels are ready strings: the dump and the diagnostics print them as they are */
-    flow_branch_set_label(p_true, p_true_label);
-    flow_branch_set_label(p_false, p_false_label);
+    if (flow_branch_set_label(p_true, p_true_label) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    if (flow_branch_set_label(p_false, p_false_label) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
     *pp_true = p_true;
     *pp_false = p_false;
     return p_true != NULL && p_false != NULL;
@@ -76981,7 +77485,7 @@ static bool flow_seed_pointer_new(struct flow_ctx* ctx,
         struct object* p_pointed = NULL;
         if (p_pointed_type != NULL)
         {
-            p_pointed = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
+            p_pointed = flow_ctx_object_new(ctx);
             if (p_pointed != NULL)
             {
                 make_object(p_pointed_type, p_pointed, make_state, &ctx->ctx->options.platform);
@@ -77000,7 +77504,10 @@ static bool flow_seed_pointer_new(struct flow_ctx* ctx,
                 .p_origin_map = p_null_map,
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(&p_entry->alternatives, &a);
+            if (flow_alternatives_add(&p_entry->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
 
         /* no pointee: a plain "non-null" alternative with no target */
@@ -77013,7 +77520,10 @@ static bool flow_seed_pointer_new(struct flow_ctx* ctx,
             .p_origin_map = p_nonnull_map,
             .p_origin_token = p_token
         };
-        flow_alternatives_add(&p_entry->alternatives, &a);
+        if (flow_alternatives_add(&p_entry->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
 
         *pp_pointed = p_pointed;
         *pp_nonnull_map = p_nonnull_map;
@@ -77061,7 +77571,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
     {
         if (p_object->members.head)
         {
-            struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
             if (e == NULL) throw;
             flow_alternatives_clear(&e->alternatives);
             struct flow_alternative a =
@@ -77073,7 +77583,10 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 .p_origin_map = ctx->p_current_flow_branch,
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(&e->alternatives, &a);
+            if (flow_alternatives_add(&e->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
 
             for (struct object* p_member = p_object->members.head;
                     p_member != NULL;
@@ -77132,7 +77645,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
         /* Pointer parameter initial state (independent of #pragma safety): non-null at entry unless _Opt => that object only, pointee ANY; _Opt => two correlated null/non-null alternatives (below). */
         if (p_type != NULL &&
                 (type_is_pointer(p_type) || type_is_array(p_type)) &&
-                /* only the parameter itself is non-null unless _Opt; members and pointees are nullable unless _Nonnull */
+                /* only the parameter itself is non-null unless _Opt; members and pointees are nullable unless _Notnull */
                 ((p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) ? !type_is_opt(p_type) : type_is_nonnull(p_type)) &&
                 !in_dtor)
         {
@@ -77157,7 +77670,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
             */
             const bool make_pointee = depth == 0 || type_is_pointed_out(p_type);
 
-            struct flow_key_alternatives* ep = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+            struct flow_key_alternatives* ep = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
             if (ep == NULL)
             {
                 type_destroy(&pointed_type);
@@ -77202,7 +77715,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                         for (struct object* m = p_pointed->members.head; m; m = m->next)
                         {
 
-                            struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, m);
+                            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, m);
                             if (e == NULL) throw;
                             flow_alternatives_clear(&e->alternatives);
                             struct flow_alternative a =
@@ -77214,7 +77727,10 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                                 .p_origin_map = ctx->p_current_flow_branch,
                                 .p_origin_token = p_token
                             };
-                            flow_alternatives_add(&e->alternatives, &a);
+                            if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
 
                         }
                         /* Parent node: NOT_APPLICABLE (aggregate, state lives in members). */
@@ -77224,7 +77740,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                     else
                     {
 
-                        struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_pointed);
+                        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_pointed);
                         if (e == NULL) throw;
                         flow_alternatives_clear(&e->alternatives);
                         struct flow_alternative a =
@@ -77236,7 +77752,10 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                             .p_origin_map = ctx->p_current_flow_branch,
                             .p_origin_token = p_token
                         };
-                        flow_alternatives_add(&e->alternatives, &a);
+                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
 
                     }
                 }
@@ -77252,7 +77771,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                         ss_fprintf(&pointee_ss, "*%s", p_name);
                     }
                     flow_parameter_object_init_r(ctx, p_pointed, &p_pointed->type, pointee_ss.c_str, p_token, depth + 1,
-                        /* a _Dtor pointee may be partially built: its pointers may be null even if _Nonnull (flow.md) */
+                        /* a _Dtor pointee may be partially built: its pointers may be null even if _Notnull (flow.md) */
                         in_dtor || type_is_pointed_dtor(p_type));
                     ss_close(&pointee_ss);
                 }
@@ -77270,7 +77789,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 ((ctx->ctx->options.enable_cake_contracts && !type_is_nonnull(p_type)) || in_dtor)) /* without contracts the code has no annotations: assume nothing, stay ANY */
         {
             /* p = new_opt() */
-            struct flow_key_alternatives* ep = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+            struct flow_key_alternatives* ep = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
             if (ep == NULL) throw;
             struct object* p_pointed = NULL;
             struct flow_branch* p_nonnull_map = NULL;
@@ -77300,7 +77819,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
             {
                 /* Write both p_pointed alternatives (normal init from p_nonnull_map, does_not_exist from p_null_map) directly and atomically instead of via flow_parameter_object_init, which either loses the origin stamp (NULL type) or overwrites the entry before it's stamped (real type, recursive expansion). */
 
-                struct flow_key_alternatives* eo = flow_branch_find_add(ctx->p_current_flow_branch, p_pointed);
+                struct flow_key_alternatives* eo = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_pointed);
                 if (eo == NULL) throw;
                 flow_alternatives_clear(&eo->alternatives);
 
@@ -77315,7 +77834,18 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                     .p_origin_map = p_nonnull_map,
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&eo->alternatives, &a);
+
+                /* a pointer pointee is a pointer value; a _Notnull one (`T* _Notnull* _Opt p`) is non-null once p is, with no target yet (made on demand) */
+                if (type_is_pointer(&p_pointed->type))
+                {
+                    a.value_kind = FLOW_VALUE_KIND_PTR;
+                    a.value.p = NULL;
+                    a.value_relation = (type_is_nonnull(&p_pointed->type) && !in_dtor) ? FLOW_RELATION_NOT_EQUAL : FLOW_RELATION_ANY;
+                }
+                if (flow_alternatives_add(&eo->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
 
                 /*
                     p_pointed's members are not seeded here: after narrowing they follow their
@@ -77333,7 +77863,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 parameters, call results and members reached this way hold some
                 value.
             */
-            struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_object);
+            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
             if (e == NULL) throw;
             flow_alternatives_clear(&e->alternatives);
             struct flow_alternative a =
@@ -77345,7 +77875,10 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 .p_origin_map = ctx->p_current_flow_branch,
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(&e->alternatives, &a);
+            if (flow_alternatives_add(&e->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
     }
     catch
@@ -77752,7 +78285,10 @@ static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_state
             {
                 p_selection_statement->p_hidden_expression = calloc(1, sizeof(struct expression));
                 if (p_selection_statement->p_hidden_expression == NULL)
+                {
+                    flow_stop_out_of_memory(ctx);
                     throw;
+                }
             }
             p_hidden_expression = p_selection_statement->p_hidden_expression;
             p_hidden_expression->expression_type = EXPR_PRIMARY_DECLARATOR;
@@ -77845,16 +78381,25 @@ static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_state
             {
                 if (true_reached_the_end && false_reached_the_end)
                 {
-                    flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_false);
+                    if (flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 else if (true_reached_the_end)
                 {
-                    flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_true);
+                    if (flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_true) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     p_only_arm = cond_pair.p_true;
                 }
                 else if (false_reached_the_end)
                 {
-                    flow_branch_merge_a_b(p_before, cond_pair.p_false, cond_pair.p_false);
+                    if (flow_branch_merge_a_b(p_before, cond_pair.p_false, cond_pair.p_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     p_only_arm = cond_pair.p_false;
                 }
                 else
@@ -77873,7 +78418,10 @@ static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_state
                 {
                     if (true_reached_the_end)
                     {
-                        flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_true);
+                        if (flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_true) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                     else
                     {
@@ -77882,11 +78430,17 @@ static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_state
                 }
                 else if (true_reached_the_end)
                 {
-                    flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_false);
+                    if (flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 else
                 {
-                    flow_branch_merge_a_b(p_before, cond_pair.p_false, cond_pair.p_false);
+                    if (flow_branch_merge_a_b(p_before, cond_pair.p_false, cond_pair.p_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     p_only_arm = cond_pair.p_false;
                 }
             }
@@ -77941,7 +78495,7 @@ static void flow_visit_try_statement(struct flow_ctx* ctx, struct try_statement*
     struct flow_branch* p_before = ctx->p_current_flow_branch;
 
     /* throw paths are accumulated into this map */
-    struct flow_branch* p_throw_join = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_THROW_JOIN);
+    struct flow_branch* p_throw_join = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_THROW_JOIN);
     if (p_throw_join == NULL)
         return; /* no map to work with */
 
@@ -77949,7 +78503,7 @@ static void flow_visit_try_statement(struct flow_ctx* ctx, struct try_statement*
     ctx->throw_join_reached = false;
 
     /* --- visit the try body --- */
-    struct flow_branch* p_try_branch = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_TRY_BRANCH);
+    struct flow_branch* p_try_branch = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_TRY_BRANCH);
     /*
         Finishing the try and throwing never happen on the same path:
         `try { p = f(); } catch { delete(p); p = 0; } if (p) p->x;` reads x from
@@ -77984,7 +78538,7 @@ static void flow_visit_try_statement(struct flow_ctx* ctx, struct try_statement*
     if (p_try_statement->catch_secondary_block_opt)
     {
         /* --- visit the catch body, starting from the throw-join map --- */
-        struct flow_branch* p_catch_branch = flow_branch_arena_new(&ctx->flow_branch_arena, p_throw_join, FLOW_BRANCH_CATCH_BRANCH);
+        struct flow_branch* p_catch_branch = flow_ctx_arena_new(ctx, p_throw_join, FLOW_BRANCH_CATCH_BRANCH);
         if (p_catch_branch != NULL && !throw_join_reached)
         {
             /* no throw: the catch body is dead code */
@@ -77997,17 +78551,26 @@ static void flow_visit_try_statement(struct flow_ctx* ctx, struct try_statement*
         /* No catch map (arena empty): treat as an empty catch arm. */
         if (try_reached_the_end && catch_reached_the_end && p_catch_branch != NULL)
         {
-            flow_branch_merge_a_b(p_before, p_try_branch, p_catch_branch);
+            if (flow_branch_merge_a_b(p_before, p_try_branch, p_catch_branch) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         else if (try_reached_the_end)
         {
             /* catch jumps away (or has no map); only the try-branch outcome matters */
-            flow_branch_merge_a_b(p_before, p_try_branch, p_try_branch);
+            if (flow_branch_merge_a_b(p_before, p_try_branch, p_try_branch) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         else if (catch_reached_the_end && p_catch_branch != NULL)
         {
             /* try jumps away; only the catch-branch outcome matters */
-            flow_branch_merge_a_b(p_before, p_catch_branch, p_catch_branch);
+            if (flow_branch_merge_a_b(p_before, p_catch_branch, p_catch_branch) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         else
         {
@@ -78037,7 +78600,10 @@ static void flow_visit_try_statement(struct flow_ctx* ctx, struct try_statement*
         }
         if (num_arms > 0)
         {
-            flow_branch_merge_arms(p_before, arms, num_arms);
+            if (flow_branch_merge_arms(p_before, arms, num_arms) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
     }
 
@@ -78067,8 +78633,8 @@ static void flow_visit_switch_statement(struct flow_ctx* ctx, struct selection_s
         }
 
         struct flow_branch* p_before = ctx->p_current_flow_branch;
-        struct flow_branch* p_body = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_SWITCH_BODY);
-        struct flow_branch* p_break_join = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_BREAK_JOIN);
+        struct flow_branch* p_body = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_SWITCH_BODY);
+        struct flow_branch* p_break_join = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_BREAK_JOIN);
         if (p_body == NULL || p_break_join == NULL)
         {
             throw; /* no map to work with */
@@ -78160,7 +78726,10 @@ static void flow_visit_switch_statement(struct flow_ctx* ctx, struct selection_s
             }
             if (num_arms > 0)
             {
-                flow_branch_merge_arms(p_before, arms, num_arms);
+                if (flow_branch_merge_arms(p_before, arms, num_arms) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             else
             {
@@ -78268,7 +78837,7 @@ static void flow_visit_generic_selection(struct flow_ctx* ctx, struct generic_se
     }
 }
 
-const char* _Nonnull flow_get_only_member_name(const char* member_designator)
+const char* _Notnull flow_get_only_member_name(const char* member_designator)
 {
     const char* s = member_designator;
     const char* dot = s;
@@ -78508,7 +79077,10 @@ static void flow_add_same_object_target(struct flow_ctx* ctx,
                 .p_origin_map = p_same,
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(&p_dest_entry->alternatives, &a);
+            if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             p_same->same_object_of_parameters = is_parameter;
         }
     }
@@ -78679,6 +79251,10 @@ static void flow_finding_record(struct flow_ctx* ctx,
     if (ctx->p_current_flow_branch != NULL && ctx->p_current_flow_branch->is_unreachable)
         return;
 
+    /* the analysis stopped (out of memory): the values are incomplete */
+    if (ctx->stopped)
+        return;
+
     const int line = p_marker->p_token_begin ? p_marker->p_token_begin->line : 0;
     bool is_new = false;
     struct flow_reported_finding* p = flow_finding_find_add(ctx, p_object, line, diagnostic_id, &is_new);
@@ -78747,6 +79323,14 @@ static void flow_findings_flush(struct flow_ctx* ctx)
         struct flow_reported_finding* p = &ctx->p_reported_findings[i];
         if (p->message_offset < 0 || ctx->findings_text.c_str == NULL)
             continue;
+
+        /* the analysis stopped (out of memory) while it was pending: dropped, the values were incomplete */
+        if (ctx->stopped)
+        {
+            p->message_offset = -1;
+            continue;
+        }
+
         const char* message = ctx->findings_text.c_str + p->message_offset;
 
         enum diagnostic_id id = (enum diagnostic_id)p->diagnostic_id;
@@ -78834,7 +79418,7 @@ static void flow_findings_end(struct flow_ctx* ctx)
 struct flow_access_name_link
 {
     const struct flow_access_name_link* p_previous;
-    const char* _Nonnull member_designator;
+    const char* _Notnull member_designator;
 };
 
 /* "*p" / "p" for the root, "p->a.b" / "s.a.b" below it */
@@ -79212,7 +79796,7 @@ static void flow_check_object_access(struct flow_ctx* ctx,
                 ss_fprintf(&null_ss,
                            p_dest_governing_type == NULL ? "'%s' may be null, but is declared non-nullable" :
                            type_is_array(p_dest_governing_type) ? "'%s' may be null, but the elements of the array parameter are not nullable" :
-                               "'%s' may be null, but the parameter requires _Nonnull there",
+                               "'%s' may be null, but the parameter requires _Notnull there",
                            bare_name);
                 flow_finding_record(ctx, p_object_src, W_FLOW_NULLABLE_TO_NON_NULLABLE, &marker,
                                     p_alternative, ctx->p_current_flow_branch,
@@ -79439,7 +80023,7 @@ static void flow_set_pointee_after_call(struct flow_ctx* ctx, const struct objec
 {
     if (nullability == 0 || !type_is_pointer(&pointee->type))
         return;
-    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, pointee);
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, pointee);
     if (e == NULL)
         return;
     flow_alternatives_clear(&e->alternatives);
@@ -79452,11 +80036,17 @@ static void flow_set_pointee_after_call(struct flow_ctx* ctx, const struct objec
         .p_origin_map = ctx->p_current_flow_branch,
         .p_origin_token = p_token
     };
-    flow_alternatives_add(&e->alternatives, &a);
+    if (flow_alternatives_add(&e->alternatives, &a) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
     if (nullability == 2)
     {
         a.value_relation = FLOW_RELATION_EQUAL;
-        flow_alternatives_add(&e->alternatives, &a);
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
     }
 }
 
@@ -79543,7 +80133,7 @@ static void flow_apply_pointee_param_effect(struct flow_ctx* ctx,
     /* Also check the pointee for uninitialized / moved state (when the argument itself is read). */
     const bool source_uninit = type_is_uninit(&p_expression->object.type) || type_is_pointed_uninit(&p_expression->object.type);
     const bool check_uninitialized = flow_param_reads_pointee(ctx, &p_object_dest->type) && !source_uninit;
-    /* the parameter says if its pointee may be null: an array its elements, `T* _Nonnull* p` says *p may not, `T** p` says it may */
+    /* the parameter says if its pointee may be null: an array its elements, `T* _Notnull* p` says *p may not, `T** p` says it may */
     const struct type* gov =
         type_is_array(&p_object_dest->type) ? &p_object_dest->type :
         pointee_nullability != 0 ? p_object_dest->type.next : NULL;
@@ -79578,23 +80168,82 @@ static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Opt p_arr
     }
 
     struct type item_type = get_array_item_type(&p_array->type);
-    const unsigned long long max_elements = p_array->type.array_num_elements > 1000 ? 1000 : p_array->type.array_num_elements;
-    for (unsigned long long k = 0; k < max_elements; k++)
+    try
     {
-        struct object* _Owner p_new_element = calloc(1, sizeof(struct object));
-        if (p_new_element == NULL)
+        const unsigned long long max_elements = p_array->type.array_num_elements > 1000 ? 1000 : p_array->type.array_num_elements;
+        for (unsigned long long k = 0; k < max_elements; k++)
         {
-            break;
+            struct object* _Owner p_new_element = calloc(1, sizeof(struct object));
+            if (p_new_element == NULL)
+            {
+                throw;
+            }
+            char designator[200] = { 0 };
+            snprintf(designator, sizeof designator, "%s[%llu]", p_array->member_designator ? p_array->member_designator : "", k);
+            make_object_with_member_designator(&item_type, p_new_element, designator, MAKE_STATE_ANY_LAZY_ARRAYS, &ctx->ctx->options.platform);
+            p_new_element->parent = p_array;
+            flow_parameter_object_init_r(ctx, p_new_element, &p_new_element->type, p_new_element->member_designator, p_token, 1, false);
+            object_list_push(&p_array->members, p_new_element);
         }
-        char designator[200] = { 0 };
-        snprintf(designator, sizeof designator, "%s[%llu]", p_array->member_designator ? p_array->member_designator : "", k);
-        make_object_with_member_designator(&item_type, p_new_element, designator, MAKE_STATE_ANY_LAZY_ARRAYS, &ctx->ctx->options.platform);
-        p_new_element->parent = p_array;
-        flow_parameter_object_init_r(ctx, p_new_element, &p_new_element->type, p_new_element->member_designator, p_token, 1, false);
-        object_list_push(&p_array->members, p_new_element);
+    }
+    catch
+    {
+        /* the array is missing elements */
+        flow_stop_out_of_memory(ctx);
     }
     type_destroy(&item_type);
     ctx->p_current_flow_branch = p_current;
+}
+
+/*
+    Alternative i of p_entry, when it is a non-null pointer with no target,
+    gets *pp_pointee, made on first use: one pointee per entry (owner-if-else-052.c).
+    Returns the entry to keep walking (the owned copy once written), NULL on out of memory.
+*/
+static const struct flow_key_alternatives* flow_pointee_resolve_at(struct flow_ctx* ctx,
+                                                                         const struct type* p_pointer_type,
+                                                                         const struct flow_key_alternatives* p_entry,
+                                                                         int i,
+                                                                         struct object* * pp_pointee)
+{
+    const struct flow_key_alternatives* p_result = p_entry;
+    const struct flow_alternative* p_alternative = p_entry->alternatives.data[i]; //lint 33
+    if (p_alternative->value_kind == FLOW_VALUE_KIND_PTR &&
+        p_alternative->value.p == NULL &&
+        p_alternative->value_relation == FLOW_RELATION_NOT_EQUAL &&
+        !type_is_void_ptr(p_pointer_type))
+    {
+        if (*pp_pointee == NULL)
+        {
+            struct object* p_new_pointee = flow_ctx_object_new(ctx);
+            if (p_new_pointee != NULL)
+            {
+                /* make_object, not flow_object_init: an _Opt member is not asserted possibly null, so `if (p->q)` can narrow it (safety-049) */
+                struct type pointed_type = type_remove_pointer(p_pointer_type);
+                make_object(&pointed_type, p_new_pointee, MAKE_STATE_ANY, &ctx->ctx->options.platform);
+                type_destroy(&pointed_type);
+            }
+            *pp_pointee = p_new_pointee;
+        }
+
+        /* no pointee past the arena limit: the value stays without a target */
+        if (*pp_pointee != NULL)
+        {
+            struct flow_key_alternatives* p_owned = flow_branch_own_entry(ctx->p_current_flow_branch, p_entry->p_obj_key);
+            if (p_owned != NULL && i < p_owned->alternatives.size)
+            {
+                p_owned->alternatives.data[i]->value.p = *pp_pointee; //lint 33
+                p_owned->alternatives.data[i]->value_relation = FLOW_RELATION_EQUAL; //lint 33
+                p_result = p_owned;
+            }
+            else
+            {
+                flow_stop_out_of_memory(ctx);
+                p_result = NULL;
+            }
+        }
+    }
+    return p_result;
 }
 
 static void flow_check_object_init_assigment(struct flow_ctx* ctx,
@@ -79757,10 +80406,13 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
 
                 if (!src_member_state_known)
                 {
-                    flow_branch_set_object_any_n(ctx->p_current_flow_branch, p_object_dest,
-                                              p_expression->first_token,
-                                              ctx->ctx->options.enable_cake_contracts,
-                                              flow_calls_release_owned_pointees(ctx), false);
+                    if (flow_branch_set_object_any_n(ctx->p_current_flow_branch, p_object_dest,
+                                                     p_expression->first_token,
+                                                     ctx->ctx->options.enable_cake_contracts,
+                                                     flow_calls_release_owned_pointees(ctx), false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     return;
                 }
             }
@@ -79791,8 +80443,11 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 {
                     while (member_dest)
                     {
-                        flow_branch_set_object_zero(ctx->p_current_flow_branch, member_dest,
-                                                 p_expression->first_token);
+                        if (flow_branch_set_object_zero(ctx->p_current_flow_branch, member_dest,
+                                                        p_expression->first_token) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                         member_dest = member_dest->next;
                     }
                 }
@@ -79805,7 +80460,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 type_is_pointer(&p_object_dest->type))
         {
             struct flow_key_alternatives* e =
-                flow_branch_find_add(ctx->p_current_flow_branch, p_object_dest);
+                flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object_dest);
             if (e == NULL) throw;
             /* like &array[0] when the array is known, so its lifetime can be checked (issue #210) */
             struct flow_alternatives decayed = { 0 };
@@ -79828,7 +80483,10 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
                 };
-                flow_alternatives_add(&decayed, &a);
+                if (flow_alternatives_add(&decayed, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
 
             if (decayed.size == 0)
@@ -79842,7 +80500,10 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
                 };
-                flow_alternatives_add(&decayed, &a);
+                if (flow_alternatives_add(&decayed, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
 
             flow_alternatives_clear(&e->alternatives);
@@ -79860,7 +80521,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                   type_is_function(&p_designator->declarator->object.type))))
         {
             struct flow_key_alternatives* e =
-                flow_branch_find_add(ctx->p_current_flow_branch, p_object_dest);
+                flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object_dest);
             if (e == NULL) throw;
             flow_alternatives_clear(&e->alternatives);
             struct flow_alternative a =
@@ -79872,7 +80533,10 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 .p_origin_map = ctx->p_current_flow_branch,
                 .p_origin_token = p_expression->first_token
             };
-            flow_alternatives_add(&e->alternatives, &a);
+            if (flow_alternatives_add(&e->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             return;
         }
 
@@ -79921,7 +80585,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 }
 
                 struct flow_key_alternatives* e_any = dest_is_uninitialized
-                    ? flow_branch_find_add(ctx->p_current_flow_branch, p_object_dest)
+                    ? flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object_dest)
                     : NULL;
 
                 if (e_any != NULL)
@@ -79936,7 +80600,10 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                         .p_origin_map = ctx->p_current_flow_branch,
                         .p_origin_token = p_expression->first_token
                     };
-                    flow_alternatives_add(&e_any->alternatives, &a);
+                    if (flow_alternatives_add(&e_any->alternatives, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
             }
             return;
@@ -79945,7 +80612,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
         struct flow_key_alternatives* p_dest_key_alternatives = NULL;
         if (init_type == INIT_OBJ)
         {
-            p_dest_key_alternatives = flow_branch_find_add(ctx->p_current_flow_branch, p_object_dest);
+            p_dest_key_alternatives = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object_dest);
             if (p_dest_key_alternatives == NULL) throw;
             flow_alternatives_clear(&p_dest_key_alternatives->alternatives);
         }
@@ -79959,8 +80626,22 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
         findings_scope_opened = true;
         const int marker_line = marker.p_token_begin ? marker.p_token_begin->line : 0;
 
+        /* the callee's effects and checks need an argument's pointee as an object, one per entry */
+        const bool argument_needs_pointee = init_type == INIT_PARAMETER &&
+            type_is_pointer(&p_object_dest->type) &&
+            type_is_pointer(&p_expression->object.type);
+        struct object* p_argument_pointee = NULL;
+
         for (int ri = 0; ri < p_src_key_alternatives->alternatives.size; ri++)
         {
+            if (argument_needs_pointee)
+            {
+                /* before the filters below: every value of the entry shares the pointee */
+                p_src_key_alternatives = flow_pointee_resolve_at(ctx, &p_expression->object.type, p_src_key_alternatives, ri, &p_argument_pointee);
+                if (p_src_key_alternatives == NULL)
+                    throw;
+            }
+
             const struct flow_alternative* p_src_alternative = p_src_key_alternatives->alternatives.data[ri]; //lint 33
 
             if (ctx->p_source_ref_origin != NULL &&
@@ -80059,9 +80740,12 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                         flow_objects_overlap(p_src_alternative->value.p, p_object_dest);
                     if (type_is_owner(&p_object_dest->type) && !view_here && !self_move)
                     {
-                        flow_branch_set_object_moved(ctx->p_current_flow_branch,
-                                                  p_src_alternative->value.p,
-                                                  p_expression->first_token);
+                        if (flow_branch_set_object_moved(ctx->p_current_flow_branch,
+                                                         p_src_alternative->value.p,
+                                                         p_expression->first_token) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                     continue;
                 }
@@ -80098,7 +80782,10 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     struct flow_alternative null_pointer = *p_src_alternative;
                     null_pointer.value_kind = FLOW_VALUE_KIND_PTR;
                     null_pointer.value.p = NULL;
-                    flow_alternatives_add(&dest_values, &null_pointer);
+                    if (flow_alternatives_add(&dest_values, &null_pointer) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 else if (flow_same_object_side_of(ctx, ctx->p_source_ref_origin) != NULL &&
                          flow_same_object_side_of(ctx, p_src_alternative->p_origin_map) == NULL)
@@ -80106,7 +80793,10 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     /* the value reached through a REF on a same-object side keeps the side */
                     struct flow_alternative copied = dest_value;
                     copied.p_origin_map = flow_origin_more_specific_keep_sides(ctx, copied.p_origin_map, ctx->p_source_ref_origin);
-                    flow_alternatives_add(&dest_values, &copied);
+                    if (flow_alternatives_add(&dest_values, &copied) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 else if (ctx->p_current_flow_branch != NULL &&
                          p_src_alternative->p_origin_map != ctx->p_current_flow_branch &&
@@ -80116,11 +80806,17 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     struct flow_alternative assigned = dest_value;
                     assigned.p_origin_map = ctx->p_current_flow_branch;
                     assigned.p_narrowed_from = flow_alternative_narrowed_provenance(p_src_alternative, ctx->p_current_flow_branch);
-                    flow_alternatives_add(&dest_values, &assigned);
+                    if (flow_alternatives_add(&dest_values, &assigned) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 else
                 {
-                    flow_alternatives_add(&dest_values, &dest_value);
+                    if (flow_alternatives_add(&dest_values, &dest_value) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
             }
 
@@ -80401,9 +81097,12 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
         if (init_type == INIT_OBJ && dest_values.size > 0)
         {
             /* search again: the checks above may have added entries */
-            struct flow_key_alternatives* p_dest_entry = flow_branch_find_add(ctx->p_current_flow_branch, p_object_dest);
+            struct flow_key_alternatives* p_dest_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object_dest);
             if (p_dest_entry == NULL) throw;
-            flow_alternatives_append(&p_dest_entry->alternatives, &dest_values);
+            if (flow_alternatives_append(&p_dest_entry->alternatives, &dest_values) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
 
         /*
@@ -80421,9 +81120,12 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 type_is_owner(&p_object_dest->type) &&
                 !p_object_src->members.head)
         {
-            flow_branch_set_object_moved(ctx->p_current_flow_branch,
-                                      p_object_src,
-                                      p_expression->first_token);
+            if (flow_branch_set_object_moved(ctx->p_current_flow_branch,
+                                             p_object_src,
+                                             p_expression->first_token) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
     }
     catch
@@ -80631,19 +81333,29 @@ static void flow_apply_alloc_contract_to_dest(struct flow_ctx* ctx,
     struct type pointed_type = type_remove_pointer(p_dest_type);
     if (!type_is_void(&pointed_type))
     {
-        struct object* p_pointed = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
+        struct object* p_pointed = flow_ctx_object_new(ctx);
         if (p_pointed != NULL)
         {
             const struct token* p_token = p_src_expression->first_token;
             make_object(&pointed_type, p_pointed, MAKE_STATE_ANY, &ctx->ctx->options.platform);
             if (want_zero)
-                flow_branch_set_object_zero(ctx->p_current_flow_branch, p_pointed, p_token);
+            {
+                if (flow_branch_set_object_zero(ctx->p_current_flow_branch, p_pointed, p_token) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
+            }
             else if (want_uninit)
-                flow_branch_set_object_uninitialized(ctx->p_current_flow_branch, p_pointed, p_token);
+            {
+                if (flow_branch_set_object_uninitialized(ctx->p_current_flow_branch, p_pointed, p_token) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
+            }
 
             /* Repoint the destination's non-null arm; keep its null arm. */
             struct flow_key_alternatives* e =
-                flow_branch_find_add(ctx->p_current_flow_branch, p_object_dest);
+                flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object_dest);
             if (e != NULL)
             {
                 for (int i = 0; i < e->alternatives.size; i++)
@@ -80739,10 +81451,10 @@ static void flow_check_assigment(struct flow_ctx* ctx,
             struct flow_branch* p_kept_arm = NULL;
             if (write_may_miss && p_before != NULL && p_object_dest != NULL && p_object_dest->members.head == NULL)
             {
-                p_written_arm = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_POINTER_TARGET);
-                p_kept_arm = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_POINTER_TARGET);
+                p_written_arm = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_POINTER_TARGET);
+                p_kept_arm = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_POINTER_TARGET);
                 struct flow_key_alternatives* p_kept_entry = (p_written_arm != NULL && p_kept_arm != NULL) ?
-                    flow_branch_find_add(p_kept_arm, p_object_dest) : NULL;
+                    flow_ctx_find_add(ctx, p_kept_arm, p_object_dest) : NULL;
 
                 const struct flow_key_alternatives* p_old = flow_branch_search_up(p_before, p_object_dest);
                 for (int k = 0; p_kept_entry != NULL && p_old != NULL && k < p_old->alternatives.size; k++)
@@ -80754,7 +81466,10 @@ static void flow_check_assigment(struct flow_ctx* ctx,
                     {
                         struct flow_alternative kept = *p_old_alternative;
                         kept.p_origin_map = p_kept_arm;
-                        flow_alternatives_add(&p_kept_entry->alternatives, &kept);
+                        if (flow_alternatives_add(&p_kept_entry->alternatives, &kept) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                 }
 
@@ -80805,14 +81520,20 @@ static void flow_check_assigment(struct flow_ctx* ctx,
                 flow_branch_tag_pointer_target_arm(p_written_arm);
                 ctx->p_current_flow_branch = p_before;
                 const struct flow_branch* const weak_arms[2] = { p_written_arm, p_kept_arm };
-                flow_branch_merge_arms(p_before, weak_arms, 2);
+                if (flow_branch_merge_arms(p_before, weak_arms, 2) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
         }
     }
 
     if (p_before != NULL && target_arm_count > 0)
     {
-        flow_branch_merge_arms(p_before, target_arms, target_arm_count);
+        if (flow_branch_merge_arms(p_before, target_arms, target_arm_count) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
     }
 
     /*
@@ -80842,145 +81563,45 @@ static void flow_check_assigment(struct flow_ctx* ctx,
             }
             if (a->value_kind == FLOW_VALUE_KIND_REF && a->value.p != NULL && !self_move)
             {
-                flow_branch_set_object_moved(ctx->p_current_flow_branch, a->value.p, p_expression_dest->first_token);
+                if (flow_branch_set_object_moved(ctx->p_current_flow_branch, a->value.p, p_expression_dest->first_token) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
         }
     }
 }
 
 /*
-    Make the pointee of a non-null pointer with unknown target, on demand,
-    in the entry holding the pointer's values. Returns that entry, or NULL
-    on out of memory.
+    Make the pointees of a pointer expression's non-null values with no target:
+    one per entry, in each REF target's entry (safety-049) and in the expression's own.
 */
-static const struct flow_key_alternatives* flow_pointer_pointee_on_demand_in(struct flow_ctx* ctx,
-                                                                                 const struct expression* p_pointer_expression,
-                                                                                 const struct object* p_key,
-                                                                                 const struct flow_key_alternatives* _Opt p_left_alternatives);
-
-static const struct flow_key_alternatives* flow_pointer_pointee_on_demand(struct flow_ctx* ctx,
-                                                                              const struct expression* p_pointer_expression,
-                                                                              const struct flow_key_alternatives* _Opt p_left_alternatives)
+static bool flow_pointer_pointee_on_demand(struct flow_ctx* ctx,
+                                           const struct expression* p_pointer_expression,
+                                           const struct flow_key_alternatives* _Opt p_entry)
 {
-    if (ctx->p_current_flow_branch != NULL &&
-        p_left_alternatives != NULL &&
-        type_is_pointer(&p_pointer_expression->object.type))
+    bool ok = true;
+    struct object* p_own_pointee = NULL;
+    for (int i = 0; ok && p_entry != NULL && i < p_entry->alternatives.size; i++)
     {
-        /*
-            Each REF target is made in its own entry (safety-049) and the REFs are
-            kept, so each target is read only with the values its REF can see.
-        */
-        for (int i = 0; i < p_left_alternatives->alternatives.size; i++)
+        const struct flow_alternative* p_alternative = p_entry->alternatives.data[i]; //lint 33
+        if (p_alternative->value_kind == FLOW_VALUE_KIND_REF && p_alternative->value.p != NULL)
         {
-            /* search again: making a pointee may move the entries */
-            const struct flow_key_alternatives* p_refs =
-                flow_branch_search_up(ctx->p_current_flow_branch, &p_pointer_expression->object);
-            if (p_refs == NULL || i >= p_refs->alternatives.size)
+            const struct flow_key_alternatives* p_target = flow_branch_search_up(ctx->p_current_flow_branch, p_alternative->value.p);
+            struct object* p_target_pointee = NULL;
+            for (int k = 0; ok && p_target != NULL && k < p_target->alternatives.size; k++)
             {
-                break;
-            }
-            const struct flow_alternative* p_alternative = p_refs->alternatives.data[i]; //lint 33
-            if (p_alternative->value_kind != FLOW_VALUE_KIND_REF || p_alternative->value.p == NULL)
-            {
-                continue;
-            }
-            const struct flow_key_alternatives* p_resolved =
-                flow_branch_search_up(ctx->p_current_flow_branch, p_alternative->value.p);
-            if (p_resolved != NULL &&
-                flow_pointer_pointee_on_demand_in(ctx, p_pointer_expression, p_alternative->value.p, p_resolved) == NULL)
-            {
-                return NULL;
+                p_target = flow_pointee_resolve_at(ctx, &p_pointer_expression->object.type, p_target, k, &p_target_pointee);
+                ok = p_target != NULL;
             }
         }
-
-        /* the values held by the expression itself, next to the REFs */
-        const struct flow_key_alternatives* p_own =
-            flow_branch_search_up(ctx->p_current_flow_branch, &p_pointer_expression->object);
-        if (p_own == NULL)
+        else
         {
-            p_own = p_left_alternatives;
+            p_entry = flow_pointee_resolve_at(ctx, &p_pointer_expression->object.type, p_entry, i, &p_own_pointee);
+            ok = p_entry != NULL;
         }
-        return flow_pointer_pointee_on_demand_in(ctx, p_pointer_expression, &p_pointer_expression->object, p_own);
     }
-    return p_left_alternatives;
-}
-
-/* flow_pointer_pointee_on_demand for the values of one entry, p_key */
-static const struct flow_key_alternatives* flow_pointer_pointee_on_demand_in(struct flow_ctx* ctx,
-                                                                                 const struct expression* p_pointer_expression,
-                                                                                 const struct object* p_key,
-                                                                                 const struct flow_key_alternatives* _Opt p_left_alternatives)
-{
-    if (p_left_alternatives != NULL)
-    {
-            /*
-                A void-typed pointee (`obj = calloc(...)`, no cast node) cannot resolve
-                members: re-fabricate it with the pointer's real pointed type
-                (branch-merge-loses-ref-nonnull.c).
-            */
-            bool needs_pointee = false;
-            for (int i = 0; i < p_left_alternatives->alternatives.size; i++)
-            {
-                const struct flow_alternative* a = p_left_alternatives->alternatives.data[i]; //lint 33
-                if (a->value_kind == FLOW_VALUE_KIND_PTR &&
-                a->value.p == NULL &&
-                a->value_relation == FLOW_RELATION_NOT_EQUAL)
-                {
-                    needs_pointee = true;
-                    break;
-                }
-            }
-
-            if (needs_pointee)
-            {
-                struct type pointed_type = type_remove_pointer(&p_pointer_expression->object.type);
-                if (!type_is_void(&pointed_type))
-                {
-                    struct flow_alternatives rebuilt = { 0 };
-                    /* Fabricate one pointee for the whole rebuild pass, written straight into p_key's own map entry and found again via ordinary flow_branch_search_up -- one pointee per pass, not one per matching alternative and not a side-cache, so it stays a single logical pointee (owner-if-else-052.c). */
-                    struct object* p_new_shared = NULL;
-                    for (int i = 0; i < p_left_alternatives->alternatives.size; i++)
-                    {
-                        struct flow_alternative a = *p_left_alternatives->alternatives.data[i]; //lint 33
-                        if (a.value_kind == FLOW_VALUE_KIND_PTR &&
-                        a.value.p == NULL &&
-                        a.value_relation == FLOW_RELATION_NOT_EQUAL)
-                        {
-                            if (p_new_shared == NULL)
-                            {
-                                p_new_shared = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
-                                if (p_new_shared != NULL)
-                                {
-                                    make_object(&pointed_type, p_new_shared, MAKE_STATE_ANY, &ctx->ctx->options.platform);
-                                }
-                            }
-
-                            if (p_new_shared != NULL)
-                            {
-                                a.value.p = p_new_shared;
-                                a.value_relation = FLOW_RELATION_EQUAL;
-                            }
-                        }
-                        flow_alternatives_add(&rebuilt, &a);
-                    }
-
-                    struct flow_key_alternatives* e_base = flow_branch_find_add(ctx->p_current_flow_branch, p_key);
-                    if (e_base != NULL)
-                    {
-                        flow_alternatives_clear(&e_base->alternatives);
-                        e_base->alternatives = rebuilt; /* move */
-                        p_left_alternatives = e_base;
-                    }
-                    else
-                    {
-                        flow_alternatives_clear(&rebuilt);
-                        p_left_alternatives = NULL;
-                    }
-                }
-                type_destroy(&pointed_type);
-            }
-    }
-    return p_left_alternatives;
+    return ok;
 }
 
 /* a is b, or one is a member (at any depth) of the other: `&x->y` and `x` overlap */
@@ -81101,7 +81722,12 @@ static void flow_add_resolved_values(struct flow_ctx* ctx, struct flow_alternati
         if (alt->value_kind == FLOW_VALUE_KIND_REF && alt->value.p != NULL)
             flow_add_resolved_values(ctx, p_dest, alt->value.p, alt, depth + 1);
         else
-            flow_alternatives_add(p_dest, alt);
+        {
+            if (flow_alternatives_add(p_dest, alt) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
+        }
     }
 }
 
@@ -81117,7 +81743,7 @@ static struct flow_branch* flow_compile_assert_scratch_new(struct flow_ctx* ctx,
     if (p_function_declarator == NULL || p_function_declarator->p_compile_assert == NULL)
         return NULL;
 
-    return flow_branch_arena_new(&ctx->flow_branch_arena, ctx->p_current_flow_branch, FLOW_BRANCH_MERGE_TEMP);
+    return flow_ctx_arena_new(ctx, ctx->p_current_flow_branch, FLOW_BRANCH_MERGE_TEMP);
 }
 
 static void flow_bind_object_values(struct flow_ctx* ctx,
@@ -81125,7 +81751,7 @@ static void flow_bind_object_values(struct flow_ctx* ctx,
                                     const struct object* p_declared,
                                     const struct object* p_value)
 {
-    struct flow_key_alternatives* p_entry = flow_branch_find_add(p_scratch, p_declared);
+    struct flow_key_alternatives* p_entry = flow_ctx_find_add(ctx, p_scratch, p_declared);
     if (p_entry != NULL)
         flow_add_resolved_values(ctx, &p_entry->alternatives, p_value, NULL, 0);
 }
@@ -81186,11 +81812,14 @@ static void flow_assume_result_compile_asserts(struct flow_ctx* ctx,
         return;
 
     const struct flow_key_alternatives* p_narrowed = flow_branch_search_up(p_assumed, &p_result->object);
-    struct flow_key_alternatives* p_dest = flow_branch_find_add(p_saved, &p_call_expr->object);
+    struct flow_key_alternatives* p_dest = flow_ctx_find_add(ctx, p_saved, &p_call_expr->object);
     if (p_narrowed != NULL && p_dest != NULL)
     {
         flow_alternatives_clear(&p_dest->alternatives);
-        flow_alternatives_append(&p_dest->alternatives, &p_narrowed->alternatives);
+        if (flow_alternatives_append(&p_dest->alternatives, &p_narrowed->alternatives) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
     }
 }
 
@@ -81308,13 +81937,6 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
             flow_visit_expression(ctx, p_arg_expr);
             ctx->p_owner_sink = p_saved_owner_sink;
 
-            /* the callee's effects and checks need the pointee as an object */
-            if (type_is_pointer(p_param_type) && type_is_pointer(&p_arg_expr->object.type))
-            {
-                flow_pointer_pointee_on_demand(ctx, p_arg_expr,
-                                               flow_branch_search_up(ctx->p_current_flow_branch, &p_arg_expr->object));
-            }
-
             ctx->argument_serial++;
             flow_check_object_init_assigment(ctx, p_arg_expr, &param_object, &p_arg_expr->object, INIT_PARAMETER, false, false);
 
@@ -81395,31 +82017,46 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
                 switch (e->kind)
                 {
                     case FLOW_EFFECT_CLEAR:
-                        flow_branch_apply_dtor_or_clear_effect(ctx->p_current_flow_branch, pointee, true, e->p_token);
+                        if (flow_branch_apply_dtor_or_clear_effect(ctx->p_current_flow_branch, pointee, true, e->p_token) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     break;
                     case FLOW_EFFECT_LIFETIME_ENDED:
-                        flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch, pointee, e->p_token);
+                        if (flow_branch_set_object_lifetime_ended(ctx->p_current_flow_branch, pointee, e->p_token) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     break;
                     case FLOW_EFFECT_ANY:
                         
-                        flow_branch_set_object_any_n(ctx->p_current_flow_branch, 
-                            pointee, 
+                        if (flow_branch_set_object_any_n(ctx->p_current_flow_branch,
+                            pointee,
                             e->p_token,
                             ctx->ctx->options.enable_cake_contracts,
-                            flow_calls_release_owned_pointees(ctx), 
-                            flow_calls_reach_pointees(ctx));
+                            flow_calls_release_owned_pointees(ctx),
+                            flow_calls_reach_pointees(ctx)) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
 
                         flow_set_pointee_after_call(ctx, pointee, e->p_token, e->pointee_nullability);
                     break;
                     case FLOW_EFFECT_REACHABLE_ANY:
-                        flow_branch_set_reachable_any_n(ctx->p_current_flow_branch,
-                            pointee, 
+                        if (flow_branch_set_reachable_any_n(ctx->p_current_flow_branch,
+                            pointee,
                             e->p_token,
-                            ctx->ctx->options.enable_cake_contracts);
+                            ctx->ctx->options.enable_cake_contracts) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     break;
 
                     case FLOW_EFFECT_DTOR:
-                        flow_branch_apply_dtor_or_clear_effect(ctx->p_current_flow_branch, pointee, false, e->p_token);
+                        if (flow_branch_apply_dtor_or_clear_effect(ctx->p_current_flow_branch, pointee, false, e->p_token) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     break;
                     default:
                     break;
@@ -81436,7 +82073,10 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
 
             if (p_before != NULL && target_arm_count > 0)
             {
-                flow_branch_merge_arms(p_before, target_arms, target_arm_count);
+                if (flow_branch_merge_arms(p_before, target_arms, target_arm_count) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             group_start = group_end;
         }
@@ -81595,10 +82235,13 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
                                     ctx->p_current_flow_branch = p_target_arm;
                                 }
 
-                                flow_branch_set_object_any_n(ctx->p_current_flow_branch,
-                                                             p_target,
-                                                             p_subscript->first_token,
-                                                             enable_cake_contracts, flow_calls_release_owned_pointees(ctx), false);
+                                if (flow_branch_set_object_any_n(ctx->p_current_flow_branch,
+                                                                 p_target,
+                                                                 p_subscript->first_token,
+                                                                 enable_cake_contracts, flow_calls_release_owned_pointees(ctx), false) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
 
                                 if (p_target_arm != NULL && p_before != NULL)
                                 {
@@ -81615,7 +82258,10 @@ static void flow_invalidate_unknown_index_write(struct flow_ctx* ctx,
 
             if (p_before != NULL && target_arm_count > 0)
             {
-                flow_branch_merge_arms(p_before, target_arms, target_arm_count);
+                if (flow_branch_merge_arms(p_before, target_arms, target_arm_count) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
         }
 
@@ -81670,7 +82316,7 @@ static struct flow_alternative flow_alt_narrowed(const struct flow_alternative* 
     return tagged;
 }
 
-static void narrow_value_by_constant(const struct flow_alternative* alt,
+static int narrow_value_by_constant(const struct flow_alternative* alt,
                                      long long c,
                                      bool is_equal, /* true for ==, false for != */
                                      struct flow_alternatives* true_alts,
@@ -81679,9 +82325,10 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
                                      const struct token* _Opt p_token,
                                      bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */)
 {
+    int error = 0;
     if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
     {
-        return;
+        return error;
     }
 
     /* Extract numeric value from the alternative if possible */
@@ -81703,11 +82350,11 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
     else if (alt->value_kind == FLOW_VALUE_KIND_REF)
     {
         /* REF should have been resolved before calling this function */
-        return;
+        return error;
     }
     else
     {
-        return;
+        return error;
     }
 
     if (alt->value_relation == FLOW_RELATION_EQUAL)
@@ -81716,12 +82363,18 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
         if (result)
         {
             struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-            flow_alternatives_add(true_alts, &tagged);
+            if (flow_alternatives_add(true_alts, &tagged) != 0)
+            {
+                error = ENOMEM;
+            }
         }
         else
         {
             struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-            flow_alternatives_add(false_alts, &tagged);
+            if (flow_alternatives_add(false_alts, &tagged) != 0)
+            {
+                error = ENOMEM;
+            }
         }
     }
     else if (alt->value_relation == FLOW_RELATION_NOT_EQUAL)
@@ -81733,13 +82386,19 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
             {
                 /* == c is false, keep NOT_EQUAL c in false branch only */
                 struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alternatives_add(false_alts, &tagged);
+                if (flow_alternatives_add(false_alts, &tagged) != 0)
+                {
+                    error = ENOMEM;
+                }
             }
             else
             {
                 /* != c is true, keep NOT_EQUAL c in true branch only */
                 struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alternatives_add(true_alts, &tagged);
+                if (flow_alternatives_add(true_alts, &tagged) != 0)
+                {
+                    error = ENOMEM;
+                }
             }
         }
         else
@@ -81769,10 +82428,16 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(true_alts, &a_eq);
+                if (flow_alternatives_add(true_alts, &a_eq) != 0)
+                {
+                    error = ENOMEM;
+                }
                 /* For false branch, keep the original NOT_EQUAL val (we lose the info x != c) */
                 struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                flow_alternatives_add(false_alts, &tagged);
+                if (flow_alternatives_add(false_alts, &tagged) != 0)
+                {
+                    error = ENOMEM;
+                }
             }
             else
             {
@@ -81782,11 +82447,17 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
                 */
                 {
                     struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(true_alts, &tagged);
+                    if (flow_alternatives_add(true_alts, &tagged) != 0)
+                    {
+                        error = ENOMEM;
+                    }
                 }
                 {
                     struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-                    flow_alternatives_add(false_alts, &tagged);
+                    if (flow_alternatives_add(false_alts, &tagged) != 0)
+                    {
+                        error = ENOMEM;
+                    }
                 }
             }
         }
@@ -81827,8 +82498,14 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
                 .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(true_alts, &a_eq);
-            flow_alternatives_add(false_alts, &a_ne);
+            if (flow_alternatives_add(true_alts, &a_eq) != 0)
+            {
+                error = ENOMEM;
+            }
+            if (flow_alternatives_add(false_alts, &a_ne) != 0)
+            {
+                error = ENOMEM;
+            }
         }
         else
         {
@@ -81852,8 +82529,14 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
                 .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(true_alts, &a_ne);
-            flow_alternatives_add(false_alts, &a_eq);
+            if (flow_alternatives_add(true_alts, &a_ne) != 0)
+            {
+                error = ENOMEM;
+            }
+            if (flow_alternatives_add(false_alts, &a_eq) != 0)
+            {
+                error = ENOMEM;
+            }
         }
     }
     else
@@ -81875,15 +82558,28 @@ static void narrow_value_by_constant(const struct flow_alternative* alt,
         struct flow_alternative a_range = flow_alt_narrowed(alt, origin, p_token);
         if (is_equal)
         {
-            flow_alternatives_add(true_alts, &a_eq);
-            flow_alternatives_add(false_alts, &a_range);
+            if (flow_alternatives_add(true_alts, &a_eq) != 0)
+            {
+                error = ENOMEM;
+            }
+            if (flow_alternatives_add(false_alts, &a_range) != 0)
+            {
+                error = ENOMEM;
+            }
         }
         else
         {
-            flow_alternatives_add(true_alts, &a_range);
-            flow_alternatives_add(false_alts, &a_eq);
+            if (flow_alternatives_add(true_alts, &a_range) != 0)
+            {
+                error = ENOMEM;
+            }
+            if (flow_alternatives_add(false_alts, &a_eq) != 0)
+            {
+                error = ENOMEM;
+            }
         }
     }
+    return error;
 }
 
 /*
@@ -81931,7 +82627,7 @@ static enum expression_type flow_swap_relational(enum expression_type op)
     EQUAL value goes to the branch it satisfies, ANY becomes a half-line, the
     rest goes to both branches.
 */
-static void narrow_value_by_relational(const struct flow_alternative* alt,
+static int narrow_value_by_relational(const struct flow_alternative* alt,
                                        long long c,
                                        enum expression_type op, /* var OP c */
                                        struct flow_alternatives* true_alts,
@@ -81939,9 +82635,10 @@ static void narrow_value_by_relational(const struct flow_alternative* alt,
                                        const struct flow_branch* _Opt origin,
                                        const struct token* _Opt p_token)
 {
+    int error = 0;
     if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
     {
-        return;
+        return error;
     }
 
     long long lo = 0, hi = 0;
@@ -81951,8 +82648,11 @@ static void narrow_value_by_relational(const struct flow_alternative* alt,
         /* Concrete value: route to whichever branch it satisfies. */
         bool t = flow_scalar_relation_holds(lo, op, c);
         struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-        flow_alternatives_add(t ? true_alts : false_alts, &tagged);
-        return;
+        if (flow_alternatives_add(t ? true_alts : false_alts, &tagged) != 0)
+        {
+            error = ENOMEM;
+        }
+        return error;
     }
 
     if (alt->value_relation == FLOW_RELATION_ANY &&
@@ -81980,9 +82680,15 @@ static void narrow_value_by_relational(const struct flow_alternative* alt,
             .p_narrowed_from = flow_alternative_narrowed_provenance(alt, origin),
             .p_origin_token = p_token
         };
-        flow_alternatives_add(true_alts, &a_true);
-        flow_alternatives_add(false_alts, &a_false);
-        return;
+        if (flow_alternatives_add(true_alts, &a_true) != 0)
+        {
+            error = ENOMEM;
+        }
+        if (flow_alternatives_add(false_alts, &a_false) != 0)
+        {
+            error = ENOMEM;
+        }
+        return error;
     }
 
     /*
@@ -82020,7 +82726,10 @@ static void narrow_value_by_relational(const struct flow_alternative* alt,
             flow_alt_set_interval(&tagged,
                                   alt_lo > t_lo ? alt_lo : t_lo,
                                   alt_hi < t_hi ? alt_hi : t_hi);
-            flow_alternatives_add(true_alts, &tagged);
+            if (flow_alternatives_add(true_alts, &tagged) != 0)
+            {
+                error = ENOMEM;
+            }
         }
         if (have_f && alt_lo <= f_hi && f_lo <= alt_hi)
         {
@@ -82028,9 +82737,12 @@ static void narrow_value_by_relational(const struct flow_alternative* alt,
             flow_alt_set_interval(&tagged,
                                   alt_lo > f_lo ? alt_lo : f_lo,
                                   alt_hi < f_hi ? alt_hi : f_hi);
-            flow_alternatives_add(false_alts, &tagged);
+            if (flow_alternatives_add(false_alts, &tagged) != 0)
+            {
+                error = ENOMEM;
+            }
         }
-        return;
+        return error;
     }
 
     /*
@@ -82038,8 +82750,15 @@ static void narrow_value_by_relational(const struct flow_alternative* alt,
         branches (conservative fallback).
     */
     struct flow_alternative tagged = flow_alt_narrowed(alt, origin, p_token);
-    flow_alternatives_add(true_alts, &tagged);
-    flow_alternatives_add(false_alts, &tagged);
+    if (flow_alternatives_add(true_alts, &tagged) != 0)
+    {
+        error = ENOMEM;
+    }
+    if (flow_alternatives_add(false_alts, &tagged) != 0)
+    {
+        error = ENOMEM;
+    }
+    return error;
 }
 
 /*
@@ -82129,7 +82848,7 @@ static bool flow_map_has_same_object_fact(const struct flow_branch* _Opt p_map)
 }
 
 /* what `var OP c` says on an arm no value of p_object takes (see flow_alternative.contradicted) */
-static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
+static int flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
                                        const struct object* p_object,
                                        long long c,
                                        enum expression_type op,
@@ -82137,6 +82856,7 @@ static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
                                        const struct flow_branch* p_arm,
                                        const struct token* _Opt p_token)
 {
+    int error = 0;
     enum flow_relation relation = flow_relation_for_op(op, true_branch);
     if (op == EXPR_EQUALITY_EQUAL || op == EXPR_EQUALITY_NOT_EQUAL)
         relation = (op == EXPR_EQUALITY_EQUAL) == true_branch ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL;
@@ -82159,7 +82879,11 @@ static void flow_add_contradicted_fact(struct flow_alternatives* p_arm_values,
         .contradicted = true,
         .p_origin_token = p_token
     };
-    flow_alternatives_add(p_arm_values, &a);
+    if (flow_alternatives_add(p_arm_values, &a) != 0)
+    {
+        error = ENOMEM;
+    }
+    return error;
 }
 
 /*
@@ -82217,7 +82941,10 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
             /* a value merged at a join keeps its side as the narrowed-from map */
             if (ref_on_side && !flow_ref_sees_value(alt, p_value))
             {
-                flow_alternatives_push(&other_side, p_value);
+                if (flow_alternatives_push(&other_side, p_value) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 continue;
             }
             for (int c_index = 0; c_index < p_constants->count; c_index++)
@@ -82225,13 +82952,19 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
                 const long long c = p_constants->values[c_index];
                 if (is_equality)
                 {
-                    narrow_value_by_constant(p_value, c, op == EXPR_EQUALITY_EQUAL,
-                                             &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */);
+                    if (narrow_value_by_constant(p_value, c, op == EXPR_EQUALITY_EQUAL,
+                                                 &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 else
                 {
-                    narrow_value_by_relational(p_value, c, op,
-                                               &true_alts, &false_alts, p_true, p_token);
+                    if (narrow_value_by_relational(p_value, c, op,
+                                                   &true_alts, &false_alts, p_true, p_token) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
             }
         }
@@ -82252,8 +82985,14 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
         {
             for (int k = 0; k < other_side.size; k++)
             {
-                flow_alternatives_push(&true_alts, other_side.data[k]); //lint 33
-                flow_alternatives_push(&false_alts, other_side.data[k]); //lint 33
+                if (flow_alternatives_push(&true_alts, other_side.data[k]) != 0)  //lint 33
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
+                if (flow_alternatives_push(&false_alts, other_side.data[k]) != 0)  //lint 33
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
         }
         flow_alternatives_clear(&other_side);
@@ -82265,16 +83004,22 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
         */
         if (true_alts.size == 0 && false_alts.size > 0)
         {
-            flow_add_contradicted_fact(&true_alts, obj, p_constants->values[0], op, true, p_true, p_token);
+            if (flow_add_contradicted_fact(&true_alts, obj, p_constants->values[0], op, true, p_true, p_token) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         else if (false_alts.size == 0 && true_alts.size > 0)
         {
-            flow_add_contradicted_fact(&false_alts, obj, p_constants->values[0], op, false, p_false, p_token);
+            if (flow_add_contradicted_fact(&false_alts, obj, p_constants->values[0], op, false, p_false, p_token) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
 
         if (true_alts.size > 0)
         {
-            struct flow_key_alternatives* e = flow_branch_find_add(p_true, obj);
+            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, p_true, obj);
             if (e != NULL)
             {
                 flow_alternatives_clear(&e->alternatives);
@@ -82297,7 +83042,7 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
 
         if (false_alts.size > 0)
         {
-            struct flow_key_alternatives* e = flow_branch_find_add(p_false, obj);
+            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, p_false, obj);
             if (e != NULL)
             {
                 flow_alternatives_clear(&e->alternatives);
@@ -82657,7 +83402,7 @@ static struct flow_branch* flow_branch_new_pointer_target_arm(struct flow_ctx* c
     if (flow_origins_compatible(p_target_origin, p_before) &&
         flow_origins_compatible(p_target_narrowed_from, p_before))
     {
-        p_arm = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_POINTER_TARGET);
+        p_arm = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_POINTER_TARGET);
     }
 
     /* the target is the pointer's on the paths through its origin (index 0) and its narrowed-from map (index 1) */
@@ -82861,7 +83606,7 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
             true arm nonzero, false arm exactly 0. Only the tested object's own
             fact; no ancestor alternatives are pulled in.
         */
-        struct flow_key_alternatives* p_dest_entry0 = flow_branch_find_add(p_dest, p_obj_key);
+        struct flow_key_alternatives* p_dest_entry0 = flow_ctx_find_add(ctx, p_dest, p_obj_key);
         if (p_dest_entry0 != NULL)
         {
             flow_alternatives_clear(&p_dest_entry0->alternatives);
@@ -82874,7 +83619,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                 .p_origin_map = p_dest,
                 .p_origin_token = NULL
             };
-            flow_alternatives_add(&p_dest_entry0->alternatives, &a);
+            if (flow_alternatives_add(&p_dest_entry0->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         return true;
     }
@@ -82887,7 +83635,7 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
     */
 
     /* Write the narrowed variable itself into p_dest. */
-    struct flow_key_alternatives* p_dest_entry = flow_branch_find_add(p_dest, p_obj_key);
+    struct flow_key_alternatives* p_dest_entry = flow_ctx_find_add(ctx, p_dest, p_obj_key);
     if (p_dest_entry == NULL) return true;
 
     flow_alternatives_clear(&p_dest_entry->alternatives);
@@ -82908,7 +83656,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
 
         if (p_ref != NULL && !flow_ref_sees_value(p_ref, alt))
         {
-            flow_alternatives_add(&p_dest_entry->alternatives, alt);
+            if (flow_alternatives_add(&p_dest_entry->alternatives, alt) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             continue;
         }
 
@@ -82937,7 +83688,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, p_dest),
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             else
             {
@@ -82951,7 +83705,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, p_dest),
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             continue;
         }
@@ -82974,7 +83731,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, p_dest),
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             else
             {
@@ -82990,7 +83750,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .contradicted = true,
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             continue;
         }
@@ -83024,7 +83787,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .contradicted = true,
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 continue;
             }
         }
@@ -83053,7 +83819,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, p_dest),
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             else
             {
@@ -83067,7 +83836,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
                     .p_narrowed_from = flow_alternative_narrowed_provenance(alt, p_dest),
                     .p_origin_token = p_token
                 };
-                flow_alternatives_add(&p_dest_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_dest_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             continue;
         }
@@ -83081,7 +83853,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
 
         if (keep)
         {
-            flow_alternatives_add(&p_dest_entry->alternatives, alt);
+            if (flow_alternatives_add(&p_dest_entry->alternatives, alt) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
     }
 
@@ -83099,7 +83874,10 @@ static bool flow_narrow_map_into(struct flow_ctx* ctx, const struct expression* 
         {
             if (p_existing->alternatives.data[k]->value_relation == FLOW_RELATION_UNINITIALIZED) //lint 33
             {
-                flow_alternatives_add(&p_dest_entry->alternatives, p_existing->alternatives.data[k]); //lint 33
+                if (flow_alternatives_add(&p_dest_entry->alternatives, p_existing->alternatives.data[k]) != 0)  //lint 33
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
         }
     }
@@ -83111,7 +83889,10 @@ static struct flow_branch* flow_narrow_map_branch(struct flow_ctx* ctx, const st
 {
     struct flow_branch* p_dest = flow_branch_arena_new_branch(arena, p_before, true_branch, p_expr);
     if (p_dest == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
         return NULL;
+    }
 
     flow_narrow_map_into(ctx, p_read, p_dest, p_before, p_obj_key, true_branch, p_token, NULL);
     return p_dest;
@@ -83307,7 +84088,7 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
             right_values_recorded = true;
             if (lval != NULL)
             {
-                flow_record_uninitialized_operand_value(ctx, p_left, lval, &marker); //lint 35 assert line 5880
+                flow_record_uninitialized_operand_value(ctx, p_left, lval, &marker);
                 flow_constant_set_record(p_left_constants, lval);
             }
 
@@ -83350,7 +84131,7 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                         continue;
                     }
 
-                    int b = flow_pair_boolean(ctx, lval, rval, op, &p_left->object, &p_right->object); //lint 33 33 assert line, p_left and p_right of this function
+                    int b = flow_pair_boolean(ctx, lval, rval, op, &p_left->object, &p_right->object);
                     if (b == -1)
                     {
                         unknown = true;
@@ -83366,7 +84147,10 @@ static bool flow_comparison_result_alts(struct flow_ctx* ctx,
                         .p_origin_map = flow_origin_more_specific(lval->p_origin_map, rval->p_origin_map),
                         .p_origin_token = p_token
                     };
-                    flow_alternatives_add(out, &a);
+                    if (flow_alternatives_add(out, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     any = true;
                 }
             }
@@ -83393,7 +84177,7 @@ static int flow_seed_comparison_result(struct flow_ctx* ctx,
     assert(p_expression->left != NULL);
     assert(p_expression->right != NULL);
 
-    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
     if (e == NULL)
     {
         return -1;
@@ -83437,7 +84221,10 @@ static int flow_seed_comparison_result(struct flow_ctx* ctx,
             .p_origin_map = ctx->p_current_flow_branch,
             .p_origin_token = p_expression->first_token
         };
-        flow_alternatives_add(&e->alternatives, &a);
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
     }
     return fold;
 }
@@ -83457,7 +84244,7 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
 
     if (!left_entry || !right_entry)
     {
-        struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_result->object);
+        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_result->object);
         if (e == NULL) return;
 
         flow_alternatives_clear(&e->alternatives);
@@ -83470,7 +84257,10 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
             .p_origin_map = ctx->p_current_flow_branch,
             .p_origin_token = p_value_token
         };
-        flow_alternatives_add(&e->alternatives, &a);
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
         return;
     }
 
@@ -83771,7 +84561,10 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                                     .p_origin_map = p_pair_origin,
                                     .p_origin_token = p_value_token
                                 };
-                                flow_alternatives_add(&result_alts, &a);
+                                if (flow_alternatives_add(&result_alts, &a) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                                 continue;
                             }
 
@@ -83780,7 +84573,10 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                                 /* Keep the pointer alternative, on the path of the pair. */
                                 struct flow_alternative kept = *base;
                                 kept.p_origin_map = p_pair_origin;
-                                flow_alternatives_add(&result_alts, &kept);
+                                if (flow_alternatives_add(&result_alts, &kept) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                             }
                             else
                             {
@@ -83800,7 +84596,10 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                                     .p_origin_map = p_pair_origin,
                                     .p_origin_token = p_value_token
                                 };
-                                flow_alternatives_add(&result_alts, &a);
+                                if (flow_alternatives_add(&result_alts, &a) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                             }
                             continue;
                         }
@@ -83826,14 +84625,17 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                         a.value.i = ANY_VALUE;
                     }
 
-                    flow_alternatives_add(&result_alts, &a);
+                    if (flow_alternatives_add(&result_alts, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
             }
         }
     }
 
     /* ---- Write the computed alternatives into the result expression ---- */
-    struct flow_key_alternatives* dst = flow_branch_find_add(ctx->p_current_flow_branch, &p_result->object);
+    struct flow_key_alternatives* dst = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_result->object);
     if (dst)
     {
         flow_alternatives_clear(&dst->alternatives);
@@ -83855,7 +84657,10 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                 .p_origin_map = ctx->p_current_flow_branch,
                 .p_origin_token = p_value_token
             };
-            flow_alternatives_add(&dst->alternatives, &a);
+            if (flow_alternatives_add(&dst->alternatives, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
     }
     else
@@ -83871,7 +84676,7 @@ static void flow_seed_constant_result(struct flow_ctx* ctx, const struct express
     if (!object_has_known_value(&p_expression->object))
         return;
 
-    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
     if (e == NULL) return;
 
     flow_alternatives_clear(&e->alternatives);
@@ -83884,7 +84689,10 @@ static void flow_seed_constant_result(struct flow_ctx* ctx, const struct express
         .p_origin_map = ctx->p_current_flow_branch,
         .p_origin_token = p_expression->first_token
     };
-    flow_alternatives_add(&e->alternatives, &a);
+    if (flow_alternatives_add(&e->alternatives, &a) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
 }
 
 /* p_member_expression, when known, names the member in the labels of its _Opt sides */
@@ -83901,10 +84709,10 @@ static void flow_seed_member_default(struct flow_ctx* ctx, const struct object* 
         {
             /*
                 Seed an unseeded pointer member from its declared nullability:
-                _Nonnull -> non-null, _Opt or no annotation -> possibly null (never empty).
+                _Notnull -> non-null, _Opt or no annotation -> possibly null (never empty).
             */
             const bool is_opt = !type_is_nonnull(&member_obj->type);
-            struct flow_key_alternatives* me = flow_branch_find_add(ctx->p_current_flow_branch, member_obj);
+            struct flow_key_alternatives* me = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, member_obj);
             if (me == NULL)
                 return; /* no entry to seed */
 
@@ -83965,7 +84773,7 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
             struct type target_pointee = type_remove_pointer(p_target_type);
             if (!type_is_void(&target_pointee))
             {
-                struct object* p_new = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
+                struct object* p_new = flow_ctx_object_new(ctx);
                 if (p_new != NULL)
                 {
                     make_object(&target_pointee, p_new, MAKE_STATE_ANY, &ctx->ctx->options.platform);
@@ -83977,7 +84785,10 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
 
         tagged.p_origin_map = origin;
         tagged.p_origin_token = p_token;
-        flow_alternatives_add(out, &tagged);
+        if (flow_alternatives_add(out, &tagged) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
         return true;
     }
 
@@ -83993,7 +84804,10 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
             .value_relation = FLOW_RELATION_NOT_EQUAL,
             .imaginary = alt->imaginary, .p_origin_map = origin, .p_origin_token = p_token
         };
-        flow_alternatives_add(out, &a);
+        if (flow_alternatives_add(out, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
         return true;
     }
 
@@ -84014,7 +84828,10 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
                 .value_relation = FLOW_RELATION_EQUAL,
                 .imaginary = alt->imaginary, .p_origin_map = origin, .p_origin_token = p_token
             };
-            flow_alternatives_add(out, &a);
+            if (flow_alternatives_add(out, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             return true;
         }
         if (type_is_pointer(p_target_type) && val == 0)
@@ -84026,7 +84843,10 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
                 .value_relation = FLOW_RELATION_EQUAL,
                 .imaginary = alt->imaginary, .p_origin_map = origin, .p_origin_token = p_token
             };
-            flow_alternatives_add(out, &a);
+            if (flow_alternatives_add(out, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             return true;
         }
         return false; /* nonzero int->ptr, or int->other */
@@ -84037,7 +84857,10 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
         struct flow_alternative tagged = *alt;
         tagged.p_origin_map = origin;
         tagged.p_origin_token = p_token;
-        flow_alternatives_add(out, &tagged);
+        if (flow_alternatives_add(out, &tagged) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
         return true;
     }
 
@@ -84227,7 +85050,10 @@ static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression*
                 out.p_origin_token = p_expression->first_token;
                 if (all_mapped)
                 {
-                    flow_alternatives_add(&mapped, &out);
+                    if (flow_alternatives_add(&mapped, &out) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
             }
         }
@@ -84235,7 +85061,7 @@ static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression*
 
         if (all_mapped && mapped.size > 0)
         {
-            struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
             if (e == NULL)
             {
                 throw;
@@ -84297,7 +85123,10 @@ static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expressio
                 .value_relation = FLOW_RELATION_EQUAL, .imaginary = FLOW_IMAGINARY_NONE,
                 .p_origin_map = left_alt->p_origin_map, .p_origin_token = p_expression->first_token
             };
-            flow_alternatives_add(&out, &a);
+            if (flow_alternatives_add(&out, &a) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
         }
         else
         {
@@ -84323,7 +85152,10 @@ static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expressio
                     .p_origin_map = flow_origin_more_specific(left_alt->p_origin_map, right_alt->p_origin_map),
                     .p_origin_token = p_expression->first_token
                 };
-                flow_alternatives_add(&out, &a);
+                if (flow_alternatives_add(&out, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 matched = true;
             }
             if (!matched)
@@ -84331,7 +85163,7 @@ static bool flow_seed_logical_value(struct flow_ctx* ctx, const struct expressio
         }
     }
 
-    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
     if (e == NULL)
     {
         flow_alternatives_clear(&out);
@@ -84460,7 +85292,10 @@ static bool flow_arrow_member_of_value(struct flow_ctx* ctx,
         .p_origin_map = flow_origin_more_specific_keep_sides(ctx, ctx->p_current_flow_branch, p_value->p_origin_map),
         .p_origin_token = p_expression->first_token
     };
-    flow_alternatives_add(&p_result->alternatives, &a);
+    if (flow_alternatives_add(&p_result->alternatives, &a) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
 
     flow_narrow_target_into_arms(ctx, ctx->p_condition == p_expression ? p_expression : NULL, p_true, p_false, p_member, p_expression->first_token, &a, p_reached);
     return true;
@@ -84511,7 +85346,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     /*file scope*/
                     /* TODO create flow_set_object_any */
                     {
-                        struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_obj);
+                        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_obj);
                         if (e == NULL) throw;
                         flow_alternatives_clear(&e->alternatives);
 
@@ -84525,7 +85360,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_origin_token = p_expression->first_token
                         };
 
-                        /* A pointer global follows its declared nullability: nullable unless _Nonnull (the parser applies the default). */
+                        /* A pointer global follows its declared nullability: nullable unless _Notnull (the parser applies the default). */
                         if (type_is_pointer(&p_expression->object.type))
                         {
                             a.value_kind = FLOW_VALUE_KIND_PTR;
@@ -84535,7 +85370,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             : FLOW_RELATION_NOT_EQUAL;
                         }
 
-                        flow_alternatives_add(&e->alternatives, &a);
+                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
 
                 }
@@ -84564,7 +85402,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         value.value.u = integer128_to_ull(p_obj->value.host_integer128);
                     }
 
-                    struct flow_key_alternatives* e1 = flow_branch_find_add(ctx->p_current_flow_branch, p_obj);
+                    struct flow_key_alternatives* e1 = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_obj);
                     if (e1 == NULL) throw;
                     flow_alternatives_clear(&e1->alternatives);
                     struct flow_alternative a =
@@ -84576,13 +85414,16 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         .p_origin_map = ctx->p_current_flow_branch,
                         .p_origin_token = p_expression->first_token
                     };
-                    flow_alternatives_add(&e1->alternatives, &a);
+                    if (flow_alternatives_add(&e1->alternatives, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
 
                 assert(p_expression->declarator != NULL);
 
                 
-                struct flow_key_alternatives* e2 = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* e2 = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (e2 == NULL) throw;
                 flow_alternatives_clear(&e2->alternatives);
                 struct flow_alternative a =
@@ -84594,7 +85435,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
                 };
-                flow_alternatives_add(&e2->alternatives, &a);
+                if (flow_alternatives_add(&e2->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 
 
                 /* Build true/false branch maps narrowed on this variable. */
@@ -84622,10 +85466,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 flow_branch_search_up(ctx->p_current_flow_branch, &p_inner->object);
                 if (p_inner_entry)
                 {
-                    struct flow_key_alternatives* p_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* p_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (p_entry == NULL) throw;
                     flow_alternatives_clear(&p_entry->alternatives);
-                    flow_alternatives_append(&p_entry->alternatives, &p_inner_entry->alternatives);
+                    if (flow_alternatives_append(&p_entry->alternatives, &p_inner_entry->alternatives) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
 
                 return paren_pair;
@@ -84639,11 +85486,11 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
             case EXPR_PRIMARY_STRING_LITERAL:
             {
                 /* the literal is a static const array made on demand: decay points into it */
-                struct object* p_literal = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
+                struct object* p_literal = flow_ctx_object_new(ctx);
                 if (p_literal == NULL) throw;
                 make_object(&p_expression->object.type, p_literal, MAKE_STATE_ANY, &ctx->ctx->options.platform);
 
-                struct flow_key_alternatives* p_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* p_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (p_entry == NULL) throw;
                 flow_alternatives_clear(&p_entry->alternatives);
                 struct flow_alternative a =
@@ -84655,7 +85502,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
                 };
-                flow_alternatives_add(&p_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             break;
 
@@ -84676,14 +85526,14 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 const int member_index = p_expression->member_index;
                 flow_visit_expression(ctx, p_expression->left);
 
-                struct flow_key_alternatives* result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (result_entry == NULL) throw;
                 flow_alternatives_clear(&result_entry->alternatives);
 
                 const struct flow_key_alternatives* p_left_alternatives = flow_branch_search_up(ctx->p_current_flow_branch, &skip_parenthesis(p_expression->left)->object); //lint 35 assert line 6859
 
-                struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                struct flow_branch* p_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                struct flow_branch* p_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                 if (p_true == NULL || p_false == NULL)
                     throw;
 
@@ -84714,7 +85564,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_narrowed_from = p_left_alternative->p_narrowed_from,
                             .p_origin_token = p_expression->first_token
                         };
-                        flow_alternatives_add(&result_entry->alternatives, &a);
+                        if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
 
                         if (p_member != NULL)
                         {
@@ -84742,12 +85595,12 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 const struct flow_key_alternatives* p_left_alternatives = flow_branch_search_up(ctx->p_current_flow_branch, &p_expression->left->object);
 
-                struct flow_key_alternatives* result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (result_entry == NULL) throw;
                 flow_alternatives_clear(&result_entry->alternatives);
 
-                struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                struct flow_branch* p_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                struct flow_branch* p_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                 if (p_true == NULL || p_false == NULL)
                     throw;
 
@@ -84763,62 +85616,71 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 */
                 flow_findings_begin(ctx);
 
-                /* Fabricate an unresolvable pointer's pointee on demand, at the access (not eagerly per call), via make_object rather than flow_object_init (which would wrongly assert every _Opt member as possibly-null) so a guard like `if (pX->p)` can actually narrow it (safety-049). */
-                if (p_left_alternatives != NULL)
-                {
-                    p_left_alternatives = flow_pointer_pointee_on_demand(ctx, p_expression->left, p_left_alternatives); //lint 35 assert line 6919
-                    if (p_left_alternatives == NULL)
-                        throw;
-                }
+                /* a non-null pointer with no target gets its pointee here, at the access, one per entry */
+                const bool can_make_pointee = type_is_pointer(&p_expression->left->object.type);
+                struct object* p_left_pointee = NULL;
 
-                if (p_left_alternatives != NULL)
+                for (int i = 0; p_left_alternatives != NULL && i < p_left_alternatives->alternatives.size; i++)
                 {
-                    for (int i = 0; i < p_left_alternatives->alternatives.size; i++)
+                    if (can_make_pointee)
                     {
-                        const struct flow_alternative* ptr_alt = p_left_alternatives->alternatives.data[i]; //lint 33
+                        /* from here on the walk reads the owned copy: same order, so i stays */
+                        p_left_alternatives = flow_pointee_resolve_at(ctx, &p_expression->left->object.type, p_left_alternatives, i, &p_left_pointee);
+                        if (p_left_alternatives == NULL)
+                            throw;
+                    }
 
-                        flow_record_uninitialized_operand_value(ctx, p_expression->left, ptr_alt, &marker); //lint 35 assert line 6919
+                    const struct flow_alternative* ptr_alt = p_left_alternatives->alternatives.data[i]; //lint 33
 
-                        /* Resolve LHS to concrete pointer alternatives */
-                        const struct flow_key_alternatives* p_pointer_alts = NULL;
-                        if (ptr_alt->value_relation == FLOW_RELATION_EQUAL &&
-                        ptr_alt->value_kind == FLOW_VALUE_KIND_REF &&
-                        ptr_alt->value.p != NULL)
-                        {
-                            p_pointer_alts = flow_branch_search_up(ctx->p_current_flow_branch, ptr_alt->value.p);
-                        }
-                        else if (ptr_alt->value_kind == FLOW_VALUE_KIND_PTR)
-                        {
-                            /* Direct pointer – treat as single-alternative */
-                            p_pointer_alts = NULL;
-                        }
-                        else
-                        {
-                            continue;
-                        }
+                    flow_record_uninitialized_operand_value(ctx, p_expression->left, ptr_alt, &marker); //lint 35 assert line 6919
 
-                        if (p_pointer_alts != NULL)
+                    /* Resolve LHS to concrete pointer alternatives */
+                    const struct flow_key_alternatives* p_pointer_alts = NULL;
+                    if (ptr_alt->value_relation == FLOW_RELATION_EQUAL &&
+                    ptr_alt->value_kind == FLOW_VALUE_KIND_REF &&
+                    ptr_alt->value.p != NULL)
+                    {
+                        p_pointer_alts = flow_branch_search_up(ctx->p_current_flow_branch, ptr_alt->value.p);
+                    }
+                    else if (ptr_alt->value_kind == FLOW_VALUE_KIND_PTR)
+                    {
+                        /* Direct pointer – treat as single-alternative */
+                        p_pointer_alts = NULL;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    if (p_pointer_alts != NULL)
+                    {
+                        /* the REF target gets one pointee for its whole entry: resolve before the sees filter, so another REF to it finds it made */
+                        struct object* p_target_pointee = NULL;
+                        for (int k = 0; k < p_pointer_alts->alternatives.size; k++)
                         {
-                            for (int k = 0; k < p_pointer_alts->alternatives.size; k++)
+                            if (can_make_pointee)
                             {
-                                const struct flow_alternative* p_pointer_alt = p_pointer_alts->alternatives.data[k]; //lint 33
-                                if (!flow_ref_sees_value(ptr_alt, p_pointer_alt))
-                                    continue;
-                                flow_record_uninitialized_operand_value(ctx, p_expression->left, p_pointer_alt, &marker); //lint 35 assert line 6919
-                                /* an unknown value (after a call) is not a pointer value: no null report */
-                                if (p_pointer_alt->value_kind != FLOW_VALUE_KIND_PTR)
-                                {
-                                    continue;
-                                }
-                                if (flow_arrow_member_of_value(ctx, p_expression, &marker, &access_marker, p_pointer_alt, ptr_alt, true, p_true, p_false, result_entry, &arms_reached, p_pointer_alts))
-                                    any_member_resolved = true;
+                                p_pointer_alts = flow_pointee_resolve_at(ctx, &p_expression->left->object.type, p_pointer_alts, k, &p_target_pointee);
+                                if (p_pointer_alts == NULL)
+                                    throw;
                             }
+                            const struct flow_alternative* p_pointer_alt = p_pointer_alts->alternatives.data[k]; //lint 33
+                            if (!flow_ref_sees_value(ptr_alt, p_pointer_alt))
+                                continue;
+                            flow_record_uninitialized_operand_value(ctx, p_expression->left, p_pointer_alt, &marker); //lint 35 assert line 6919
+                            /* an unknown value (after a call) is not a pointer value: no null report */
+                            if (p_pointer_alt->value_kind != FLOW_VALUE_KIND_PTR)
+                            {
+                                continue;
+                            }
+                            if (flow_arrow_member_of_value(ctx, p_expression, &marker, &access_marker, p_pointer_alt, ptr_alt, true, p_true, p_false, result_entry, &arms_reached, p_pointer_alts))
+                                any_member_resolved = true;
                         }
-                        else if (ptr_alt->value_kind == FLOW_VALUE_KIND_PTR &&
-                                 flow_arrow_member_of_value(ctx, p_expression, &marker, &access_marker, ptr_alt, NULL, p_left_alternatives->p_obj_key != &p_expression->left->object, p_true, p_false, result_entry, &arms_reached, NULL))
-                        {
-                            any_member_resolved = true;
-                        }
+                    }
+                    else if (ptr_alt->value_kind == FLOW_VALUE_KIND_PTR &&
+                             flow_arrow_member_of_value(ctx, p_expression, &marker, &access_marker, ptr_alt, NULL, p_left_alternatives->p_obj_key != &p_expression->left->object, p_true, p_false, result_entry, &arms_reached, NULL))
+                    {
+                        any_member_resolved = true;
                     }
                 }
 
@@ -84827,8 +85689,11 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 /* a pointer member's pointee too: `q = p->next` and `p->next` share it */
                 if (any_member_resolved && type_is_pointer(&p_expression->object.type))
                 {
-                    flow_pointer_pointee_on_demand(ctx, p_expression,
-                                                   flow_branch_search_up(ctx->p_current_flow_branch, &p_expression->object));
+                    if (!flow_pointer_pointee_on_demand(ctx, p_expression,
+                                                        flow_branch_search_up(ctx->p_current_flow_branch, &p_expression->object)))
+                    {
+                        throw;
+                    }
                 }
 
                 if (!any_member_resolved)
@@ -84837,7 +85702,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         No object behind the member: seed from its declared type, never empty
                         (non-_Opt pointer non-null, _Opt possibly null, integer ANY).
                     */
-                    struct flow_key_alternatives* e_unres = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* e_unres = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (e_unres == NULL) throw;
                     if (e_unres != NULL && e_unres->alternatives.size == 0)
                     {
@@ -84853,14 +85718,20 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             a.value.p = NULL;
                             a.value_relation = !type_is_nonnull(&p_expression->object.type)
                             ? FLOW_RELATION_ANY : FLOW_RELATION_NOT_EQUAL;
-                            flow_alternatives_add(&e_unres->alternatives, &a);
+                            if (flow_alternatives_add(&e_unres->alternatives, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                         else if (type_is_integer(&p_expression->object.type))
                         {
                             a.value_kind = type_is_signed(&p_expression->object.type)
                             ? FLOW_VALUE_KIND_SIGNED : FLOW_VALUE_KIND_UNSIGNED;
                             a.value_relation = FLOW_RELATION_ANY;
-                            flow_alternatives_add(&e_unres->alternatives, &a);
+                            if (flow_alternatives_add(&e_unres->alternatives, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                     }
 
@@ -84918,7 +85789,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     struct flow_key_alternatives* p_pointer_result_entry = NULL;
                     if (index_is_known)
                     {
-                        p_pointer_result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                        p_pointer_result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                         if (p_pointer_result_entry == NULL) throw;
                         flow_alternatives_clear(&p_pointer_result_entry->alternatives);
                     }
@@ -84974,8 +85845,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 {
                                     if (p_pointer_true == NULL || p_pointer_false == NULL)
                                     {
-                                        p_pointer_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                                        p_pointer_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                                        p_pointer_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                                        p_pointer_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                                         if (p_pointer_true == NULL || p_pointer_false == NULL)
                                             throw;
                                         flow_tag_branch_pair(ctx, p_pointer_true, p_pointer_false);
@@ -84991,7 +85862,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                         .p_origin_map = p_value->p_origin_map,
                                         .p_origin_token = p_expression->first_token
                                     };
-                                    flow_alternatives_add(&p_pointer_result_entry->alternatives, &a);
+                                    if (flow_alternatives_add(&p_pointer_result_entry->alternatives, &a) != 0)
+                                    {
+                                        flow_stop_out_of_memory(ctx);
+                                    }
 
                                     flow_narrow_target_into_arms(ctx, ctx->p_condition == p_expression ? p_expression : NULL, p_pointer_true, p_pointer_false, p_element, p_expression->first_token, &a, &pointer_arms_reached);
                                     pointer_element_resolved = true;
@@ -85166,15 +86040,15 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 {
                     const signed long long index = object_to_signed_long_long(&p_expression->right->object);
 
-                    struct flow_key_alternatives* result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (result_entry == NULL) throw;
                     flow_alternatives_clear(&result_entry->alternatives);
 
                     const struct flow_key_alternatives* p_left_alternatives =
                     flow_branch_search_up(ctx->p_current_flow_branch, &skip_parenthesis(p_expression->left)->object); //lint 35 assert line 7201
 
-                    struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                    struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                    struct flow_branch* p_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                    struct flow_branch* p_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                     if (p_true == NULL || p_false == NULL)
                         throw;
 
@@ -85205,7 +86079,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 .p_origin_map = flow_origin_more_specific_keep_sides(ctx, ctx->p_current_flow_branch, p_left_alternative->p_origin_map),
                                 .p_origin_token = p_expression->first_token
                             };
-                            flow_alternatives_add(&result_entry->alternatives, &a);
+                            if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
 
                             flow_narrow_target_into_arms(ctx, ctx->p_condition == p_expression ? p_expression : NULL, p_true, p_false, p_element, p_expression->first_token, &a, &arms_reached);
                             any_resolved = true;
@@ -85240,7 +86117,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 */
                 if (type_is_integer(&p_expression->object.type))
                 {
-                    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (e == NULL) throw;
                     if (e->alternatives.size == 0)
                     {
@@ -85253,7 +86130,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_origin_map = ctx->p_current_flow_branch,
                             .p_origin_token = p_expression->first_token
                         };
-                        flow_alternatives_add(&e->alternatives, &a);
+                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                 }
                 else if (type_is_pointer(&p_expression->object.type) &&
@@ -85263,7 +86143,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         An unresolved element of a non-_Opt pointer array is non-null
                         (`argv[i]`).
                     */
-                    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (e == NULL) throw;
                     if (e->alternatives.size == 0)
                     {
@@ -85276,7 +86156,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_origin_map = ctx->p_current_flow_branch,
                             .p_origin_token = p_expression->first_token
                         };
-                        flow_alternatives_add(&e->alternatives, &a);
+                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                 }
 
@@ -85364,9 +86247,9 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 if (ctx->ctx->options.enable_cake_contracts && type_is_pointer(p_ret_type)) /* without contracts the code has no annotations: assume nothing */
                 {
-                    /* p = new_opt() for a result that can be null (_Opt or no annotation), else (_Nonnull) p = new(): non-null, with a concrete pointee so free/use-after-free can track it */
+                    /* p = new_opt() for a result that can be null (_Opt or no annotation), else (_Notnull) p = new(): non-null, with a concrete pointee so free/use-after-free can track it */
                     const bool is_opt = !type_is_nonnull(p_ret_type);
-                    struct flow_key_alternatives* p_result_alternatives = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* p_result_alternatives = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (p_result_alternatives == NULL) throw;
 
                     struct object* p_pointed = NULL;
@@ -85386,7 +86269,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                     if (p_pointed != NULL)
                     {
-                        /* the pointee is seeded on the live path: `*f()` of a `T**` result is nullable unless _Nonnull */
+                        /* the pointee is seeded on the live path: `*f()` of a `T**` result is nullable unless _Notnull */
                         struct osstream call_name_ss = { 0 };
                         flow_expression_to_string(p_expression, &call_name_ss);
                         struct osstream pointee_ss = { 0 };
@@ -85401,11 +86284,17 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         */
                         if (ret_zero)
                         {
-                            flow_branch_set_object_zero(ctx->p_current_flow_branch, p_pointed, p_call_token);
+                            if (flow_branch_set_object_zero(ctx->p_current_flow_branch, p_pointed, p_call_token) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                         else if (ret_uninit)
                         {
-                            flow_branch_set_object_uninitialized(ctx->p_current_flow_branch, p_pointed, p_call_token);
+                            if (flow_branch_set_object_uninitialized(ctx->p_current_flow_branch, p_pointed, p_call_token) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                     }
 
@@ -85561,7 +86450,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     flow_branch_remove(ctx->p_current_flow_branch, &p_expression->right->object); //lint 33 assert line 7864
                     if (result != 0)
                     {
-                        struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_NOT_DEAD_FALSE);
+                        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_before, FLOW_BRANCH_NOT_DEAD_FALSE);
                         if (p_dead == NULL)
                             throw;
 
@@ -85572,7 +86461,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     }
                     else
                     {
-                        struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_NOT_DEAD_TRUE);
+                        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_before, FLOW_BRANCH_NOT_DEAD_TRUE);
                         if (p_dead == NULL)
                             throw;
 
@@ -85702,8 +86591,14 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     if (n == 0)
                     {
                         struct flow_alternative a = { .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = ANY_VALUE}, .value_relation = FLOW_RELATION_ANY, .imaginary = FLOW_IMAGINARY_NONE, .p_origin_map = ref->p_origin_map, .p_origin_token = p_expression->first_token };
-                        flow_alternatives_add(&new_var_alts, &a);
-                        flow_alternatives_add(&new_result_alts, &a);
+                        if (flow_alternatives_add(&new_var_alts, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
+                        if (flow_alternatives_add(&new_result_alts, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
 
                     for (int i = 0; p_resolved != NULL && i < n; i++)
@@ -85712,7 +86607,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         if (!flow_ref_sees_value(ref, alt))
                         {
                             /* a value on another path of the REF keeps its value */
-                            flow_alternatives_add(&new_var_alts, alt);
+                            if (flow_alternatives_add(&new_var_alts, alt) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                             continue;
                         }
                         flow_record_uninitialized_operand_value(ctx, p_operand, alt, &operand_marker); //lint 35 assert line 7947, 7952
@@ -85728,10 +86626,16 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 new_val = flow_cast_integer_value(ctx, new_val, &p_operand->object.type); /* UINT_MAX + 1 is 0 */
                             }
                             struct flow_alternative av = { .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = new_val}, .value_relation = FLOW_RELATION_EQUAL, .imaginary = FLOW_IMAGINARY_NONE, .p_origin_map = org, .p_origin_token = p_expression->first_token };
-                            flow_alternatives_add(&new_var_alts, &av);
+                            if (flow_alternatives_add(&new_var_alts, &av) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                             long long result_val = is_postfix ? old : new_val;
                             struct flow_alternative ar = { .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = result_val}, .value_relation = FLOW_RELATION_EQUAL, .imaginary = FLOW_IMAGINARY_NONE, .p_origin_map = org, .p_origin_token = p_expression->first_token };
-                            flow_alternatives_add(&new_result_alts, &ar);
+                            if (flow_alternatives_add(&new_result_alts, &ar) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                         else if (alt->value_kind == FLOW_VALUE_KIND_PTR)
                         {
@@ -85768,7 +86672,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             alt->value.p != NULL &&
                             type_is_pointer(&p_operand->object.type)) //lint 33 assert line 7947, 7952
                             {
-                                struct object* p_fresh = flow_allocated_object_arena_new(&ctx->allocated_object_arena);
+                                struct object* p_fresh = flow_ctx_object_new(ctx);
                                 if (p_fresh != NULL)
                                 {
                                     struct type pointed_type = type_remove_pointer(&p_operand->object.type); //lint 33 assert line 7947, 7952
@@ -85787,9 +86691,15 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                     a.value_relation = FLOW_RELATION_NOT_EQUAL;
                                 }
                             }
-                            flow_alternatives_add(&new_var_alts, &a);
+                            if (flow_alternatives_add(&new_var_alts, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                             /* p++ yields the old pointer */
-                            flow_alternatives_add(&new_result_alts, is_postfix ? alt : &a);
+                            if (flow_alternatives_add(&new_result_alts, is_postfix ? alt : &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                         else if (type_is_pointer(&p_operand->object.type)) //lint 33 assert line 7947, 7952
                         {
@@ -85806,8 +86716,14 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 .p_origin_map = org,
                                 .p_origin_token = p_expression->first_token
                             };
-                            flow_alternatives_add(&new_var_alts, &a);
-                            flow_alternatives_add(&new_result_alts, &a);
+                            if (flow_alternatives_add(&new_var_alts, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
+                            if (flow_alternatives_add(&new_result_alts, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                         else if (alt->value_kind == FLOW_VALUE_KIND_SIGNED &&
                                  alt->imaginary == FLOW_IMAGINARY_NONE &&
@@ -85820,21 +86736,33 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         {
                             /* signed overflow is UB, so `k >= c` becomes `k >= c+1` after ++ */
                             struct flow_alternative av = { .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = is_increment ? alt->value.i + 1 : alt->value.i - 1}, .value_relation = alt->value_relation, .imaginary = FLOW_IMAGINARY_NONE, .p_origin_map = org, .p_origin_token = p_expression->first_token };
-                            flow_alternatives_add(&new_var_alts, &av);
+                            if (flow_alternatives_add(&new_var_alts, &av) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                             struct flow_alternative ar = is_postfix ? *alt : av;
                             ar.p_origin_map = org;
                             ar.p_origin_token = p_expression->first_token;
-                            flow_alternatives_add(&new_result_alts, &ar);
+                            if (flow_alternatives_add(&new_result_alts, &ar) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                         else
                         {
                             struct flow_alternative a = { .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = ANY_VALUE}, .value_relation = FLOW_RELATION_ANY, .imaginary = FLOW_IMAGINARY_NONE, .p_origin_map = org, .p_origin_token = p_expression->first_token };
-                            flow_alternatives_add(&new_var_alts, &a);
-                            flow_alternatives_add(&new_result_alts, &a);
+                            if (flow_alternatives_add(&new_var_alts, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
+                            if (flow_alternatives_add(&new_result_alts, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                     }
 
-                    struct flow_key_alternatives* p_var_entry = flow_branch_find_add(ctx->p_current_flow_branch, p_actual_obj);
+                    struct flow_key_alternatives* p_var_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_actual_obj);
                     if (p_var_entry == NULL)
                     {
                         flow_alternatives_clear(&new_var_alts);
@@ -85850,11 +86778,14 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 if (!advanced_any)
                 {
                     struct flow_alternative a = { .value_kind = FLOW_VALUE_KIND_SIGNED, .value = {.i = ANY_VALUE}, .value_relation = FLOW_RELATION_ANY, .imaginary = FLOW_IMAGINARY_NONE, .p_origin_map = ctx->p_current_flow_branch, .p_origin_token = p_expression->first_token };
-                    flow_alternatives_add(&new_result_alts, &a);
+                    if (flow_alternatives_add(&new_result_alts, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
 
                 {
-                    struct flow_key_alternatives* p_result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* p_result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (p_result_entry == NULL)
                     {
                         flow_alternatives_clear(&new_result_alts);
@@ -85896,7 +86827,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 assert(p_expression->right != NULL);
                 flow_visit_expression(ctx, p_expression->right);
 
-                struct flow_key_alternatives* result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (result_entry == NULL) throw;
                 flow_alternatives_clear(&result_entry->alternatives);
 
@@ -85921,7 +86852,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                     .p_origin_map = ctx->p_current_flow_branch,
                                     .p_origin_token = p_expression->first_token
                                 };
-                                flow_alternatives_add(&result_entry->alternatives, &a);
+                                if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                             }
                         }
                     }
@@ -85937,7 +86871,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 flow_visit_expression(ctx, p_expression->right);
 
-                struct flow_key_alternatives* result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (result_entry == NULL) throw;
                 flow_alternatives_clear(&result_entry->alternatives);
                 struct marker marker = expression_to_marker(p_expression);
@@ -85949,8 +86883,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 struct flow_branch* p_content_false = NULL;
                 if (ctx->p_condition == p_expression)
                 {
-                    p_content_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                    p_content_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                    p_content_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                    p_content_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                     if (p_content_true == NULL || p_content_false == NULL)
                         throw;
                     flow_tag_branch_pair(ctx, p_content_true, p_content_false);
@@ -86002,7 +86936,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 .p_origin_map = p_right_alt->p_origin_map,
                                 .p_origin_token = p_expression->first_token
                             };
-                            flow_alternatives_add(&result_entry->alternatives, &a);
+                            if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
 
                             if (p_content_true != NULL && p_content_false != NULL)
                             {
@@ -86037,8 +86974,14 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             const struct flow_alternative* p_right_alt2 = p_right_alternatives2->alternatives.data[j]; //lint 33
                             if (!flow_ref_sees_value(p_right_alt, p_right_alt2))
                             {
-                                flow_alternatives_add(&pointer_true, p_right_alt2);
-                                flow_alternatives_add(&pointer_false, p_right_alt2);
+                                if (flow_alternatives_add(&pointer_true, p_right_alt2) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
+                                if (flow_alternatives_add(&pointer_false, p_right_alt2) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                                 continue;
                             }
                             bool target_narrowed = false;
@@ -86070,19 +87013,28 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_narrowed_from = p_right_alt2->p_narrowed_from,
                             .p_origin_token = p_expression->first_token
                                 };
-                                flow_alternatives_add(&result_entry->alternatives, &a);
+                                if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
 
                                 if (p_content_true != NULL && p_content_false != NULL)
                                 {
                                     if (flow_narrow_map_into(ctx, NULL, p_content_true, ctx->p_current_flow_branch, p_right_alt2->value.p, true, p_expression->first_token, &a))
                                     {
                                         true_reachable = true;
-                                        flow_alternatives_add(&pointer_true, p_right_alt2);
+                                        if (flow_alternatives_add(&pointer_true, p_right_alt2) != 0)
+                                        {
+                                            flow_stop_out_of_memory(ctx);
+                                        }
                                     }
                                     if (flow_narrow_map_into(ctx, NULL, p_content_false, ctx->p_current_flow_branch, p_right_alt2->value.p, false, p_expression->first_token, &a))
                                     {
                                         false_reachable = true;
-                                        flow_alternatives_add(&pointer_false, p_right_alt2);
+                                        if (flow_alternatives_add(&pointer_false, p_right_alt2) != 0)
+                                        {
+                                            flow_stop_out_of_memory(ctx);
+                                        }
                                     }
                                     any_target_narrowed = true;
                                     target_narrowed = true;
@@ -86090,8 +87042,14 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             }
                             if (!target_narrowed)
                             {
-                                flow_alternatives_add(&pointer_true, p_right_alt2);
-                                flow_alternatives_add(&pointer_false, p_right_alt2);
+                                if (flow_alternatives_add(&pointer_true, p_right_alt2) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
+                                if (flow_alternatives_add(&pointer_false, p_right_alt2) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                             }
                         }
 
@@ -86103,7 +87061,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             {
                                 if (lists[arm_index]->size > 0)
                                 {
-                                    struct flow_key_alternatives* p_pointer_entry = flow_branch_find_add(arms[arm_index], p_right_alt->value.p);
+                                    struct flow_key_alternatives* p_pointer_entry = flow_ctx_find_add(ctx, arms[arm_index], p_right_alt->value.p);
                                     if (p_pointer_entry != NULL)
                                     {
                                         flow_alternatives_clear(&p_pointer_entry->alternatives);
@@ -86142,7 +87100,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
                         };
-                        flow_alternatives_add(&result_entry->alternatives, &a);
+                        if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                     else if (type_is_pointer(&p_expression->object.type) &&
                      type_is_nonnull(&p_expression->object.type))
@@ -86156,7 +87117,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_origin_map = ctx->p_current_flow_branch,
                             .p_origin_token = p_expression->first_token
                         };
-                        flow_alternatives_add(&result_entry->alternatives, &a);
+                        if (flow_alternatives_add(&result_entry->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                 }
 
@@ -86196,8 +87160,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 flow_invalidate_unknown_index_write(ctx, p_expression->left);
 
                 /* the assignment as a condition: `if ((p = f()))` narrows p, the object it wrote, on each arm */
-                struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                struct flow_branch* p_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                struct flow_branch* p_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                 if (p_true == NULL || p_false == NULL)
                     throw;
                 flow_tag_branch_pair(ctx, p_true, p_false);
@@ -86216,19 +87180,25 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             p_dest_alt->value_kind == FLOW_VALUE_KIND_REF &&
                             p_dest_alt->value.p != NULL)
                         {
-                            flow_alternatives_add(&dest_refs, p_dest_alt);
+                            if (flow_alternatives_add(&dest_refs, p_dest_alt) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                             flow_narrow_target_into_arms(ctx, NULL, p_true, p_false, p_dest_alt->value.p, p_expression->first_token, p_dest_alt, &arms_reached);
                         }
                     }
 
-                    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (e == NULL)
                     {
                         flow_alternatives_clear(&dest_refs);
                         throw;
                     }
                     flow_alternatives_clear(&e->alternatives);
-                    flow_alternatives_append(&e->alternatives, &dest_refs);
+                    if (flow_alternatives_append(&e->alternatives, &dest_refs) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     flow_alternatives_clear(&dest_refs);
                     if (e->alternatives.size == 0)
                     {
@@ -86241,7 +87211,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             .p_origin_map = ctx->p_current_flow_branch,
                             .p_origin_token = p_expression->first_token
                         };
-                        flow_alternatives_add(&e->alternatives, &a);
+                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                 }
 
@@ -86331,7 +87304,12 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 {
                     const struct flow_key_alternatives* p_computed = flow_branch_search_up(ctx->p_current_flow_branch, &p_expression->object);
                     if (p_computed != NULL)
-                        flow_alternatives_append(&computed, &p_computed->alternatives);
+                    {
+                        if (flow_alternatives_append(&computed, &p_computed->alternatives) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
+                    }
                 }
 
                 /*
@@ -86407,10 +87385,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                     struct flow_alternative result_ref = *p_left_alternative;
                     result_ref.p_origin_token = p_expression->first_token;
-                    flow_alternatives_add(&result_alts, &result_ref);
+                    if (flow_alternatives_add(&result_alts, &result_ref) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
 
                     {
-                        struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, p_dest_obj);
+                        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_dest_obj);
                         if (e == NULL)
                         {
                             flow_alternatives_clear(&computed);
@@ -86422,7 +87403,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         for (int i = 0; i < computed.size; i++)
                         {
                             if (flow_ref_sees_value(&result_ref, computed.data[i])) //lint 33
-                                flow_alternatives_add(&e->alternatives, computed.data[i]); //lint 33
+                                if (flow_alternatives_add(&e->alternatives, computed.data[i]) != 0)  //lint 33
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                         }
                         if (e->alternatives.size == 0)
                         {
@@ -86435,7 +87419,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 .p_origin_map = ctx->p_current_flow_branch,
                                 .p_origin_token = p_expression->right->first_token
                             }; //lint 33 assert
-                            flow_alternatives_add(&e->alternatives, &a);
+                            if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                     }
 
@@ -86450,14 +87437,17 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 if (p_before_write != NULL && target_arm_count > 0)
                 {
-                    flow_branch_merge_arms(p_before_write, target_arms, target_arm_count);
+                    if (flow_branch_merge_arms(p_before_write, target_arms, target_arm_count) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
 
                 flow_alternatives_clear(&computed);
 
                 if (result_alts.size > 0)
                 {
-                    struct flow_key_alternatives* p_result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* p_result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (p_result_entry == NULL)
                     {
                         flow_alternatives_clear(&result_alts);
@@ -86576,7 +87566,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         Owner-to-owner cast keeps identity: REF to the operand's object, so a
                         later move marks the original (owner-cast-move-through-member.c).
                     */
-                    struct flow_key_alternatives* e = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (e == NULL) throw;
                     flow_alternatives_clear(&e->alternatives);
                     struct flow_alternative a =
@@ -86588,7 +87578,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         .p_origin_map = ctx->p_current_flow_branch,
                         .p_origin_token = p_expression->first_token
                     };
-                    flow_alternatives_add(&e->alternatives, &a);
+                    if (flow_alternatives_add(&e->alternatives, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     break;
                 }
 
@@ -86660,7 +87653,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 if (all_handled && new_alts.size > 0)
                 {
-                    struct flow_key_alternatives* dst = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* dst = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (dst == NULL)
                     {
                         flow_alternatives_clear(&new_alts);
@@ -86737,7 +87730,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         throw;
                     }
 
-                    struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena,
+                    struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx,
                                                                        ctx->p_current_flow_branch,
                                                                        FLOW_BRANCH_REL_DEAD);
                     if (p_dead == NULL)
@@ -86775,8 +87768,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                     if (p_var_expr != NULL && p_constants != NULL)
                     {
-                        struct flow_branch* p_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, true, p_expression);
-                        struct flow_branch* p_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, ctx->p_current_flow_branch, false, p_expression);
+                        struct flow_branch* p_true = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, true, p_expression);
+                        struct flow_branch* p_false = flow_ctx_arena_new_branch(ctx, ctx->p_current_flow_branch, false, p_expression);
                         if (p_true == NULL || p_false == NULL)
                         {
                             throw;
@@ -86813,7 +87806,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     if (!flow_set_object_signed(ctx, &p_expression->object, result, FLOW_RELATION_EQUAL, p_expression->first_token)) throw;
                     if (result != 0)
                     {
-                        struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_OR_DEAD_FALSE);
+                        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_before, FLOW_BRANCH_OR_DEAD_FALSE);
                         if (p_dead == NULL)
                             throw;
 
@@ -86824,7 +87817,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     }
                     else
                     {
-                        struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_OR_DEAD_TRUE);
+                        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_before, FLOW_BRANCH_OR_DEAD_TRUE);
                         if (p_dead == NULL)
                             throw;
 
@@ -86855,13 +87848,16 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 * true  = merge(left_true, right_true)
                 * false = right_false
                 */
-                struct flow_branch* p_or_true = flow_branch_arena_new_branch(&ctx->flow_branch_arena, p_before, true, p_expression);
+                struct flow_branch* p_or_true = flow_ctx_arena_new_branch(ctx, p_before, true, p_expression);
                 if (p_or_true == NULL)
                     throw;
 
                 if (left_pair.p_true != NULL && right_pair.p_true != NULL)
                 {
-                    flow_branch_merge_a_b(p_or_true, left_pair.p_true, right_pair.p_true);
+                    if (flow_branch_merge_a_b(p_or_true, left_pair.p_true, right_pair.p_true) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
 
                 if (!flow_seed_logical_value(ctx, p_expression, p_before, left_pair.p_false, 1)) throw;
@@ -86869,7 +87865,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 /* used as a value, as ?: does: the right operand's writes join the path */
                 if (ctx->p_condition != p_expression && p_or_true != right_pair.p_false && right_pair.p_false != NULL)
                 {
-                    flow_branch_merge_a_b(p_before, p_or_true, right_pair.p_false);
+                    if (flow_branch_merge_a_b(p_before, p_or_true, right_pair.p_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     return (struct flow_true_false_branches) { p_before, p_before };
                 }
 
@@ -86900,7 +87899,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     if (!flow_set_object_signed(ctx, &p_expression->object, result, FLOW_RELATION_EQUAL, p_expression->first_token)) throw;
                     if (result != 0)
                     {
-                        struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_AND_DEAD_FALSE);
+                        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_before, FLOW_BRANCH_AND_DEAD_FALSE);
                         if (p_dead == NULL)
                             throw;
 
@@ -86911,7 +87910,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     }
                     else
                     {
-                        struct flow_branch* p_dead = flow_branch_arena_new_dead(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_AND_DEAD_TRUE);
+                        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_before, FLOW_BRANCH_AND_DEAD_TRUE);
                         if (p_dead == NULL)
                             throw;
 
@@ -86945,13 +87944,16 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 /*
                 * false = merge(left_false, right_false)
                 */
-                struct flow_branch* p_and_false = flow_branch_arena_new_branch(&ctx->flow_branch_arena, p_before, false, p_expression);
+                struct flow_branch* p_and_false = flow_ctx_arena_new_branch(ctx, p_before, false, p_expression);
                 if (p_and_false == NULL)
                     throw;
 
                 if (left_pair.p_false != NULL && right_pair.p_false != NULL)
                 {
-                    flow_branch_merge_a_b(p_and_false, left_pair.p_false, right_pair.p_false);
+                    if (flow_branch_merge_a_b(p_and_false, left_pair.p_false, right_pair.p_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
 
                 if (!flow_seed_logical_value(ctx, p_expression, p_before, left_pair.p_true, 0)) throw;
@@ -86959,7 +87961,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 /* used as a value, as ?: does: the right operand's writes join the path */
                 if (ctx->p_condition != p_expression && right_pair.p_true != p_and_false && right_pair.p_true != NULL)
                 {
-                    flow_branch_merge_a_b(p_before, right_pair.p_true, p_and_false);
+                    if (flow_branch_merge_a_b(p_before, right_pair.p_true, p_and_false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     return (struct flow_true_false_branches) { p_before, p_before };
                 }
 
@@ -87049,10 +88054,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 flow_branch_search_up(ctx->p_current_flow_branch, &p_inner->object);
                 if (p_inner_entry)
                 {
-                    struct flow_key_alternatives* p_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                    struct flow_key_alternatives* p_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                     if (p_entry == NULL) throw;
                     flow_alternatives_clear(&p_entry->alternatives);
-                    flow_alternatives_append(&p_entry->alternatives, &p_inner_entry->alternatives);
+                    if (flow_alternatives_append(&p_entry->alternatives, &p_inner_entry->alternatives) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 return pair;
             }
@@ -87144,7 +88152,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 decayed.value_kind = FLOW_VALUE_KIND_PTR;
                                 decayed.value.p = a->value.p->members.head;
                                 decayed.value_relation = a->value.p->members.head ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL;
-                                flow_alternatives_add(&result, &decayed);
+                                if (flow_alternatives_add(&result, &decayed) != 0)
+                                {
+                                    flow_stop_out_of_memory(ctx);
+                                }
                                 continue;
                             }
 
@@ -87169,7 +88180,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                                 on_arm.p_narrowed_from = flow_alternative_narrowed_provenance(p_value, arms[ai].map);
                                                 on_arm.p_origin_map = arms[ai].map;
                                             }
-                                            flow_alternatives_add(&result, &on_arm);
+                                            if (flow_alternatives_add(&result, &on_arm) != 0)
+                                            {
+                                                flow_stop_out_of_memory(ctx);
+                                            }
                                         }
                                     }
 
@@ -87183,14 +88197,20 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                         type_is_owner(&a->value.p->type) &&
                                         a->value.p->members.head == NULL)
                                     {
-                                        flow_branch_set_object_moved(arms[ai].map, a->value.p,
-                                                                   (ai == 0 ? p_true_expr : p_expression->right)->first_token); //lint 33 assert line 9492, 9493
+                                        if (flow_branch_set_object_moved(arms[ai].map, a->value.p,
+                                                                         (ai == 0 ? p_true_expr : p_expression->right)->first_token) != 0)  //lint 33 assert line 9492, 9493
+                                        {
+                                            flow_stop_out_of_memory(ctx);
+                                        }
                                     }
                                     continue;
                                 }
                             }
 
-                            flow_alternatives_add(&result, a);
+                            if (flow_alternatives_add(&result, a) != 0)
+                            {
+                                flow_stop_out_of_memory(ctx);
+                            }
                         }
                     }
                 }
@@ -87199,22 +88219,40 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 if (cond_pair.p_true != NULL && cond_pair.p_false != NULL)
                 {
                     if (dead_arm == 0)
-                        flow_branch_merge_a_b(p_before, cond_pair.p_false, cond_pair.p_false);
+                    {
+                        if (flow_branch_merge_a_b(p_before, cond_pair.p_false, cond_pair.p_false) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
+                    }
                     else if (dead_arm == 1)
-                        flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_true);
+                    {
+                        if (flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_true) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
+                    }
                     else
-                        flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_false);
+                    {
+                        if (flow_branch_merge_a_b(p_before, cond_pair.p_true, cond_pair.p_false) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
+                    }
                 }
                 ctx->p_current_flow_branch = p_before;
 
-                struct flow_key_alternatives* p_result_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_expression->object);
+                struct flow_key_alternatives* p_result_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (p_result_entry == NULL)
                 {
                     flow_alternatives_clear(&result);
                     throw;
                 }
                 flow_alternatives_clear(&p_result_entry->alternatives);
-                flow_alternatives_append(&p_result_entry->alternatives, &result);
+                if (flow_alternatives_append(&p_result_entry->alternatives, &result) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 flow_alternatives_clear(&result);
 
                 if (p_result_entry->alternatives.size == 0)
@@ -87229,7 +88267,10 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
                     };
-                    flow_alternatives_add(&p_result_entry->alternatives, &a);
+                    if (flow_alternatives_add(&p_result_entry->alternatives, &a) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
             }
             break;
@@ -87324,9 +88365,12 @@ static void flow_merge_loop_exits(struct flow_ctx* ctx,
     }
     exit_arms[num_false_arms] = p_break_join;
 
-    flow_widen_loop_variant_objects(p_pass1_exit, ctx->p_current_flow_branch,
-                                    exit_arms, num_false_arms + 1, p_token,
-                                    false);
+    if (flow_widen_loop_variant_objects(p_pass1_exit, ctx->p_current_flow_branch,
+                                        exit_arms, num_false_arms + 1, p_token,
+                                        false) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
 
     if (ctx->break_join_reached)
     {
@@ -87334,7 +88378,10 @@ static void flow_merge_loop_exits(struct flow_ctx* ctx,
     }
     if (num_arms > 0)
     {
-        flow_branch_merge_arms(p_before, arms, num_arms);
+        if (flow_branch_merge_arms(p_before, arms, num_arms) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
     }
     else
     {
@@ -87459,7 +88506,7 @@ static bool flow_entry_numeric_value(const struct flow_key_alternatives* _Opt e,
 }
 
 
-static void flow_widen_loop_variant_objects(
+static int flow_widen_loop_variant_objects(
         struct flow_branch* _Opt p_pass1_exit,
         struct flow_branch* _Opt p_pass2_exit,
         struct flow_branch** arms,
@@ -87467,9 +88514,10 @@ static void flow_widen_loop_variant_objects(
         const struct token* _Opt p_token,
         bool allow_repeated_value)
 {
+    int error = 0;
     if (p_pass1_exit == NULL || p_pass2_exit == NULL || num_arms <= 0)
     {
-        return;
+        return error;
     }
 
     struct object_set variants = { 0 };
@@ -87511,7 +88559,10 @@ static void flow_widen_loop_variant_objects(
         }
 
         const int size_before = variants.size;
-        object_set_add(&variants, e->p_obj_key);
+        if (object_set_add(&variants, e->p_obj_key) != 0)
+        {
+            error = ENOMEM;
+        }
         if (variants.size == size_before)
         {
             continue; /* already decided from a map nearer the exit */
@@ -87569,6 +88620,7 @@ static void flow_widen_loop_variant_objects(
             struct flow_key_alternatives* e = flow_branch_find_add(arms[a], p_key);
             if (e == NULL)
             {
+                error = ENOMEM;
                 continue;
             }
 
@@ -87583,12 +88635,16 @@ static void flow_widen_loop_variant_objects(
                 .p_origin_map = arms[a],
                 .p_origin_token = p_token
             };
-            flow_alternatives_add(&e->alternatives, &any);
+            if (flow_alternatives_add(&e->alternatives, &any) != 0)
+            {
+                error = ENOMEM;
+            }
         }
     }
 
     object_set_destroy(&variants);
     free(facts);
+    return error;
 }
 
 /* Merge the pre-loop value back in only for keys with no ownership/lifetime facts (those stay exactly as pass 1 computed): a naive union broke the free-and-advance idiom (item->next reading possibly-moved, ~56 false warnings). for-loops use an older, broader join instead. */
@@ -87606,14 +88662,15 @@ static bool flow_alternatives_are_plain_values(const struct flow_alternatives* a
     return alts->size > 0;
 }
 
-static void flow_join_first_iteration_values(const struct flow_allocated_object_arena* p_arena,
+static int flow_join_first_iteration_values(const struct flow_allocated_object_arena* p_arena,
                                              struct flow_branch* _Opt p_body_entry,
                                              struct flow_branch* _Opt p_pass1_exit,
                                              const struct token* _Opt p_token)
 {
+    int error = 0;
     if (p_body_entry == NULL || p_pass1_exit == NULL || p_pass1_exit->is_unreachable)
     {
-        return;
+        return error;
     }
 
     struct object_set assigned = { 0 };
@@ -87625,7 +88682,10 @@ static void flow_join_first_iteration_values(const struct flow_allocated_object_
     struct flow_branch_entries it = flow_branch_entries_begin(p_pass1_exit, p_body_entry);
     for (const struct flow_key_alternatives* e; (e = flow_branch_entries_next(&it)) != NULL;)
     {
-        object_set_add(&assigned, e->p_obj_key);
+        if (object_set_add(&assigned, e->p_obj_key) != 0)
+        {
+            error = ENOMEM;
+        }
     }
 
     for (int i = 0; i < assigned.size; i++)
@@ -87684,7 +88744,10 @@ static void flow_join_first_iteration_values(const struct flow_allocated_object_
         }
 
         struct flow_alternatives merged = { 0 };
-        flow_alternatives_append(&merged, &p_post->alternatives);
+        if (flow_alternatives_append(&merged, &p_post->alternatives) != 0)
+        {
+            error = ENOMEM;
+        }
 
         for (int k = 0; k < p_pre->alternatives.size; k++)
         {
@@ -87709,12 +88772,16 @@ static void flow_join_first_iteration_values(const struct flow_allocated_object_
             struct flow_alternative tagged = *a;
             tagged.p_origin_map = p_body_entry; /* the "first iteration" path */
             tagged.p_origin_token = p_token;
-            flow_alternatives_add(&merged, &tagged);
+            if (flow_alternatives_add(&merged, &tagged) != 0)
+            {
+                error = ENOMEM;
+            }
         }
 
         struct flow_key_alternatives* e = flow_branch_find_add(p_body_entry, p_key);
         if (e == NULL)
         {
+            error = ENOMEM;
             flow_alternatives_clear(&merged);
             continue;
         }
@@ -87724,6 +88791,7 @@ static void flow_join_first_iteration_values(const struct flow_allocated_object_
     }
 
     object_set_destroy(&assigned);
+    return error;
 }
 
 /* joins falling off the body end with every `continue`; returns the map after the body */
@@ -87740,11 +88808,14 @@ static struct flow_branch* flow_loop_body_end(struct flow_ctx* ctx,
     {
         /* an unreachable end must not be the parent: everything under it reads as dead */
         struct flow_branch* p_joined =
-            flow_branch_arena_new(&ctx->flow_branch_arena, p_end->is_unreachable ? p_body_entry : p_end, FLOW_BRANCH_FOR_BODY_PASS1);
+            flow_ctx_arena_new(ctx, p_end->is_unreachable ? p_body_entry : p_end, FLOW_BRANCH_FOR_BODY_PASS1);
         if (p_joined != NULL)
         {
             const struct flow_branch* const arms[2] = { p_end, p_continue_join };
-            flow_branch_merge_arms(p_joined, arms, 2);
+            if (flow_branch_merge_arms(p_joined, arms, 2) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             p_end = p_joined;
         }
     }
@@ -87778,7 +88849,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         return;
 
     struct flow_branch* p_before = ctx->p_current_flow_branch;
-    struct flow_branch* p_break_join = flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_BREAK_JOIN);
+    struct flow_branch* p_break_join = flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_BREAK_JOIN);
     if (p_break_join == NULL)
         return; /* no map to work with */
 
@@ -87801,7 +88872,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
     {
         /* do-while and `for (;;)`: body entry is a child of p_before, so joins never write the pre-loop map */
         ctx->p_current_flow_branch =
-            flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_FOR_BODY_PASS1);
+            flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_FOR_BODY_PASS1);
     }
 
     /*
@@ -87811,7 +88882,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
     struct flow_branch* p_pass1_body_entry = ctx->p_current_flow_branch;
     if (p_pass1_body_entry != NULL)
     {
-        struct flow_branch* p_pass1_body = flow_branch_arena_new(&ctx->flow_branch_arena,
+        struct flow_branch* p_pass1_body = flow_ctx_arena_new(ctx,
                                                                 p_pass1_body_entry, FLOW_BRANCH_FOR_BODY_PASS1);
         if (p_pass1_body != NULL)
         {
@@ -87822,7 +88893,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
     }
 
     ctx->p_continue_join_map = p_pass1_body_entry == NULL ? NULL :
-        flow_branch_arena_new(&ctx->flow_branch_arena, p_pass1_body_entry, FLOW_BRANCH_CONTINUE_JOIN);
+        flow_ctx_arena_new(ctx, p_pass1_body_entry, FLOW_BRANCH_CONTINUE_JOIN);
     ctx->continue_join_reached = false;
 
     flow_visit_secondary_block(ctx, p_iteration_statement->secondary_block);
@@ -87883,9 +88954,12 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         {
             widen_arms[0] = pair2.p_true;
         }
-        flow_widen_loop_variant_objects(p_pass1_body_entry, p_pass1_exit,
-                                        widen_arms, 1, p_iteration_statement->first_token,
-                                        true);
+        if (flow_widen_loop_variant_objects(p_pass1_body_entry, p_pass1_exit,
+                                            widen_arms, 1, p_iteration_statement->first_token,
+                                            true) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
 
         if (!condition_first)
         {
@@ -87904,8 +88978,11 @@ static void flow_visit_loop(struct flow_ctx* ctx,
 
             if (!condition_never_holds)
             {
-                flow_join_first_iteration_values(&ctx->allocated_object_arena, p_pass1_body_entry, p_again,
-                                                 p_iteration_statement->first_token);
+                if (flow_join_first_iteration_values(&ctx->allocated_object_arena, p_pass1_body_entry, p_again,
+                                                     p_iteration_statement->first_token) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
             ctx->p_current_flow_branch = p_pass1_body_entry;
         }
@@ -87917,19 +88994,25 @@ static void flow_visit_loop(struct flow_ctx* ctx,
                 "Zero iterations" arm: an empty child of the body-entry state, so it
                 contributes the pre-loop value of every key by inheritance.
             */
-            struct flow_branch* p_zero_iterations = flow_branch_arena_new(&ctx->flow_branch_arena,
+            struct flow_branch* p_zero_iterations = flow_ctx_arena_new(ctx,
                                                                          p_pass1_body_entry, FLOW_BRANCH_FOR_BODY_PASS1);
             if (p_zero_iterations != NULL)
             {
                 const struct flow_branch* const join_arms[2] = { p_zero_iterations, p_pass1_exit };
-                flow_branch_merge_arms(p_pass1_body_entry, join_arms, 2);
+                if (flow_branch_merge_arms(p_pass1_body_entry, join_arms, 2) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 ctx->p_current_flow_branch = p_pass1_body_entry;
             }
         }
         else
         {
-            flow_join_first_iteration_values(&ctx->allocated_object_arena, p_pass1_body_entry, p_pass1_exit,
-                                             p_iteration_statement->first_token);
+            if (flow_join_first_iteration_values(&ctx->allocated_object_arena, p_pass1_body_entry, p_pass1_exit,
+                                                 p_iteration_statement->first_token) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             ctx->p_current_flow_branch = p_pass1_body_entry;
         }
     }
@@ -87945,7 +89028,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
 
         struct flow_branch* p_pass2_body_entry = ctx->p_current_flow_branch;
         ctx->p_continue_join_map = p_pass2_body_entry == NULL ? NULL :
-            flow_branch_arena_new(&ctx->flow_branch_arena, p_pass2_body_entry, FLOW_BRANCH_CONTINUE_JOIN);
+            flow_ctx_arena_new(ctx, p_pass2_body_entry, FLOW_BRANCH_CONTINUE_JOIN);
         ctx->continue_join_reached = false;
 
         ctx->iteration_pass = 2; /*second pass -- see flow_visit_iteration_statement*/
@@ -87992,7 +89075,7 @@ static void flow_visit_loop(struct flow_ctx* ctx,
         else
         {
             ctx->p_current_flow_branch =
-                flow_branch_arena_new(&ctx->flow_branch_arena, p_before, FLOW_BRANCH_FOR_BODY_DIAG);
+                flow_ctx_arena_new(ctx, p_before, FLOW_BRANCH_FOR_BODY_DIAG);
         }
         ctx->p_continue_join_map = NULL; /* this visit only reports */
         ctx->iteration_pass = 2; /*reporting pass -- see flow_visit_iteration_statement*/
@@ -88445,7 +89528,10 @@ static void flow_check_exiting_object_r(struct flow_ctx* ctx,
                                         const struct marker* marker)
 {
     const int visited_size_before = p_visited->size;
-    object_set_add(p_visited, p_obj);
+    if (object_set_add(p_visited, p_obj) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
 
     if (p_visited->size != visited_size_before)
     {
@@ -88719,10 +89805,10 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
             }
             
             /* One snapshot map per throw */
-            struct flow_branch* p_throw_snapshot =
-                flow_branch_arena_new(&ctx->flow_branch_arena, ctx->p_throw_join_map,
-                                    FLOW_BRANCH_THROW_JOIN);
             struct flow_branch* p_throw_join = ctx->p_throw_join_map;
+            struct flow_branch* p_throw_snapshot =
+                flow_ctx_arena_new(ctx, p_throw_join,
+                                    FLOW_BRANCH_THROW_JOIN);
 
             /* the defers of the scopes the jump leaves run first: the join gets the state after them */
             flow_exit_block_visit_defer_list(ctx, &p_jump_statement->defer_list,
@@ -88731,9 +89817,12 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
             flow_defer_list_set_end_of_lifetime(ctx, &p_jump_statement->defer_list,
                                                 p_jump_statement->first_token);
 
-            flow_branch_accumulate_into_join(p_throw_join,
-                                            ctx->p_current_flow_branch,
-                                            p_throw_snapshot, false, ctx->throw_join_reached);
+            if (flow_branch_accumulate_into_join(p_throw_join,
+                                                 ctx->p_current_flow_branch,
+                                                 p_throw_snapshot, false, ctx->throw_join_reached) != 0)
+            {
+                flow_stop_out_of_memory(ctx);
+            }
             ctx->throw_join_reached = true;
 
             if (ctx->p_current_flow_branch != NULL)
@@ -88765,7 +89854,7 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
                 if (p_returning != NULL && p_returning->p_compile_assert != NULL)
                 {
                     struct flow_branch* p_return_scratch =
-                        flow_branch_arena_new(&ctx->flow_branch_arena, ctx->p_current_flow_branch, FLOW_BRANCH_MERGE_TEMP);
+                        flow_ctx_arena_new(ctx, ctx->p_current_flow_branch, FLOW_BRANCH_MERGE_TEMP);
                     if (p_return_scratch != NULL)
                         flow_check_function_compile_asserts(ctx, p_return_scratch, p_returning, p_jump_statement->expression_opt, true);
                 }
@@ -88787,13 +89876,17 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
             if (ctx->p_continue_join_map != NULL)
             {
                 /* one snapshot per continue, as for throw: the body map becomes unreachable below */
+                struct flow_branch* p_continue_join = ctx->p_continue_join_map;
                 struct flow_branch* p_continue_snapshot =
-                    flow_branch_arena_new(&ctx->flow_branch_arena, ctx->p_continue_join_map,
+                    flow_ctx_arena_new(ctx, p_continue_join,
                                           FLOW_BRANCH_CONTINUE_JOIN);
 
-                flow_branch_accumulate_into_join(ctx->p_continue_join_map,
-                                                 ctx->p_current_flow_branch,
-                                                 p_continue_snapshot, false, ctx->continue_join_reached);
+                if (flow_branch_accumulate_into_join(p_continue_join,
+                                                     ctx->p_current_flow_branch,
+                                                     p_continue_snapshot, false, ctx->continue_join_reached) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 ctx->continue_join_reached = true;
             }
 
@@ -88810,7 +89903,10 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
 
             if (ctx->p_break_join_map != NULL && !ctx->switch_case_dead)
             {
-                flow_branch_accumulate_into_join(ctx->p_break_join_map, ctx->p_current_flow_branch, NULL, false, ctx->break_join_reached);
+                if (flow_branch_accumulate_into_join(ctx->p_break_join_map, ctx->p_current_flow_branch, NULL, false, ctx->break_join_reached) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
                 ctx->break_join_reached = true;
             }
 
@@ -88834,8 +89930,11 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
             {
                 if (strcmp(ctx->labels[i].label_name, p_jump_statement->label->lexeme) == 0) //lint 33 assert line 11215
                 {
-                    flow_branch_accumulate_into_join(ctx->labels[i].p_flow_branch,
-                                                  ctx->p_current_flow_branch, NULL, true, false);
+                    if (flow_branch_accumulate_into_join(ctx->labels[i].p_flow_branch,
+                                                         ctx->p_current_flow_branch, NULL, true, false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     found = true;
                     break;
                 }
@@ -88850,7 +89949,7 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
                     p_label_root = p_label_root->p_parent_map;
 
                 struct flow_branch* p_label_map =
-                    flow_branch_arena_new(&ctx->flow_branch_arena, p_label_root, FLOW_BRANCH_GOTO_LABEL);
+                    flow_ctx_arena_new(ctx, p_label_root, FLOW_BRANCH_GOTO_LABEL);
 
                 if (p_label_map == NULL) throw;
                 
@@ -88858,7 +89957,10 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
                     Snapshot state at this goto into the label's map, as later jumps do
                     (flow_branch_accumulate_into_join): the parent chain keeps changing.
                 */
-                flow_branch_accumulate_into_join(p_label_map, ctx->p_current_flow_branch, NULL, true, false);
+                if (flow_branch_accumulate_into_join(p_label_map, ctx->p_current_flow_branch, NULL, true, false) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
 
                 ctx->labels[ctx->labels_size].label_name = p_jump_statement->label->lexeme; //lint 33 assert line 11215
                 ctx->labels[ctx->labels_size].p_flow_branch = p_label_map;
@@ -88965,7 +90067,10 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                         A label is reached by goto (already in p_flow_branch) or by fall-through:
                         union both.
                     */
-                    flow_branch_accumulate_into_join(ctx->labels[i].p_flow_branch, ctx->p_current_flow_branch, NULL, true, false);
+                    if (flow_branch_accumulate_into_join(ctx->labels[i].p_flow_branch, ctx->p_current_flow_branch, NULL, true, false) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                     ctx->p_current_flow_branch = ctx->labels[i].p_flow_branch;
                     break;
                 }
@@ -89004,10 +90109,13 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                     when the body ends with a jump.
                 */
                 struct flow_branch* p_default_map =
-                    flow_branch_arena_new(&ctx->flow_branch_arena, ctx->p_initial_map, FLOW_BRANCH_DEFAULT);
+                    flow_ctx_arena_new(ctx, ctx->p_initial_map, FLOW_BRANCH_DEFAULT);
                 if (p_default_map != NULL && p_fallthrough != NULL)
                 {
-                    flow_branch_accumulate_into_join(p_default_map, p_fallthrough, NULL, false, true);
+                    if (flow_branch_accumulate_into_join(p_default_map, p_fallthrough, NULL, false, true) != 0)
+                    {
+                        flow_stop_out_of_memory(ctx);
+                    }
                 }
                 ctx->p_current_flow_branch = p_default_map;
                 return;
@@ -89015,7 +90123,7 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
 
             /* case N: — create a child map that records the switch variable == N */
             struct flow_branch* p_case_map =
-                flow_branch_arena_new(&ctx->flow_branch_arena,
+                flow_ctx_arena_new(ctx,
                                    ctx->p_initial_map,
                                    FLOW_BRANCH_CASE);
 
@@ -89044,7 +90152,7 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                 /* read before the entry of the case map is added: the values before the switch */
                 const struct flow_key_alternatives* p_before_entry = flow_branch_search_up(ctx->p_initial_map, p_ref->value.p);
 
-                struct flow_key_alternatives* p_case_entry = flow_branch_find_add(p_case_map, p_ref->value.p);
+                struct flow_key_alternatives* p_case_entry = flow_ctx_find_add(ctx, p_case_map, p_ref->value.p);
                 if (p_case_entry == NULL)
                     return; /* no entry to seed for this case */
 
@@ -89059,7 +90167,10 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                     .p_narrowed_from = flow_branch_is_ancestor_or_self(p_ref->p_origin_map, p_case_map) ? NULL : p_ref->p_origin_map,
                     .p_origin_token = p_label->constant_expression->first_token
                 };
-                flow_alternatives_add(&p_case_entry->alternatives, &case_value);
+                if (flow_alternatives_add(&p_case_entry->alternatives, &case_value) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
 
                 for (int value_index = 0; p_before_entry != NULL && value_index < p_before_entry->alternatives.size; value_index++)
                 {
@@ -89067,7 +90178,10 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                     if (!flow_ref_sees_value(p_ref, p_value))
                     {
                         /* on another path of the object: this REF does not read it */
-                        flow_alternatives_add(&p_case_entry->alternatives, p_value);
+                        if (flow_alternatives_add(&p_case_entry->alternatives, p_value) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                         continue;
                     }
 
@@ -89088,14 +90202,20 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                         {
                             kept.p_narrowed_from = p_other_ref->p_origin_map;
                         }
-                        flow_alternatives_add(&p_case_entry->alternatives, &kept);
+                        if (flow_alternatives_add(&p_case_entry->alternatives, &kept) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
                     }
                 }
             }
 
             if (p_fallthrough != NULL)
             {
-                flow_branch_accumulate_into_join(p_case_map, p_fallthrough, NULL, false, true);
+                if (flow_branch_accumulate_into_join(p_case_map, p_fallthrough, NULL, false, true) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
 
             ctx->p_current_flow_branch = p_case_map;
@@ -89493,7 +90613,7 @@ static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
                 !both_const_views &&
                 flow_alias_same_pointee(params[i], params[j]))
             {
-                struct flow_key_alternatives* p_dest_entry = flow_branch_find_add(ctx->p_current_flow_branch, &params[j]->object);
+                struct flow_key_alternatives* p_dest_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &params[j]->object);
                 const struct flow_key_alternatives* p_src_entry = flow_branch_search_up(ctx->p_current_flow_branch, &params[i]->object);
                 for (int k = 0; p_dest_entry != NULL && p_src_entry != NULL && k < p_src_entry->alternatives.size; k++)
                 {
@@ -89534,7 +90654,7 @@ static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
             }
 
             /* seeded as on its first use */
-            struct flow_key_alternatives* p_global_entry = flow_branch_find_add(ctx->p_current_flow_branch, &p_global->object);
+            struct flow_key_alternatives* p_global_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_global->object);
             if (p_global_entry != NULL && p_global_entry->alternatives.size == 0)
             {
                 struct flow_alternative a =
@@ -89546,10 +90666,13 @@ static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_global->name_opt
                 };
-                flow_alternatives_add(&p_global_entry->alternatives, &a);
+                if (flow_alternatives_add(&p_global_entry->alternatives, &a) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
             }
 
-            struct flow_key_alternatives* p_dest_entry = flow_branch_find_add(ctx->p_current_flow_branch, &params[i]->object);
+            struct flow_key_alternatives* p_dest_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &params[i]->object);
             if (p_dest_entry != NULL)
             {
                 char global_name[100] = { 0 };
@@ -90173,7 +91296,7 @@ static void flow_analyze_declaration(struct flow_ctx* ctx, struct declaration* p
         flow_branch_arena_clear(&ctx->flow_branch_arena);
         ctx->next_branch_id = 0;
 
-        ctx->p_current_flow_branch = flow_branch_arena_new(&ctx->flow_branch_arena, NULL, FLOW_BRANCH_ROOT);
+        ctx->p_current_flow_branch = flow_ctx_arena_new(ctx, NULL, FLOW_BRANCH_ROOT);
         if (ctx->p_current_flow_branch == NULL)
             throw;
 
@@ -90291,7 +91414,7 @@ void throw_break_point()
     */
 }
 
-const char* _Nonnull get_posix_error_message(int error)
+const char* _Notnull get_posix_error_message(int error)
 {
     switch (error)
     {
@@ -93573,6 +94696,7 @@ static void platform_msvc(_Out struct platform* p, const char* arch)
     p->msvc_like_bitfield_layout = true;
     p->msvc_like_object_size_limit = true;
     p->dialect_msvc_like_decimal_literal_type = true;
+    p->dialect_msvc_like_bitfield_promotion = true;
     p->dialect_msvc_like_keywords = true;
     p->dialect_msvc_like_asm_statement = true;
     p->code_msvc_like_atomics = true;
@@ -94238,7 +95362,7 @@ void print_type_qualifier_flags(struct osstream* ss, bool* first, enum type_qual
         print_item(ss, first, "_Opt");
 
     if (e_type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL)
-        print_item(ss, first, "_Nonnull");
+        print_item(ss, first, "_Notnull");
 
 }
 
@@ -94379,6 +95503,34 @@ void type_integer_promotion(struct type* a)
     }
 }
 
+/* C 6.3.1.1p2: the value of a bit-field narrower than int is int, also when unsigned (same rule as codegen_print_bitfield_promoted_type) */
+static void type_bitfield_value_promotion(struct type* p_type, const struct platform* target)
+{
+    const int width = type_get_bitfield_width(p_type);
+    const int int_n_bits = target->int_n_bits;
+    p_type->array_num_elements = 0;
+    p_type->storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
+
+    if (p_type->type_specifier_flags & (TYPE_SPECIFIER_BITINT | TYPE_SPECIFIER_ENUM))
+    {
+        /* bit-precise integers are not promoted, enums keep their type */
+    }
+    else if (target->dialect_msvc_like_bitfield_promotion && type_is_unsigned_integer(p_type))
+    {
+        /* MSVC: an unsigned bit-field keeps its unsigned type (unsigned :3 + 0 is unsigned int) */
+    }
+    else if (type_is_unsigned_integer(p_type) ? width < int_n_bits : width <= int_n_bits)
+    {
+        p_type->type_specifier_flags = TYPE_SPECIFIER_INT;
+    }
+    else if (width == int_n_bits)
+    {
+        p_type->type_specifier_flags = TYPE_SPECIFIER_UNSIGNED | TYPE_SPECIFIER_INT;
+    }
+
+    type_integer_promotion(p_type);
+}
+
 void type_remove_non_cake_qualifiers(struct type* p_type)
 {
     p_type->type_qualifier_flags &= TYPE_QUALIFIER_CAKE_MASK;
@@ -94389,7 +95541,7 @@ void type_remove_all_qualifiers(struct type* p_type)
     p_type->type_qualifier_flags = TYPE_QUALIFIER_NONE;
 }
 
-struct type type_lvalue_conversion(const struct type* p_type)
+struct type type_lvalue_conversion(const struct type* p_type, const struct platform* target)
 {
 
     enum type_category category = type_get_category(p_type);
@@ -94453,9 +95605,7 @@ struct type type_lvalue_conversion(const struct type* p_type)
      */
     if (type_is_bitfield(&t))
     {
-        t.array_num_elements = 0;
-        t.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
-        type_integer_promotion(&t);
+        type_bitfield_value_promotion(&t, target);
     }
 
     t.category = type_get_category(&t);
@@ -94806,6 +95956,14 @@ bool type_is_array_of_unknown_size(const struct type* p_type)
     return p_type->category == TYPE_CATEGORY_ARRAY &&
         p_type->array_num_elements == 0 &&
         p_type->p_array_num_elements_expression == NULL;
+}
+
+/* this array level has a dimension that is not a constant expression: int[n] */
+bool type_array_size_is_runtime(const struct type* p_type)
+{
+    return p_type->category == TYPE_CATEGORY_ARRAY &&
+        p_type->p_array_num_elements_expression != NULL &&
+        !object_has_constant_value(&p_type->p_array_num_elements_expression->object);
 }
 
 const struct type* type_get_complete_array(const struct type* p_type)
@@ -95382,8 +96540,8 @@ bool type_is_enumerator(const struct type* p_type)
 */
 struct tag_compare_frame
 {
-    const struct struct_or_union_specifier* _Nonnull a;
-    const struct struct_or_union_specifier* _Nonnull b;
+    const struct struct_or_union_specifier* _Notnull a;
+    const struct struct_or_union_specifier* _Notnull b;
     const struct tag_compare_frame* previous;
 };
 
@@ -95686,14 +96844,11 @@ bool type_is_vla(const struct type* p_type)
 
     while (it && type_is_array(it))
     {
-        if (it->p_array_num_elements_expression)
+        if (type_array_size_is_runtime(it))
         {
-            if (!object_has_constant_value(&it->p_array_num_elements_expression->object))
-            {
-                // int a[7][n]
-                //if any of the array is not constant then it is vla
-                return true;
-            }
+            // int a[7][n]
+            //if any of the array is not constant then it is vla
+            return true;
         }
         it = it->next;
     }
@@ -96471,14 +97626,12 @@ struct type type_common(const struct type* p_type1, const struct type* p_type2, 
     */
     if (type_is_bitfield(&promoted_a))
     {
-        promoted_a.array_num_elements = 0;
-        promoted_a.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
+        type_bitfield_value_promotion(&promoted_a, target);
     }
 
     if (type_is_bitfield(&promoted_b))
     {
-        promoted_b.array_num_elements = 0;
-        promoted_b.storage_class_specifier_flags &= ~STORAGE_SPECIFIER_BITFIELD;
+        type_bitfield_value_promotion(&promoted_b, target);
     }
 
     /*
@@ -98286,6 +99439,8 @@ static bool type_is_same_impl(const struct type* a,
         if (pa->array_num_elements != pb->array_num_elements &&
             !type_is_array_of_unknown_size(pa) &&
             !type_is_array_of_unknown_size(pb) &&
+            !type_array_size_is_runtime(pa) &&
+            !type_array_size_is_runtime(pb) && /* 6.7.6.2p6: int[n] is compatible with any size */
             !((pa->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) &&
               (pb->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER)))
         {
@@ -98679,7 +99834,7 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
 
     while (pa && pb && pa->category == pb->category)
     {
-        /* below level 0 nothing is a parameter: nullable unless _Nonnull */
+        /* below level 0 nothing is a parameter: nullable unless _Notnull */
         const bool a_opt = !(pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
         const bool b_opt = !(pb->type_qualifier_flags & TYPE_QUALIFIER_CAKE_NONNULL);
         const bool a_owner = pa->type_qualifier_flags & TYPE_QUALIFIER_CAKE_OWNER;
@@ -98729,6 +99884,11 @@ bool type_extensions_are_compatible(const struct type* src, const struct type* d
                 const enum type_qualifier_flags aq = p_param_a->type.type_qualifier_flags;
                 const enum type_qualifier_flags bq = p_param_b->type.type_qualifier_flags;
                 if ((bq & TYPE_QUALIFIER_CAKE_OPT) && !(aq & TYPE_QUALIFIER_CAKE_OPT))
+                {
+                    return false;
+                }
+                /* _Notnull of the parameters must match */
+                if ((aq & TYPE_QUALIFIER_CAKE_NONNULL) != (bq & TYPE_QUALIFIER_CAKE_NONNULL))
                 {
                     return false;
                 }

@@ -1,7 +1,7 @@
 #pragma safety enable
 
 
-char * _Nonnull _Owner create();
+char * _Notnull _Owner create();
 void f(char * _Owner p);
 
 int main()

@@ -14,10 +14,10 @@
 
 struct parser
 {
-    const char * _Nonnull start;
-    const char * _Nonnull p;
+    const char * _Notnull start;
+    const char * _Notnull p;
     int depth;
-    struct json_error * _Nonnull error;
+    struct json_error * _Notnull error;
 };
 
 struct buffer

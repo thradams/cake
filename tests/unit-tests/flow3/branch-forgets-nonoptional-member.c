@@ -5,8 +5,8 @@
 struct token { int x; };
 
 struct declaration {
-    struct token* _Nonnull first_token;
-    struct token* _Nonnull last_token; /* non-nullable */
+    struct token* _Notnull first_token;
+    struct token* _Notnull last_token; /* non-nullable */
 };
 
 void make(int kind, struct token* t)

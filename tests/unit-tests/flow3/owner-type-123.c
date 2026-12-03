@@ -1,7 +1,7 @@
 #pragma safety enable
 
 
-int* _Nonnull _Owner  get();
+int* _Notnull _Owner  get();
 
 void f()
 {

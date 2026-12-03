@@ -82,6 +82,7 @@ struct platform
     bool msvc_like_bitfield_layout;                 /* bit-field units and unnamed bit-field alignment as MSVC */
     bool msvc_like_object_size_limit;               /* one object cannot exceed 0x7FFFFFFF bytes */
     bool dialect_msvc_like_decimal_literal_type;    /* unsuffixed decimal literal can be unsigned long (C90) */
+    bool dialect_msvc_like_bitfield_promotion;      /* unsigned bit-field narrower than int promotes to unsigned int */
     bool dialect_msvc_like_keywords;                /* __ptr32, __ptr64 ... */
     bool dialect_msvc_like_asm_statement;           /* __asm { ... } instead of asm("...") */
     bool dialect_gcc_like_asm_label;                /* int x __asm("name"); */

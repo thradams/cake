@@ -3,7 +3,7 @@
 /* FIXED with catch-merges-path-before-owner-move.c: `e = tail(e)` then catch { e_delete(e) } is clean, each throw joins the catch under its own origin (expressions.c postfix_expression) */
 
 struct T { int line; };
-struct E { struct T* _Nonnull last_token; int x; };
+struct E { struct T* _Notnull last_token; int x; };
 
 void e_delete(struct E* _Owner _Opt p);
 struct E* _Owner tail(struct E* _Owner p);

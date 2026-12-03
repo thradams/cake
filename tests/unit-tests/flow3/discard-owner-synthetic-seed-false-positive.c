@@ -8,17 +8,17 @@ void free(void* _Owner _Opt p);
 
 struct token
 {
-    char* _Nonnull _Owner lexeme;
+    char* _Notnull _Owner lexeme;
 };
 
 struct declarator
 {
-    struct token* _Nonnull name_opt;
+    struct token* _Notnull name_opt;
 };
 
 struct init_declarator
 {
-    struct declarator* _Nonnull p_declarator;
+    struct declarator* _Notnull p_declarator;
 };
 
 int rename_identifier(struct init_declarator* p_init_declarator, const char* new_name)

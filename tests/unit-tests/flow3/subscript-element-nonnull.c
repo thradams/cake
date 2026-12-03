@@ -1,6 +1,6 @@
 #pragma safety enable
 
-void g(int argc, char* _Nonnull const* argv)
+void g(int argc, char* _Notnull const* argv)
 {
     for (int i = 1; i < argc; i++)
     {

@@ -14,7 +14,7 @@
 
     #define _Out
     #define _Opt
-    #define _Nonnull
+    #define _Notnull
     #define _Owner
     #define _Dtor
     #define _View

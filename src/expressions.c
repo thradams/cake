@@ -762,8 +762,8 @@ static const struct declarator* printf_typedef_declarator(const struct expressio
 */
 struct printf_typedef_entry
 {
-    const char* _Nonnull name;
-    const char* _Nonnull suffix;  /* the PRI macro's tail: "32", "LEAST8", "MAX" */
+    const char* _Notnull name;
+    const char* _Notnull suffix;  /* the PRI macro's tail: "32", "LEAST8", "MAX" */
     bool is_unsigned;
 };
 
@@ -928,7 +928,7 @@ static const char* printf_specifier_for_type(const struct type* p_type, const st
 }
 
 /* Name of the type a conversion reads off the va_list, for the message. */
-static const char* _Nonnull object_type_to_name(enum object_type t)
+static const char* _Notnull object_type_to_name(enum object_type t)
 {
     switch (t)
     {
@@ -1573,7 +1573,7 @@ static void check_fmt(const struct parser_ctx* ctx,
 
 struct printf_like_function
 {
-    const char* _Nonnull name;
+    const char* _Notnull name;
     int fmt_arg_index; // 0-based index of the format string parameter
 };
 
@@ -1832,7 +1832,7 @@ static void check_const_reachable_write(const struct parser_ctx* ctx, const stru
     parameter: the callee may change it. To a const parameter it is fine:
     that function assumes the same and is checked the same way.
 */
-const struct expression* _Nonnull skip_parenthesis(const struct expression* expr)
+const struct expression* _Notnull skip_parenthesis(const struct expression* expr)
 {
     while (expr->expression_type == EXPR_PRIMARY_PARENTHESIS)
     {
@@ -2269,7 +2269,7 @@ struct generic_assoc_list generic_association_list(struct parser_ctx* ctx, struc
 
             if (expression_is_subjected_to_lvalue_conversion(p_generic_selection->expression))
             {
-                lvalue_type = type_lvalue_conversion(&p_generic_selection->expression->object.type);
+                lvalue_type = type_lvalue_conversion(&p_generic_selection->expression->object.type, &ctx->options.platform);
                 p_selection_type = &lvalue_type;
             }
         }
@@ -3911,7 +3911,7 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
                 {
                     struct type controlling = { 0 };
                     if (p_expression_node->generic_selection->expression)
-                        controlling = type_lvalue_conversion(&p_expression_node->generic_selection->expression->object.type);
+                        controlling = type_lvalue_conversion(&p_expression_node->generic_selection->expression->object.type, &ctx->options.platform);
                     else if (p_expression_node->generic_selection->type_name)
                         controlling = type_dup(&p_expression_node->generic_selection->type_name->type);
                     struct osstream ss = { 0 };
@@ -4385,7 +4385,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         {
                             struct type pointee = type_remove_pointer(p_first_argument_type);
                             type_destroy(&p_expression_node_new->object.type);
-                            p_expression_node_new->object.type = type_lvalue_conversion(&pointee);
+                            p_expression_node_new->object.type = type_lvalue_conversion(&pointee, &ctx->options.platform);
                             type_destroy(&pointee);
                             break;
                         }
@@ -5491,7 +5491,7 @@ struct expression* _Owner static_assertion_expr(struct parser_ctx* ctx)
             unexpected_end_of_file(ctx);
             throw;
         }
-        p_new_expression->last_token = previous_parser_token(ctx->current); //lint 35 assert line 5233
+        p_new_expression->last_token = previous_parser_token(ctx->current);
     }
     catch
     {
@@ -7402,6 +7402,8 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                                 !enum_conversion &&
                                 !computed_value &&
                                 pointer_value_reached_through_const(p_operand) == NULL &&
+                                !type_is_vm(&p_expression_node->object.type) && /* int (*)[n] and int (*)[4] are compatible, not the same */
+                                !type_is_vm(&p_expression_node->left->object.type) &&
                                 !type_has_typedef(&p_expression_node->object.type) &&
                                 !type_has_typedef(&p_expression_node->left->object.type))
                             {
@@ -7942,8 +7944,8 @@ struct expression* _Owner additive_expression(struct parser_ctx* ctx, bool is_di
                         {
                             // — both operands are pointers to qualified or unqualified versions of compatible complete object
                             // types;
-                            struct type t1 = type_lvalue_conversion(&new_expression->left->object.type);
-                            struct type t2 = type_lvalue_conversion(&new_expression->right->object.type);
+                            struct type t1 = type_lvalue_conversion(&new_expression->left->object.type, &ctx->options.platform);
+                            struct type t2 = type_lvalue_conversion(&new_expression->right->object.type, &ctx->options.platform);
 
                             if (!type_is_same(&t1, &t2, false))
                             {
@@ -8200,8 +8202,8 @@ static void check_comparison(const struct parser_ctx* ctx,
     }
 
     /* arrays and functions are compared as pointers */
-    struct type a_type = type_lvalue_conversion(&p_a_expression->object.type);
-    struct type b_type = type_lvalue_conversion(&p_b_expression->object.type);
+    struct type a_type = type_lvalue_conversion(&p_a_expression->object.type, &ctx->options.platform);
+    struct type b_type = type_lvalue_conversion(&p_b_expression->object.type, &ctx->options.platform);
     struct type* p_a_type = &a_type;
     struct type* p_b_type = &b_type;
 
@@ -10007,7 +10009,7 @@ static void merge_pointee_qualifiers(struct type* p_result, const struct type* p
 /*
 * flow.md A15.8: in `c ? a : b` the _Opt of the result value is left to
 * flow, but below it a and b share the pointed objects, so nullability and _Owner
-* must match at every pointee level. A pointee is nullable unless _Nonnull.
+* must match at every pointee level. A pointee is nullable unless _Notnull.
 */
 static bool conditional_pointees_are_compatible(const struct type* p_left, const struct type* p_right)
 {
@@ -10176,7 +10178,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
 
             if (expression_is_subjected_to_lvalue_conversion(p_left_or_cond))
             {
-                left_type = type_lvalue_conversion(&p_left_or_cond->object.type);
+                left_type = type_lvalue_conversion(&p_left_or_cond->object.type, &ctx->options.platform);
             }
             else
             {
@@ -10185,7 +10187,7 @@ struct expression* _Owner conditional_expression(struct parser_ctx* ctx, bool is
 
             if (expression_is_subjected_to_lvalue_conversion(p_conditional_expression->right))
             {
-                right_type = type_lvalue_conversion(&p_conditional_expression->right->object.type);
+                right_type = type_lvalue_conversion(&p_conditional_expression->right->object.type, &ctx->options.platform);
             }
             else
             {
@@ -10684,9 +10686,9 @@ static void extended_check_assigment(const struct parser_ctx* ctx,
     if (!expression_is_null_pointer_constant(p_b_expression))
     {
         struct type b_type = expression_is_subjected_to_lvalue_conversion(p_b_expression) ?
-            type_lvalue_conversion(p_b_type) : type_dup(p_b_type);
+            type_lvalue_conversion(p_b_type, &ctx->options.platform) : type_dup(p_b_type);
         struct type a_type = (type_is_array(p_a_type) || type_is_function(p_a_type)) ?
-            type_lvalue_conversion(p_a_type) : type_dup(p_a_type);
+            type_lvalue_conversion(p_a_type, &ctx->options.platform) : type_dup(p_a_type);
 
         if (!type_extensions_are_compatible(&b_type, &a_type))
         {
@@ -10839,7 +10841,7 @@ void check_assigment(const struct parser_ctx* ctx,
 
     if (expression_is_subjected_to_lvalue_conversion(p_b_expression))
     {
-        b_type_lvalue = type_lvalue_conversion(p_b_type);
+        b_type_lvalue = type_lvalue_conversion(p_b_type, &ctx->options.platform);
     }
     else
     {
@@ -11067,12 +11069,12 @@ void check_assigment(const struct parser_ctx* ctx,
                                "passing null as array");
                 }
             }
-            a_type_lvalue = type_lvalue_conversion(p_a_type);
+            a_type_lvalue = type_lvalue_conversion(p_a_type, &ctx->options.platform);
         }
         else if (a_is_adjusted_function_parameter)
         {
             /* function parameter -> pointer to function */
-            a_type_lvalue = type_lvalue_conversion(p_a_type);
+            a_type_lvalue = type_lvalue_conversion(p_a_type, &ctx->options.platform);
         }
         else
         {

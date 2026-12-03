@@ -7,7 +7,7 @@ struct X {
     char* _Owner text;
 };
 
-struct X* _Nonnull _Owner make();
+struct X* _Notnull _Owner make();
 
 void f(int condition)
 {

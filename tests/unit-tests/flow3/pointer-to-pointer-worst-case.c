@@ -1,18 +1,18 @@
 #pragma safety enable
 
-/* T** pp: *pp was written by someone else, so like a member it may be null unless _Nonnull (flow.md 2.2) */
+/* T** pp: *pp was written by someone else, so like a member it may be null unless _Notnull (flow.md 2.2) */
 
 struct token { int type; };
 
 void next_token(struct token** pp);
-void next_token_nonnull(struct token* _Nonnull* pp);
+void next_token_nonnull(struct token* _Notnull* pp);
 
 void reads_may_be_null(struct token** pp)
 {
     int i = (*pp)->type; //lint 33
 }
 
-void reads_nonnull(struct token* _Nonnull* pp)
+void reads_nonnull(struct token* _Notnull* pp)
 {
     int i = (*pp)->type; /* ok */
 }
@@ -30,7 +30,7 @@ void writes_null_ok(struct token** pp)
     *pp = 0; /* ok: *pp may be null */
 }
 
-void writes_null_nonnull(struct token* _Nonnull* pp)
+void writes_null_nonnull(struct token* _Notnull* pp)
 {
     *pp = 0; //lint 35
 }

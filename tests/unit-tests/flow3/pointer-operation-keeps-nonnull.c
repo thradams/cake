@@ -5,8 +5,8 @@
    Array elements are not covered: arrays are not ready.
 */
 
-struct x { const char* _Nonnull s; };
-const char* _Nonnull get(void);
+struct x { const char* _Notnull s; };
+const char* _Notnull get(void);
 
 void plus(const char* p)
 {
@@ -139,15 +139,15 @@ void compound_assignment_two_targets(const char* a, const char* b, int c)
     compile_assert(q != 0);
 }
 
-/* _Nonnull pointer read through a pointer */
-void through_pointer(const char* _Nonnull const* pp)
+/* _Notnull pointer read through a pointer */
+void through_pointer(const char* _Notnull const* pp)
 {
     const char* q = *pp + 1;
     compile_assert(q != 0);
     (void)*q;
 }
 
-/* _Nonnull struct member */
+/* _Notnull struct member */
 void member(const struct x* p)
 {
     const char* q = p->s + 1;
@@ -168,7 +168,7 @@ void member_by_value(struct x v)
     (void)*q;
 }
 
-/* _Nonnull function result */
+/* _Notnull function result */
 void call_result(void)
 {
     const char* q = get() + 1;
