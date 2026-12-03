@@ -4725,19 +4725,22 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 /* pointer - integer */
                 codegen_vm_ptr_advance(ctx, oss, p_expression->left, "-", p_expression->right); //lint 35 assert line 4224
             }
-            else if (codegen_is_vm_pointer_operand(&p_expression->left->object.type) &&
+            else if (codegen_is_vm_pointer_operand(&p_expression->left->object.type) ||
             codegen_is_vm_pointer_operand(&p_expression->right->object.type)) //lint 33 assert line 4224, 4225
             {
                 /*
-                    pointer - pointer: byte distance divided by the
+                    pointer - pointer (at least one VLA pointee, the other
+                    one compatible): byte distance divided by the
                     (runtime-known) pointee size.
                 */
+                const struct expression* p_vm_side =
+                    codegen_is_vm_pointer_operand(&p_expression->left->object.type) ? p_expression->left : p_expression->right; //lint 33 assert line 4224, 4225
                 ss_fprintf(oss, "(((char*)");
                 codegen_visit_expression(ctx, oss, p_expression->left); //lint 35 assert line 4224
                 ss_fprintf(oss, " - (char*)");
                 codegen_visit_expression(ctx, oss, p_expression->right); //lint 35 assert line 4225
                 ss_fprintf(oss, ") / ");
-                struct type left_pointer = type_lvalue_conversion(&p_expression->left->object.type, &ctx->options.platform); //lint 33 assert line 4224
+                struct type left_pointer = type_lvalue_conversion(&p_vm_side->object.type, &ctx->options.platform);
                 struct type pointee = type_remove_pointer(&left_pointer);
                 vm_emit_sizeof_expr(ctx, oss, &pointee);
                 type_destroy(&pointee);
