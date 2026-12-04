@@ -92,6 +92,7 @@ static void flow_branch_derive_implied_facts(struct flow_branch* p_arm, struct f
 static bool flow_origins_compatible(const struct flow_branch* _Opt o1, const struct flow_branch* _Opt o2);
 static enum flow_branch_kind flow_chain_side_of(const struct flow_branch* _Opt chain, int branch_id);
 static bool flow_ref_sees_value(const struct flow_alternative* p_ref, const struct flow_alternative* p_value);
+static bool flow_value_on_path(const struct flow_alternative* p_value, const struct flow_branch* _Opt p_path);
 static bool flow_seed_unary_value(struct flow_ctx* ctx, const struct expression* p_expression);
 static int flow_alternative_truth(struct flow_branch* _Opt map, const struct flow_alternative* alt, int depth);
 static int flow_object_truth(struct flow_branch* _Opt map, const struct object* p_object, const struct flow_alternative* _Opt p_ref, int depth);
@@ -2509,7 +2510,7 @@ static bool flow_object_leaves_in_state(struct flow_ctx* ctx,
                 !(state == FLOW_LEAF_ENDED && p_pointer_alternatives != NULL &&
                   a->imaginary == FLOW_IMAGINARY_ENDED &&
                   flow_origins_compatible(a->p_origin_map, p_origin_filter) &&
-                  flow_origins_compatible(a->p_origin_map, ctx->p_current_flow_branch) &&
+                  flow_value_on_path(a, ctx->p_current_flow_branch) &&
                   !flow_pointer_overwritten_in_arm(p_pointer_alternatives, a, p_origin_filter, true)))
             continue;
 
@@ -4185,9 +4186,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
             const struct flow_alternative* p_src_alternative = p_src_key_alternatives->alternatives.data[ri]; //lint 33
 
             if (ctx->p_source_ref_origin != NULL &&
-                    (!flow_origins_compatible(p_src_alternative->p_origin_map, ctx->p_source_ref_origin) ||
-                     (flow_map_has_same_object_fact(ctx->p_source_ref_origin) &&
-                      !flow_origins_compatible(p_src_alternative->p_narrowed_from, ctx->p_source_ref_origin))))
+                    !flow_value_on_path(p_src_alternative, ctx->p_source_ref_origin))
             {
                 /*
                     a value the followed REF cannot see (other target of a split write,
@@ -4564,7 +4563,7 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 the null dereference applies.
             */
             if (p_src_alternative->value_relation == FLOW_RELATION_UNINITIALIZED &&
-                flow_origins_compatible(p_src_alternative->p_origin_map, ctx->p_current_flow_branch))
+                flow_value_on_path(p_src_alternative, ctx->p_current_flow_branch))
             {
                 /*
                     A union member is initialized if any sibling is, also after a branched
@@ -6739,6 +6738,13 @@ static bool flow_ref_sees_value(const struct flow_alternative* p_ref, const stru
         flow_origins_compatible(p_value->p_narrowed_from, p_ref->p_origin_map);
 }
 
+/* a value exists only on paths through its origin and its narrowed-from map */
+static bool flow_value_on_path(const struct flow_alternative* p_value, const struct flow_branch* _Opt p_path)
+{
+    return flow_origins_compatible(p_value->p_origin_map, p_path) &&
+        flow_origins_compatible(p_value->p_narrowed_from, p_path);
+}
+
 static int flow_alternative_truth(struct flow_branch* _Opt map,
                                   const struct flow_alternative* alt,
                                   int depth)
@@ -7116,7 +7122,7 @@ static void flow_record_uninitialized_operand_value(struct flow_ctx* ctx,
             set on a branch this path did not take (`if (c) { delete(p->x); p = 0; }
             if (p) p->x ...`): the same check the null dereference applies
         */
-        !flow_origins_compatible(val->p_origin_map, ctx->p_current_flow_branch))
+        !flow_value_on_path(val, ctx->p_current_flow_branch))
     {
         return;
     }
@@ -8444,8 +8450,7 @@ static bool flow_value_may_be_null_here(const struct flow_ctx* ctx, const struct
     return flow_alternative_can_be_zero(p_value) &&
         (ctx->ctx->options.enable_cake_contracts || p_value->value_relation != FLOW_RELATION_ANY) &&
         !ctx->expression_is_not_evaluated &&
-        flow_origins_compatible(p_value->p_origin_map, ctx->p_current_flow_branch) &&
-        flow_origins_compatible(p_value->p_narrowed_from, ctx->p_current_flow_branch);
+        flow_value_on_path(p_value, ctx->p_current_flow_branch);
 }
 
 /* Lifetime and null checks for one value of the pointer read by `*p` or `p[i]` (p_expression is the dereference). */
@@ -9749,7 +9754,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             if (flow_alternative_can_be_zero(p_alt) &&
                                 (p_alt->value_relation != FLOW_RELATION_ANY ||
                                  !type_is_nonnull(&p_expression->left->object.type)) &&
-                                flow_origins_compatible(p_alt->p_origin_map, ctx->p_current_flow_branch))
+                                flow_value_on_path(p_alt, ctx->p_current_flow_branch))
                             {
                                 struct osstream name_ss = { 0 };
                                 flow_expression_to_string(p_expression->left, &name_ss); //lint 35 assert line 7437
@@ -10445,7 +10450,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         p_right_alt->value_relation != FLOW_RELATION_ANY &&
                         flow_alternative_can_be_zero(p_right_alt) &&
                         !ctx->expression_is_not_evaluated &&
-                        flow_origins_compatible(p_right_alt->p_origin_map, ctx->p_current_flow_branch))
+                        flow_value_on_path(p_right_alt, ctx->p_current_flow_branch))
                     {
                         struct osstream name_ss = { 0 };
                         flow_expression_to_string(p_expression, &name_ss);
@@ -11168,7 +11173,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 the side it is on
                             */
                             if (!flow_ref_sees_value(src_alt, v) ||
-                                !flow_origins_compatible(v->p_origin_map, ctx->p_current_flow_branch))
+                                !flow_value_on_path(v, ctx->p_current_flow_branch))
                                 continue;
 
                             if (!flow_cast_one_value(ctx, v, p_target_type, &new_alts,
@@ -13372,6 +13377,7 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
         }
         else if (p_jump_statement->first_token->type == TK_KEYWORD_RETURN)
         {
+            ctx->function_has_return = true;
             if (p_jump_statement->expression_opt)
             {
                 const struct expression* p_saved_owner_sink = ctx->p_owner_sink;
@@ -13707,10 +13713,7 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                     .p_narrowed_from = flow_branch_is_ancestor_or_self(p_ref->p_origin_map, p_case_map) ? NULL : p_ref->p_origin_map,
                     .p_origin_token = p_label->constant_expression->first_token
                 };
-                if (flow_alternatives_add(&p_case_entry->alternatives, &case_value) != 0)
-                {
-                    flow_stop_out_of_memory(ctx);
-                }
+                bool any_value_takes_case = false;
 
                 for (int value_index = 0; p_before_entry != NULL && value_index < p_before_entry->alternatives.size; value_index++)
                 {
@@ -13747,7 +13750,35 @@ static void flow_visit_label(struct flow_ctx* ctx, const struct label* p_label)
                             flow_stop_out_of_memory(ctx);
                         }
                     }
+
+                    /* as an `if` narrows: a value that can be N gives the case value on its own path, a value that cannot be N does not take this case */
+                    if (flow_evaluate_alternative_against_constant(p_value, case_value.value.i, true) != 0)
+                    {
+                        struct flow_alternative narrowed = case_value;
+                        if (narrowed.p_narrowed_from == NULL &&
+                            p_value->p_origin_map != NULL &&
+                            !flow_branch_is_ancestor_or_self(p_value->p_origin_map, p_case_map))
+                        {
+                            narrowed.p_narrowed_from = p_value->p_origin_map;
+                        }
+                        if (flow_alternatives_add(&p_case_entry->alternatives, &narrowed) != 0)
+                        {
+                            flow_stop_out_of_memory(ctx);
+                        }
+                        any_value_takes_case = true;
+                    }
                 }
+
+                if (!any_value_takes_case && flow_alternatives_add(&p_case_entry->alternatives, &case_value) != 0)
+                {
+                    flow_stop_out_of_memory(ctx);
+                }
+            }
+
+            /* a fall-through brings values from paths of other cases: no side of an earlier branch holds then */
+            if (p_fallthrough == NULL)
+            {
+                flow_branch_derive_implied_facts(p_case_map, ctx->p_initial_map);
             }
 
             if (p_fallthrough != NULL)
@@ -14147,8 +14178,11 @@ static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
             const bool both_const_views =
                 flow_dest_pointee_is_const(&params[i]->object.type) && !type_is_owner(&params[i]->object.type) &&
                 flow_dest_pointee_is_const(&params[j]->object.type) && !type_is_owner(&params[j]->object.type);
+            /* an _Out pointee is a distinct object that must be initialized on its own */
+            const bool any_out = type_is_pointed_out(&params[i]->object.type) || type_is_pointed_out(&params[j]->object.type);
             if (!flow_alias_is_restrict(params[i]) &&
                 !flow_alias_is_restrict(params[j]) &&
+                !any_out &&
                 !both_owner &&
                 !both_const_views &&
                 flow_alias_same_pointee(params[i], params[j]))
@@ -14465,8 +14499,7 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
         if (is_owner &&
                 p_alternative->imaginary != FLOW_IMAGINARY_MOVED &&
                 p_alternative->imaginary != FLOW_IMAGINARY_ENDED &&
-                flow_origins_compatible(p_alternative->p_origin_map, ctx->p_current_flow_branch) &&
-                flow_origins_compatible(p_alternative->p_narrowed_from, ctx->p_current_flow_branch))
+                flow_value_on_path(p_alternative, ctx->p_current_flow_branch))
         {
             /* ENDED (a _Dtor call) resolves an owner, like MOVED. */
             if (flow_alternative_is_zero(p_alternative) ||
@@ -14641,6 +14674,8 @@ static void flow_analyze_function_body(struct flow_ctx* ctx,
     struct type return_type = get_function_return_type(p_function_type);
     ctx->p_return_type = &return_type;
     ctx->p_current_function_declarator = p_function_declarator;
+    const bool saved_function_has_return = ctx->function_has_return;
+    ctx->function_has_return = false;
 
     /*
         The parameters of a top-level definition were seeded by its declarator; a nested
@@ -14704,11 +14739,32 @@ static void flow_analyze_function_body(struct flow_ctx* ctx,
             !(ctx->p_current_flow_branch != NULL && ctx->p_current_flow_branch->is_unreachable) &&
             !(p_declaration_opt && p_declaration_opt->declaration_specifiers &&
               (p_declaration_opt->declaration_specifiers->function_specifier_flags & FUNCTION_SPECIFIER_NORETURN)) &&
+            !(p_body->block_item_list.tail && p_body->block_item_list.tail->unlabeled_statement &&
+              unlabeled_statement_ends_with_jump(p_body->block_item_list.tail->unlabeled_statement)) &&
             !(func_name && strcmp(func_name, "main") == 0))
         {
             diagnostic(W_FLOW_RETURN_TYPE, ctx->ctx, NULL, &marker, "control reaches end of non-void function");
         }
     }
+
+    /* every path ends in a noreturn call or a jump other than return */
+    if (!ctx->function_has_return && p_declaration_opt != NULL && !is_nested &&
+        p_declaration_opt->init_declarator_list.head != NULL &&
+        p_declaration_opt->declaration_specifiers &&
+        !(p_declaration_opt->declaration_specifiers->function_specifier_flags & FUNCTION_SPECIFIER_NORETURN) &&
+        !(p_declaration_opt->declaration_specifiers->attributes_flags & STD_ATTRIBUTE_NORETURN) &&
+        p_body->block_item_list.tail && p_body->block_item_list.tail->unlabeled_statement &&
+        unlabeled_statement_ends_with_jump(p_body->block_item_list.tail->unlabeled_statement))
+    {
+        const struct token* p_fname = p_declaration_opt->init_declarator_list.head->p_declarator->name_opt;
+        if (p_fname != NULL && strcmp(p_fname->lexeme, "main") != 0)
+        {
+            const struct marker fmarker = { .p_token_begin = p_body->last_token, .p_token_end = p_body->last_token };
+            diagnostic(W_FLOW_FUNCTION_NEVER_RETURNS, ctx->ctx, NULL, &fmarker,
+                       "function '%s' never returns; consider [[noreturn]]", p_fname->lexeme);
+        }
+    }
+    ctx->function_has_return = saved_function_has_return;
 
     if (p_body->lint_token)
     {

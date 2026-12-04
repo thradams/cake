@@ -197,6 +197,7 @@ int get_diagnostic_phase(enum diagnostic_id w)
     case W_FLOW_PARAM_UNINITIALIZED_AT_EXIT:
     case W_FLOW_NOT_DONE:
     case W_FLOW_RETURN_TYPE:
+    case W_FLOW_FUNCTION_NEVER_RETURNS:
     case W_FLOW_RESTRICT_ARGUMENTS_ALIAS:
     case W_FLOW_RESTRICT_PARAMETER_RETURNED:
     case W_FLOW_ARGUMENT_SMALLER_THAN_ARRAY_PARAMETER:
@@ -322,6 +323,9 @@ int fill_options(struct options* options,
     /*first loop used to collect options*/
     for (int i = 1; i < argc; i++)
     {
+        if (argv[i] == NULL)
+            continue;
+
         if (argv[i][0] != '-')
             continue;
 
@@ -501,7 +505,7 @@ int fill_options(struct options* options,
 
         if (has_prefix(argv[i], "-flow-limit="))
         {
-            options->flow_max_tracked_objects = atoi(argv[i] + (sizeof("-flow-limit=") - 1));
+            options->flow_max_tracked_objects = atoi(argv[i] + (sizeof("-flow-limit=") - 1)); //lint 35
             continue;
         }
 
@@ -616,7 +620,7 @@ int fill_options(struct options* options,
         if (has_prefix(argv[i], "-format-lines="))
         {
             int first = 0, last = 0;
-            if (sscanf(argv[i] + strlen("-format-lines="), "%d:%d", &first, &last) == 2)
+            if (sscanf(argv[i] + strlen("-format-lines="), "%d:%d", &first, &last) == 2) //lint 35
             {
                 options->format_first_line = first;
                 options->format_last_line = last;
@@ -660,7 +664,7 @@ int fill_options(struct options* options,
 
         if (has_prefix(argv[i], "-target="))
         {
-            int r = parse_target(argv[i] + (sizeof("-target=") - 1), &options->platform);
+            int r = parse_target(argv[i] + (sizeof("-target=") - 1), &options->platform); //lint 35
             if (r != 0)
             {
                 printf("Invalid target. Options: ");
@@ -705,7 +709,7 @@ int fill_options(struct options* options,
             }
             const bool enable_warning = (argv[i][2] != 'd');
 
-            const int w = atoi(argv[i] + (enable_warning ? 2 : 3));
+            const int w = atoi(argv[i] + (enable_warning ? 2 : 3)); //lint 35
 
             if (!is_diagnostic_configurable(w))
             {

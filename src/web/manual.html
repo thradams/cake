@@ -1288,9 +1288,11 @@ then recreates the directory structure under <code>&lt;target&gt;</code> within 
 <p>Every generated identifier starts with <code>__cake_</code> and has one of two forms:</p>
 
 <ul>
-<li><code>__cake_&lt;kind&gt;&lt;n&gt;</code>: purely generated, no user name inside (<code>__cake_t0</code>, <code>__cake_L3</code>);</li>
+<li><code>__cake_&lt;kind&gt;&lt;n&gt;</code>: purely generated, no user name inside (<code>__cake_v0</code>, <code>__cake_L3</code>);</li>
 <li><code>__cake_&lt;kind&gt;_&lt;name&gt;</code>: carries a user name, or is a helper (<code>__cake_f_x</code>, <code>__cake_memset</code>).</li>
 </ul>
+
+<p>The prefix <code>__cake_</code> is reserved: a declaration in the program&#39;s own file that starts with it is an error (2420, see <code>diagnostics.md</code>).</p>
 
 <p>A user name and a counter always come after a <code>_</code>, so a generated name can never spell a keyword
 (<code>__cdecl</code>, <code>__const</code>) or a user name. A backend or a consumer of the output should never rely on
@@ -1312,12 +1314,12 @@ their exact numbering, only on the prefixes.</p>
 
 <tbody>
 <tr>
-<td><code>__cake_t&lt;n&gt;</code></td>
+<td><code>__cake_v&lt;n&gt;</code></td>
 <td>block scope temporary: a <code>switch</code> controlling expression, a compound literal, a statement expression, a <code>return</code> value kept while <code>_Defer</code> blocks run, a pointer evaluated once for <code>-&gt;</code>, the value of <code>&amp;&amp;</code>/<code>\|\|</code></td>
 </tr>
 <tr>
 <td><code>__cake_f&lt;n&gt;</code></td>
-<td>block scope flag of a loop whose condition or increment needs hoisted code. <code>__cake_t</code> and <code>__cake_f</code> share one counter per function.</td>
+<td>block scope flag of a loop whose condition or increment needs hoisted code. <code>__cake_v</code> and <code>__cake_f</code> share one counter per function.</td>
 </tr>
 <tr>
 <td><code>__cake_p&lt;n&gt;</code></td>

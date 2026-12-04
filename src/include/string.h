@@ -21,8 +21,8 @@
     void* _Notnull memcpy(_Out void* restrict s1, const void* restrict s2, size_t n);
     void* _Notnull memccpy(void* restrict s1, const void* restrict s2, int c, size_t n);
     void* _Notnull memmove(void* s1, const void* s2, size_t n);
-    char* _Notnull strcpy(char* restrict s1, const char* restrict s2);
-    char* _Notnull strncpy(char* restrict s1, const char* restrict s2, size_t n);
+    char* _Notnull strcpy(_Out char* restrict s1, const char* restrict s2);
+    char* _Notnull strncpy(_Out char* restrict s1, const char* restrict s2, size_t n);
     char* _Owner strdup(const char* s);
     #if !defined(_WIN32)
         char* _Owner strndup(const char* s, size_t n);

@@ -123,6 +123,7 @@ struct flow_ctx
      */
     struct function_declarator* p_current_function_declarator;
     struct type* p_return_type;
+    bool function_has_return; /* a return was visited in the current function */
 
     struct flow_branch* p_throw_join_map;  /*map where throws are joined*/
     bool throw_join_reached;    /* a throw reached p_throw_join_map */

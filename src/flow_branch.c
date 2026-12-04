@@ -1177,13 +1177,41 @@ static int flow_branch_move_entries(struct flow_branch* restrict dest, struct fl
     return error;
 }
 
-static struct flow_key_alternatives* flow_branch_arm_find_entry(const struct flow_branch* arm, const struct flow_branch* parent, const struct object* obj)
+/* above the fork of parent and every arm: nothing there was written by an arm */
+static bool flow_branch_is_fork_ancestor(const struct flow_branch* cur, const struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms)
 {
+    bool cur_is_fork_ancestor = true;
+    for (int k = -1; k < num_arms && cur_is_fork_ancestor; k++)
+    {
+        const struct flow_branch* p_other = k < 0 ? parent->p_parent_map : arms[k];
+        if (k >= 0 && (p_other == NULL || p_other->is_unreachable))
+        {
+            continue;
+        }
+        bool found = false;
+        for (const struct flow_branch* p_ancestor = p_other; p_ancestor; p_ancestor = p_ancestor->p_parent_map)
+        {
+            if (p_ancestor == cur)
+            {
+                found = true;
+                break;
+            }
+        }
+        cur_is_fork_ancestor = found;
+    }
+    return cur_is_fork_ancestor;
+}
+
+/* *p_inherited: the entry is above the fork, so the arm only inherited it (in `L && R` parent is a new sibling map and the walk passes the fork) */
+static struct flow_key_alternatives* flow_branch_arm_find_entry(const struct flow_branch* arm, const struct flow_branch* parent, const struct flow_branch* const arms[], int num_arms, const struct object* obj, bool* p_inherited)
+{
+    *p_inherited = false;
     for (const struct flow_branch* cur = arm; cur && cur != parent; cur = cur->p_parent_map)
     {
         struct flow_key_alternatives* p_entry = flow_branch_find(cur, obj);
         if (p_entry && p_entry->alternatives.size > 0)
         {
+            *p_inherited = flow_branch_is_fork_ancestor(cur, parent, arms, num_arms);
             return p_entry;
         }
     }
@@ -1211,27 +1239,7 @@ int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch*
         }
         for (const struct flow_branch* cur = arms[i]; cur && cur != parent; cur = cur->p_parent_map)
         {
-            /* above the fork of parent and every arm nothing was written */
-            bool cur_is_fork_ancestor = true;
-            for (int k = -1; k < num_arms && cur_is_fork_ancestor; k++)
-            {
-                const struct flow_branch* p_other = k < 0 ? parent->p_parent_map : arms[k];
-                if (k >= 0 && (p_other == NULL || p_other->is_unreachable))
-                {
-                    continue;
-                }
-                bool found = false;
-                for (const struct flow_branch* p_ancestor = p_other; p_ancestor; p_ancestor = p_ancestor->p_parent_map)
-                {
-                    if (p_ancestor == cur)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-                cur_is_fork_ancestor = found;
-            }
-            if (cur_is_fork_ancestor)
+            if (flow_branch_is_fork_ancestor(cur, parent, arms, num_arms))
             {
                 break;
             }
@@ -1291,7 +1299,8 @@ int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch*
                 {
                     continue;
                 }
-                const struct flow_key_alternatives* p_entry = flow_branch_arm_find_entry(arms[j], parent, obj);
+                bool inherited = false;
+                const struct flow_key_alternatives* p_entry = flow_branch_arm_find_entry(arms[j], parent, arms, num_arms, obj, &inherited);
                 if (p_entry == NULL)
                 {
                     p_entry = flow_branch_search_up(parent, obj);
@@ -1341,9 +1350,10 @@ int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch*
                 continue;
             }
 
-            struct flow_key_alternatives* p_entry = flow_branch_arm_find_entry(arms[j], parent, obj);
+            bool inherited = false;
+            struct flow_key_alternatives* p_entry = flow_branch_arm_find_entry(arms[j], parent, arms, num_arms, obj, &inherited);
 
-            if (p_entry)
+            if (p_entry && !inherited)
             {
                 for (int k = 0; k < p_entry->alternatives.size; k++)
                 {
@@ -1356,40 +1366,49 @@ int flow_branch_merge_arms(struct flow_branch* parent, const struct flow_branch*
             else
             {
                 /*
-                    Arm is reachable but didn't write this variable:
-                    inherit the pre-branch value from parent, but re-tag each
+                    Arm is reachable but didn't write this variable (no entry, or one above the fork):
+                    inherit the pre-branch value, but re-tag each
                     alternative's origin as arms[j] (this arm's map) instead of
                     keeping the ancestor's origin. This lets later logic (e.g.
                     flow_branch_transfer_true_false_set) tell values that arrived
                     via this arm's path apart from an ancestor's original
                     value, without mutating the ancestor's own entry.
                 */
-                struct flow_key_alternatives* p_pre_entry = flow_branch_search_up(parent, obj);
+                struct flow_key_alternatives* p_pre_entry = p_entry != NULL ? p_entry : flow_branch_search_up(parent, obj);
                 if (p_pre_entry)
                 {
                     for (int k = 0; k < p_pre_entry->alternatives.size; k++)
                     {
                         const struct flow_alternative* a2 = p_pre_entry->alternatives.data[k]; //lint 33
                         struct flow_alternative tagged = *a2;
+
+                        bool origin_on_chain = a2->p_origin_map == NULL;
+                        for (const struct flow_branch* m = parent; m != NULL && !origin_on_chain; m = m->p_parent_map)
+                        {
+                            origin_on_chain = m == a2->p_origin_map;
+                        }
+                        const bool narrowed_from_free = tagged.p_narrowed_from == NULL ||
+                            (flow_branch_is_under_same_object(a2->p_origin_map) && !flow_branch_is_under_same_object(tagged.p_narrowed_from));
+
+                        /* a value found above the fork keeps its origin when the re-tag has no slot left for it: its path would be lost */
+                        if (p_entry != NULL && !origin_on_chain && !narrowed_from_free)
+                        {
+                            if (flow_alternatives_push(&p_temp_entry->alternatives, a2) != 0)
+                            {
+                                error = ENOMEM;
+                            }
+                            continue;
+                        }
+
                         tagged.p_origin_map = arms[j];
 
                         /*
                             A value from an arm merged before this fork (a catch, a same-object
                             side) keeps that arm as its narrowed-from map: it still exists only there.
                         */
-                        if ((tagged.p_narrowed_from == NULL ||
-                             (flow_branch_is_under_same_object(a2->p_origin_map) && !flow_branch_is_under_same_object(tagged.p_narrowed_from))) &&
-                            a2->p_origin_map != NULL)
+                        if (narrowed_from_free && !origin_on_chain)
                         {
-                            bool origin_on_chain = false;
-                            for (const struct flow_branch* m = parent; m != NULL && !origin_on_chain; m = m->p_parent_map)
-                            {
-                                origin_on_chain = m == a2->p_origin_map;
-                            }
-                            if (!origin_on_chain)
-                            {
-                                tagged.p_narrowed_from = a2->p_origin_map;
-                            }
+                            tagged.p_narrowed_from = a2->p_origin_map;
                         }
                         tagged.p_origin_token = a2->p_origin_token;
                         if (flow_alternatives_push(&p_temp_entry->alternatives, &tagged) != 0)
