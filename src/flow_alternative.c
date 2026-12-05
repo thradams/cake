@@ -50,9 +50,10 @@ static struct flow_alternative* _Owner flow_alt_pool_alloc(struct flow_alt_pool*
 
             if (pool->blocks_size == pool->blocks_capacity)
             {
-                int new_capacity = pool->blocks_capacity == 0 ? 8 : pool->blocks_capacity * 2;
-                union flow_alt_pool_node* _Owner* _Owner new_blocks =
-                    realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
+                int new_capacity = grow_int(pool->blocks_capacity, 8, sizeof(union flow_alt_pool_node*));
+                union flow_alt_pool_node* _Owner* _Owner new_blocks = NULL;
+                if (new_capacity != pool->blocks_capacity)
+                    new_blocks = realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
                 if (new_blocks == NULL)
                 {
                     free(block);
@@ -132,26 +133,13 @@ static bool flow_alternatives_grow(struct flow_alternatives* vs)
     if (vs->size < vs->capacity)
         return true;
 
-    /*
-        Doubling forever means a list that has grown large doubles again --
-        e.g. 100k -> 200k entries in one realloc. That is fine for the pointer
-        array itself (8 bytes/entry) but risky because it briefly holds both
-        the old and new blocks live at once. Past a threshold, grow by half
-        instead of doubling, so big lists creep up rather than jump.
-    */
-    enum { FLOW_ALT_GROW_DOUBLE_LIMIT = 1024 };
     try
     {
-        int new_capacity = 0;
-        if (vs->capacity == 0)
-            new_capacity = 4;
-        else if (vs->capacity < FLOW_ALT_GROW_DOUBLE_LIMIT)
-            new_capacity = vs->capacity * 2;
-        else
-            new_capacity = vs->capacity + vs->capacity / 2; /* +50% */
+        const int new_capacity = grow_int(vs->capacity, 4, sizeof(struct flow_alternative*));
+        if (new_capacity == vs->capacity) throw;
 
         struct flow_alternative* _Owner* _Owner p =
-            realloc(vs->data, (size_t)new_capacity * sizeof(struct flow_alternative*));
+            realloc(vs->data, new_capacity * sizeof(struct flow_alternative*));
 
         if (p == NULL) throw;
 

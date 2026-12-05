@@ -99,6 +99,19 @@ unsigned long only_sizeof(int* p) { return sizeof(*p); }
 /* Never dereferenced at all -- warning 6's subject, not this one. */
 void never_dereferenced(struct X* p) { p = 0; (void)p; }
 
+/* #557: s + n aliases s; the derived pointer reaches a non-const parameter */
+char* take_chars(char* q);
+void offset_escapes(char* s)
+{
+    char* args = s + 1;
+    take_chars(args);
+}
+void offset_escapes2(char* s, int n)
+{
+    char* args = n + s;
+    take_chars(args);
+}
+
 int main(void)
 {
     return 0;

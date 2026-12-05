@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include "osstream.h"
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
@@ -39,7 +40,7 @@ static int reserve(struct osstream* stream, int size)
     int errorcode = 0;
     if (size > stream->capacity)
     {
-        void* _Owner pnew = realloc(stream->c_str, (size + 1) * sizeof(char));
+        void* _Owner pnew = realloc(stream->c_str, ((size_t)size + 1) * sizeof(char));
         if (pnew)
         {
             stream->c_str = pnew; //lint 26 (realloc)
@@ -83,6 +84,11 @@ int ss_vafprintf(struct osstream* stream, const char* fmt, va_list args)
         return -1;
     }
 
+    if (size >= INT_MAX - stream->size)
+    {
+        return -1;
+    }
+
     if (reserve(stream, stream->size + size) != 0)
     {
         return -1;
@@ -116,6 +122,11 @@ int ss_vafprintf(struct osstream* stream, const char* fmt, va_list args)
 */
 int ss_putc(char ch, struct osstream* stream)
 {
+    if (stream->size == INT_MAX)
+    {
+        return EOF;
+    }
+
     if (reserve(stream, stream->size + 1) != 0)
     {
         return EOF;

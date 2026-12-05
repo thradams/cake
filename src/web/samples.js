@@ -121,7 +121,7 @@ sample["C23"]["has-include-has-embed-has-c-attribute"] =
 
 sample["C23"]["improved-enumerations"] =
 `
-//TODO\n//https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3029.htm\n\nenum a {\n\ta0 = 0xFFFFFFFFFFFFFFFFULL\n};\n\nint main () {}\n
+//https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3029.htm\n\n/* constants that do not fit in int keep the type of their expression */\nenum big {\n    small = 1,\n    max_ull = 0xFFFFFFFFFFFFFFFFULL,\n    max_ll = 0x7FFFFFFFFFFFFFFFLL\n};\n\nint main() {\n    static_assert(small == 1);\n    static_assert(max_ull == 0xFFFFFFFFFFFFFFFFULL);\n    static_assert(sizeof(max_ull) == sizeof(unsigned long long));\n    static_assert(sizeof(max_ll) == sizeof(long long));\n    static_assert(sizeof(enum big) >= sizeof(long long));\n}\n
 `;
 
 sample["C23"]["improved-tag-compatibility"] =

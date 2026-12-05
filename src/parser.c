@@ -9,6 +9,7 @@
 
 #include "cake_compat.h"
 #include "type.h"
+#include "error.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -15696,8 +15697,10 @@ void global_unused_register(struct global_unused_list* p, enum global_unused_kin
         {
             if (p->size >= p->capacity)
             {
-                int new_capacity = p->capacity < 16 ? 16 : p->capacity * 2;
-                void* _Owner new_data = realloc(p->data, ((size_t)new_capacity) * sizeof(struct global_unused_entry));
+                int new_capacity = grow_int(p->capacity, 16, sizeof(struct global_unused_entry));
+                void* _Owner new_data = NULL;
+                if (new_capacity != p->capacity)
+                    new_data = realloc(p->data, new_capacity * sizeof(struct global_unused_entry));
                 if (new_data == NULL)
                 {
                     throw; /* best effort, tracking is not load-bearing */

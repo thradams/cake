@@ -1106,6 +1106,9 @@ int main(int argc, char* argv[])
     int debug = 0;
     int cake_headers = 0;
     int no_ide = 0;
+    int test_full = 0;
+    int no_build = 0;
+    int test_flow = 0;
     int i;
     const char* test_flag;
     const char* cake_flags;
@@ -1148,6 +1151,18 @@ int main(int argc, char* argv[])
             */
             cake_headers = 1;
         }
+        else if (strcmp(argv[i], "-test-full") == 0)
+        {
+            test_full = 1;
+        }
+        else if (strcmp(argv[i], "-test-flow") == 0)
+        {
+            test_flow = 1;
+        }
+        else if (strcmp(argv[i], "-no-build") == 0)
+        {
+            no_build = 1;
+        }
         else if (strcmp(argv[i], "-no-ide") == 0)
         {
             no_ide = 1;
@@ -1164,7 +1179,7 @@ int main(int argc, char* argv[])
             {
                 printf("unrecognized option: %s\n", argv[i]);
             }
-            printf("usage: %s [fast] [full] [test] [debug] [wayland|x11] [-cake-headers] [-no-ide] [-cflags \"...\"] [-help]\n", argv[0]);
+            printf("usage: %s [fast] [full] [test] [debug] [wayland|x11] [-cake-headers] [-test-full] [-test-flow] [-no-build] [-no-ide] [-cflags \"...\"] [-help]\n", argv[0]);
             printf("  fast  - only compile the IDE\n");
             printf("  full  - build everything with -DTEST, but do not run the test suite\n");
             printf("  test  - same as full, and run the test suite afterwards\n");
@@ -1172,11 +1187,47 @@ int main(int argc, char* argv[])
             printf("  wayland, x11 - Linux: the IDE's backend (default: Wayland in a Wayland session\n"
                    "                with its libraries installed, else X11)\n");
             printf("  -cake-headers - run cake with its bundled headers (cake89 and tests)\n");
+            printf("  -test-full - same as test, then runs the tests again with -cake-headers\n");
+            printf("  -test-flow - only build cake and run the tests in ../tests/unit-tests/flow3\n");
+            printf("  -no-build - do not build docs, tools, cake or the IDE with the native compiler,\n"
+                   "              only run cake on its own source, build cake89 and run the tests\n"
+                   "              (used by -test-full on its second pass)\n");
             printf("  -no-ide - do not compile the IDE\n");
             printf("  -cflags \"...\" - extra compiler flags for cake and the IDE\n");
             printf("  -help - show this help\n");
             return help ? 0 : 1;
         }
+    }
+
+    if (test_full)
+    {
+        /* run this same build twice: first as is, then with cake's own headers */
+        char cmd[2048];
+        size_t n = (size_t)snprintf(cmd, sizeof cmd, "\"%s\"", argv[0]);
+
+        for (i = 1; i < argc; i++)
+        {
+            if (strcmp(argv[i], "-test-full") != 0 && n < sizeof cmd)
+            {
+                n += (size_t)snprintf(cmd + n, sizeof cmd - n, " \"%s\"", argv[i]);
+            }
+        }
+
+        if (n < sizeof cmd)
+        {
+            n += (size_t)snprintf(cmd + n, sizeof cmd - n, " test");
+        }
+
+        execute_cmd(cmd); /* exits on failure */
+
+        print_header("Second pass: -cake-headers");
+
+        if (n < sizeof cmd)
+        {
+            snprintf(cmd + n, sizeof cmd - n, " -cake-headers -no-build");
+        }
+        execute_cmd(cmd);
+        return 0;
     }
 
 #if defined PLATFORM_LINUX
@@ -1191,14 +1242,33 @@ int main(int argc, char* argv[])
     wayland = 0;
 #endif
 
+    if (no_build)
+    {
+        fast = 1;
+        no_ide = 1;
+    }
+
     /* full is the opposite of fast */
-    if (full)
+    if (full && !no_build)
     {
         fast = 0;
     }
 
     test_flag = full ? " -DTEST " : "";
     cake_flags = cake_headers ? " -cake-headers " : "";
+
+    if (test_flow)
+    {
+        char cmd[1024];
+        build_cake(debug, " -DTEST ");
+        print_header("Run flow tests");
+        snprintf(cmd, sizeof cmd,
+                 RUN EXE(CKC_NAME) " %s -fdiagnostics-color=never -wd20 -wd82 -wd85 ../tests/unit-tests/flow3/*.c -test-mode",
+                 cake_flags);
+        execute_cmd(cmd);
+        print_header("Build succeeded");
+        return 0;
+    }
 
     if (!fast)
     {

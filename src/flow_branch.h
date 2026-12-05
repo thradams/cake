@@ -171,13 +171,7 @@ struct object_set
     int size;
     int capacity;
 
-    /*
-        Open-addressing hash index (pointer-keyed, NULL = empty slot) used only
-        to make membership checks O(1) average -- `items` above stays the dense,
-        insertion-ordered array every caller already iterates over; this table
-        exists purely so object_set_add doesn't have to linearly rescan it.
-        See the comment on object_set_add for why this exists.
-    */
+    /* open-addressing index of items (pointer key, NULL = empty) for O(1) membership */
     const struct object** _Owner table;
     int table_capacity;
 };

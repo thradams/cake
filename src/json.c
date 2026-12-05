@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <stdio.h>
 #include "json.h"
 #include "error.h"
@@ -30,6 +31,10 @@ struct buffer
 static int json_buffer_reserve(struct buffer *b, size_t extra)
 {
     int result = 0;
+    if (extra >= SIZE_MAX - b->length)
+    {
+        return 0;
+    }
     size_t needed = b->length + extra + 1;
     char * _Owner data = NULL;
 
@@ -44,7 +49,7 @@ static int json_buffer_reserve(struct buffer *b, size_t extra)
             size_t capacity = b->capacity ? b->capacity : 16;
             while (capacity < needed)
             {
-                capacity *= 2;
+                capacity = capacity > SIZE_MAX / 2 ? needed : capacity * 2;
             }
 
             data = realloc(b->data, capacity);

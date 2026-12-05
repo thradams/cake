@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <assert.h>
 #include "expressions.h"
+#include "error.h"
 #include <string.h>
 #include "parser.h"
 #include "type.h"
@@ -452,6 +453,23 @@ static void mark_pointee_escaped(const struct type* _Opt p_dest_type_opt,
             p_declarator->pointee_escaped = true;
         }
 
+        return;
+    }
+
+    if ((p_e->expression_type == EXPR_ADDITIVE_PLUS ||
+         p_e->expression_type == EXPR_ADDITIVE_MINUS) &&
+        type_is_pointer_or_array(&p_e->object.type))
+    {
+        /* `s + n` points into the same object as `s`: whichever operand is the pointer escapes. */
+        if (p_e->left != NULL && type_is_pointer_or_array(&p_e->left->object.type))
+        {
+            mark_pointee_escaped(p_dest_type_opt, p_e->left);
+        }
+
+        if (p_e->right != NULL && type_is_pointer_or_array(&p_e->right->object.type))
+        {
+            mark_pointee_escaped(p_dest_type_opt, p_e->right);
+        }
         return;
     }
 
@@ -3368,9 +3386,10 @@ static void record_used_global(struct declarator* _Opt p_function, const struct 
 
     if (p_function->used_globals_count == p_function->used_globals_capacity)
     {
-        const int new_capacity = p_function->used_globals_capacity == 0 ? 4 : p_function->used_globals_capacity * 2;
-        const struct declarator** _Owner p_new =
-            realloc(p_function->used_globals, (size_t)new_capacity * sizeof(p_function->used_globals[0]));
+        const int new_capacity = grow_int(p_function->used_globals_capacity, 4, sizeof(p_function->used_globals[0]));
+        const struct declarator** _Owner p_new = NULL;
+        if (new_capacity != p_function->used_globals_capacity)
+            p_new = realloc(p_function->used_globals, new_capacity * sizeof(p_function->used_globals[0]));
         if (p_new != NULL)
         {
             p_function->used_globals = p_new; //lint 26  (realloc semantics)

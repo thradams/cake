@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <time.h>
 #include "codegen.h"
+#include "error.h"
 #include "expressions.h"
 #include <ctype.h>
 
@@ -8258,8 +8259,10 @@ static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,
                 {
                     if (ctx->vm_snapshot_count == ctx->vm_snapshot_capacity)
                     {
-                        int new_capacity = ctx->vm_snapshot_capacity == 0 ? 16 : ctx->vm_snapshot_capacity * 2;
-                        int* _Owner new_ids = realloc(ctx->vm_snapshot_ids, sizeof(int) * new_capacity);
+                        int new_capacity = grow_int(ctx->vm_snapshot_capacity, 16, sizeof(int));
+                        int* _Owner new_ids = NULL;
+                        if (new_capacity != ctx->vm_snapshot_capacity)
+                            new_ids = realloc(ctx->vm_snapshot_ids, sizeof(int) * new_capacity);
                         if (new_ids == NULL)
                         {
                             throw;

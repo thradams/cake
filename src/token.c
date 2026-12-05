@@ -14,6 +14,7 @@
 #include <stdlib.h>
 
 #include "console.h"
+#include "error.h"
 #include "fs.h"
 #include "osstream.h"
 #include "tokenizer.h"
@@ -1941,8 +1942,10 @@ void rename_record(struct options* options, const struct token* p_token, const s
 
     if (list->pending_size == list->pending_capacity)
     {
-        const int capacity = list->pending_capacity == 0 ? 16 : list->pending_capacity * 2;
-        struct rename_pending* _Owner p = realloc(list->pending, capacity * sizeof(struct rename_pending));
+        const int capacity = grow_int(list->pending_capacity, 16, sizeof(struct rename_pending));
+        struct rename_pending* _Owner p = NULL;
+        if (capacity != list->pending_capacity)
+            p = realloc(list->pending, capacity * sizeof(struct rename_pending));
         if (p == NULL)
             return;
         list->pending = p; //lint 26
@@ -1998,8 +2001,10 @@ bool rename_list_commit(struct rename_list* list, const struct options* options)
 
             if (list->size == list->capacity)
             {
-                const int capacity = list->capacity == 0 ? 16 : list->capacity * 2;
-                struct rename_item* _Owner p = realloc(list->data, capacity * sizeof(struct rename_item));
+                const int capacity = grow_int(list->capacity, 16, sizeof(struct rename_item));
+                struct rename_item* _Owner p = NULL;
+                if (capacity != list->capacity)
+                    p = realloc(list->data, capacity * sizeof(struct rename_item));
                 if (p == NULL)
                     break;
                 list->data = p; //lint 26

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <limits.h>
 #include <stdio.h>
 #include <errno.h>
 
@@ -84,73 +85,67 @@ static bool flow_alternatives_same_values(const struct flow_alternatives* a, con
 
 int object_set_add(struct object_set* l, const struct object* obj);
 void object_set_destroy(_Dtor struct object_set* l);
-static bool object_set_table_insert(struct object_set* l, const struct object* obj)
+static size_t object_set_hash(const struct object* obj)
 {
-    if (l->table == NULL || l->size * 2 >= l->table_capacity)
-    {
-        int new_capacity = l->table_capacity ? l->table_capacity * 2 : 16;
-        const struct object** _Owner new_table = calloc((size_t)new_capacity, sizeof(struct object*));
-        if (new_table == NULL)
-            return false; /* fall back to inserting into items only; a rare rescan is safe */
+    return (size_t)(uintptr_t)obj >> 4;
+}
 
-        if (l->table != NULL)
+/* grows items and table so one more insertion cannot fail */
+static int object_set_reserve(struct object_set* l)
+{
+    if (l->size == l->capacity)
+    {
+        int new_capacity = grow_int(l->capacity, 8, sizeof(struct object*));
+        if (new_capacity == l->capacity)
+            return ENOMEM;
+        const struct object** _Owner p = realloc(l->items, new_capacity * sizeof(struct object*));
+        if (p == NULL)
+            return ENOMEM;
+        l->items = p; //lint 26  (realloc semantics)
+        l->capacity = new_capacity;
+    }
+
+    if (l->table == NULL || l->size + 1 > l->table_capacity / 2)
+    {
+        if (l->table_capacity > INT_MAX / 2)
+            return ENOMEM; /* power of two, at most 2^30 slots */
+        int new_capacity = l->table_capacity ? l->table_capacity * 2 : 16;
+        const struct object** _Owner new_table = calloc(new_capacity, sizeof(struct object*));
+        if (new_table == NULL)
+            return ENOMEM;
+
+        const size_t mask = new_capacity - 1;
+        for (int i = 0; i < l->size; i++)
         {
-            const size_t new_mask = (size_t)new_capacity - 1;
-            for (int i = 0; i < l->table_capacity; i++)
-            {
-                const struct object* existing = l->table[i];
-                if (existing == NULL)
-                    continue;
-                size_t h = ((size_t)(uintptr_t)existing >> 4) & new_mask;
-                while (new_table[h] != NULL)
-                    h = (h + 1) & new_mask;
-                new_table[h] = existing;
-            }
-            free(l->table);
+            size_t h = object_set_hash(l->items[i]) & mask; //lint 33
+            while (new_table[h] != NULL)
+                h = (h + 1) & mask;
+            new_table[h] = l->items[i]; //lint 33
         }
+        free(l->table);
         l->table = new_table;
         l->table_capacity = new_capacity;
     }
-
-    const size_t mask = (size_t)l->table_capacity - 1;
-    size_t h = ((size_t)(uintptr_t)obj >> 4) & mask;
-    while (l->table[h] != NULL)
-    {
-        if (l->table[h] == obj)
-            return true; /* already present */
-        h = (h + 1) & mask;
-    }
-    l->table[h] = obj;
-    return false;
+    return 0;
 }
 
 int object_set_add(struct object_set* l, const struct object* obj)
 {
-    int error = 0;
-    try
+    int error = object_set_reserve(l);
+    if (error != 0)
+        return error;
+
+    const size_t mask = l->table_capacity - 1;
+    size_t h = object_set_hash(obj) & mask;
+    while (l->table[h] != NULL)
     {
-        /* true: already present */
-        if (!object_set_table_insert(l, obj))
-        {
-            if (l->size == l->capacity)
-            {
-                int new_capacity = l->capacity ? l->capacity * 2 : 8;
-                const struct object** _Owner p = realloc(l->items, new_capacity * sizeof(struct object*));
-                if (p == NULL)
-                {
-                    throw;
-                }
-                l->items = p; //lint 26  (realloc semantics)
-                l->capacity = new_capacity;
-            }
-            l->items[l->size++] = obj; //lint 33
-        }
+        if (l->table[h] == obj)
+            return 0;
+        h = (h + 1) & mask;
     }
-    catch
-    {
-        error = ENOMEM;
-    }
-    return error;
+    l->table[h] = obj;
+    l->items[l->size++] = obj; //lint 33
+    return 0;
 }
 
 void object_set_destroy(_Dtor struct object_set* l)
@@ -196,20 +191,11 @@ static void flow_branch_rehash(struct flow_branch* m, int new_num_of_buckets)
 
 static void flow_branch_maybe_grow(struct flow_branch* m)
 {
-    if (m->num_of_entries * 100 > m->num_of_buckets * FLOW_BRANCH_LOAD_FACTOR_PERCENT)
+    if ((long long)m->num_of_entries * 100 > (long long)m->num_of_buckets * FLOW_BRANCH_LOAD_FACTOR_PERCENT)
     {
-        /*
-            Doubling forever briefly holds the old and new bucket arrays live
-            together (rehash walks the old table while filling the new one
-            before freeing it). Past a threshold, grow by half instead of
-            doubling, same reasoning as flow_alternatives_grow.
-        */
-        enum { FLOW_BRANCH_GROW_DOUBLE_LIMIT = 4096 };
-        int new_num_of_buckets = m->num_of_buckets < FLOW_BRANCH_GROW_DOUBLE_LIMIT
-            ? m->num_of_buckets * 2
-            : m->num_of_buckets + m->num_of_buckets / 2;
-                    
-        flow_branch_rehash(m, new_num_of_buckets);
+        int new_num_of_buckets = grow_int(m->num_of_buckets, FLOW_BRANCH_INITIAL_BUCKETS, sizeof(struct flow_key_alternatives*));
+        if (new_num_of_buckets != m->num_of_buckets)
+            flow_branch_rehash(m, new_num_of_buckets);
     }
 }
 
@@ -275,10 +261,8 @@ struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct fl
 
         if (a->size == a->capacity)
         {
-            enum { FLOW_BRANCH_ARENA_GROW_DOUBLE_LIMIT = 4096 };
-            int new_capacity = a->capacity == 0 ? 4
-                : a->capacity < FLOW_BRANCH_ARENA_GROW_DOUBLE_LIMIT ? a->capacity * 2
-                : a->capacity + a->capacity / 2;
+            int new_capacity = grow_int(a->capacity, 4, sizeof(struct flow_branch*));
+            if (new_capacity == a->capacity) throw;
             struct flow_branch* _Owner* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct flow_branch*));
             if (new_data == NULL) throw;
             a->data = new_data; //lint 26
@@ -350,8 +334,10 @@ struct object* flow_allocated_object_arena_new(struct flow_allocated_object_aren
 
         if (a->size == a->capacity)
         {
-            int new_capacity = a->capacity == 0 ? 4 : a->capacity * 2;
-            struct object* _Owner* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct object*));
+            int new_capacity = grow_int(a->capacity, 4, sizeof(struct object*));
+            struct object* _Owner* _Owner new_data = NULL;
+            if (new_capacity != a->capacity)
+                new_data = realloc(a->data, new_capacity * sizeof(struct object*));
             if (new_data == NULL)
             {
                 throw;

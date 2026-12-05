@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <string.h>
 #include "flow.h"
+#include "error.h"
 #include "expressions.h"
 #include <ctype.h>
 #include <stdlib.h>
@@ -7894,7 +7895,8 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                             Not in unevaluated contexts. One report per expression
                             (flow_finding_record).
                         */
-                        flow_finding_record(ctx, &p_result->object, W_FLOW_DIVISION_BY_ZERO, &marker,
+                        const struct marker divisor_marker = expression_to_marker(p_right);
+                        flow_finding_record(ctx, &p_result->object, W_FLOW_DIVISION_BY_ZERO, &divisor_marker,
                                             rval, rval->p_origin_map,
                                             flow_alternative_is_zero(rval) ?
                                                 (op == '/' ? "division by zero" : "modulo by zero") :
@@ -9868,6 +9870,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 }
                 ctx->restrict_arguments_count = first_argument_record;
                 flow_branch_remove(ctx->p_current_flow_branch, &p_expression->left->object); //lint 33 assert line 7437
+
+                /* a call to a noreturn function ends the path */
+                if ((p_expression->object.type.attributes_flags & STD_ATTRIBUTE_NORETURN) &&
+                    ctx->p_current_flow_branch != NULL)
+                {
+                    ctx->p_current_flow_branch->is_unreachable = true;
+                }
             }
             break;
 
@@ -12115,8 +12124,10 @@ static int flow_widen_loop_variant_objects(
 
         if (variants.size > facts_capacity)
         {
-            const int new_capacity = facts_capacity ? facts_capacity * 2 : 8;
-            struct flow_widen_fact* _Owner p_new = realloc(facts, new_capacity * sizeof(struct flow_widen_fact));
+            const int new_capacity = grow_int(facts_capacity, 8, sizeof(struct flow_widen_fact));
+            struct flow_widen_fact* _Owner p_new = NULL;
+            if (new_capacity != facts_capacity)
+                p_new = realloc(facts, new_capacity * sizeof(struct flow_widen_fact));
             if (p_new == NULL)
             {
                 continue; /* past facts_capacity the key widens to ANY */
@@ -14606,6 +14617,24 @@ static void flow_check_write_qualifier_placement(const struct flow_ctx* ctx,
 
     if (!type_is_pointer(p_type))
         return;
+
+    /* only the declared pointer's own pointee can be written by contract: '_Out char* _Owner* r' qualifies '**r' (issue #554) */
+    for (const struct type* p = p_type->next; p != NULL && type_is_pointer(p); p = p->next)
+    {
+        if (p->next == NULL)
+            break;
+        const char* name =
+            type_is_clear(p->next) ? "_Clear" :
+            type_is_dtor(p->next) ? "_Dtor" :
+            type_is_out(p->next) ? "_Out" :
+            type_is_uninit(p->next) ? "_Uninitialized" : NULL;
+        if (name != NULL)
+        {
+            diagnostic(C_ERROR_FLOW_WRITE_QUALIFIER_MUST_QUALIFY_POINTEE, ctx->ctx, p_token, NULL,
+                       "%s qualifies only the first pointed object: write 'T* %s* p', not '%s T** p'", name, name, name);
+            return;
+        }
+    }
 
     if (!type_is_pointed_const(p_type))
         return;

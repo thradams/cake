@@ -43,6 +43,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #line 1 "json.h"
@@ -117,7 +118,7 @@ int json_write_file(const char *path, const struct json_value *root);
 
 
 
-#line 11 "json.c"
+#line 12 "json.c"
 
 #line 1 "error.h"
 /*
@@ -126,6 +127,7 @@ int json_write_file(const char *path, const struct json_value *root);
 */
 
 //#pragma once
+#include <stddef.h>
 
 
 typedef int errno_t;
@@ -155,10 +157,13 @@ typedef int errno_t;
 const char* _Notnull get_posix_error_message(int error);
 int windows_error_to_posix(int i);
 
+/* doubles capacity up to 1024, then grows 50% (starting at initial), clamped to the maximum for elem_size; returns capacity itself if already at the maximum */
+int grow_int(int capacity, int initial, size_t elem_size);
+
 void throw_break_point();
 void bug();
 
-#line 12 "json.c"
+#line 13 "json.c"
 
 #define JSON_MAX_DEPTH 200
 
@@ -180,6 +185,10 @@ struct buffer
 static int json_buffer_reserve(struct buffer *b, size_t extra)
 {
     int result = 0;
+    if (extra >= SIZE_MAX - b->length)
+    {
+        return 0;
+    }
     size_t needed = b->length + extra + 1;
     char * _Owner data = NULL;
 
@@ -194,7 +203,7 @@ static int json_buffer_reserve(struct buffer *b, size_t extra)
             size_t capacity = b->capacity ? b->capacity : 16;
             while (capacity < needed)
             {
-                capacity *= 2;
+                capacity = capacity > SIZE_MAX / 2 ? needed : capacity * 2;
             }
 
             data = realloc(b->data, capacity);
@@ -1759,6 +1768,7 @@ void c_gotoxy(int x, int y);
 
 #line 17 "token.c"
 
+
 #line 1 "fs.h"
 /*
  *  This file is part of cake compiler
@@ -1930,7 +1940,7 @@ bool path_equal(const char* a, const char* b);
 /* file is inside dir (dir without a trailing separator) */
 bool path_is_under(const char* file, const char* dir);
 
-#line 18 "token.c"
+#line 19 "token.c"
 
 #line 1 "osstream.h"
 /*
@@ -1961,7 +1971,7 @@ void ss_swap(struct osstream* a, struct osstream* b);
 
 const char* _Notnull empty_if_null(const char* _Opt s);
 
-#line 19 "token.c"
+#line 20 "token.c"
 
 #line 1 "tokenizer.h"
 /*
@@ -3665,7 +3675,7 @@ void print_path(const char* path, bool fullpath);
 int preprocessor_copy_included_headers(const struct preprocessor_ctx* ctx, const char* dest_dir);
 
 
-#line 20 "token.c"
+#line 21 "token.c"
 
 
 #ifdef _WIN32
@@ -5483,7 +5493,7 @@ static void assert_func(int condition, const char* func, const char* file, int l
 #define assert(expression) assert_func(expression, __func__, __FILE__, __LINE__, #expression)
 
 
-#line 1796 "token.c"
+#line 1797 "token.c"
 
 void token_list_remove_get_test()
 {
@@ -5632,8 +5642,10 @@ void rename_record(struct options* options, const struct token* p_token, const s
 
     if (list->pending_size == list->pending_capacity)
     {
-        const int capacity = list->pending_capacity == 0 ? 16 : list->pending_capacity * 2;
-        struct rename_pending* _Owner p = realloc(list->pending, capacity * sizeof(struct rename_pending));
+        const int capacity = grow_int(list->pending_capacity, 16, sizeof(struct rename_pending));
+        struct rename_pending* _Owner p = NULL;
+        if (capacity != list->pending_capacity)
+            p = realloc(list->pending, capacity * sizeof(struct rename_pending));
         if (p == NULL)
             return;
         list->pending = p; //lint 26
@@ -5689,8 +5701,10 @@ bool rename_list_commit(struct rename_list* list, const struct options* options)
 
             if (list->size == list->capacity)
             {
-                const int capacity = list->capacity == 0 ? 16 : list->capacity * 2;
-                struct rename_item* _Owner p = realloc(list->data, capacity * sizeof(struct rename_item));
+                const int capacity = grow_int(list->capacity, 16, sizeof(struct rename_item));
+                struct rename_item* _Owner p = NULL;
+                if (capacity != list->capacity)
+                    p = realloc(list->data, capacity * sizeof(struct rename_item));
                 if (p == NULL)
                     break;
                 list->data = p; //lint 26
@@ -16950,6 +16964,7 @@ void test_va_opt_concat_both_present()
 #include <stdbool.h>
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
@@ -16979,7 +16994,7 @@ static int reserve(struct osstream* stream, int size)
     int errorcode = 0;
     if (size > stream->capacity)
     {
-        void* _Owner pnew = realloc(stream->c_str, (size + 1) * sizeof(char));
+        void* _Owner pnew = realloc(stream->c_str, ((size_t)size + 1) * sizeof(char));
         if (pnew)
         {
             stream->c_str = pnew; //lint 26 (realloc)
@@ -17023,6 +17038,11 @@ int ss_vafprintf(struct osstream* stream, const char* fmt, va_list args)
         return -1;
     }
 
+    if (size >= INT_MAX - stream->size)
+    {
+        return -1;
+    }
+
     if (reserve(stream, stream->size + size) != 0)
     {
         return -1;
@@ -17056,6 +17076,11 @@ int ss_vafprintf(struct osstream* stream, const char* fmt, va_list args)
 */
 int ss_putc(char ch, struct osstream* stream)
 {
+    if (stream->size == INT_MAX)
+    {
+        return EOF;
+    }
+
     if (reserve(stream, stream->size + 1) != 0)
     {
         return EOF;
@@ -30878,6 +30903,7 @@ struct object object_shift_right(const struct platform* target,
 #include <stdio.h>
 #include <assert.h>
 
+
 #include <string.h>
 
 
@@ -30924,7 +30950,7 @@ void defer_start_visit_compound_statement(struct defer_visit_ctx* ctx,
                                            struct compound_statement* p_compound_statement,
                                            struct parameter_list* _Opt p_parameter_list);
 
-#line 19 "expressions.c"
+#line 20 "expressions.c"
 #include <math.h>
 #include <float.h>
 
@@ -31361,6 +31387,23 @@ static void mark_pointee_escaped(const struct type* _Opt p_dest_type_opt,
             p_declarator->pointee_escaped = true;
         }
 
+        return;
+    }
+
+    if ((p_e->expression_type == EXPR_ADDITIVE_PLUS ||
+         p_e->expression_type == EXPR_ADDITIVE_MINUS) &&
+        type_is_pointer_or_array(&p_e->object.type))
+    {
+        /* `s + n` points into the same object as `s`: whichever operand is the pointer escapes. */
+        if (p_e->left != NULL && type_is_pointer_or_array(&p_e->left->object.type))
+        {
+            mark_pointee_escaped(p_dest_type_opt, p_e->left);
+        }
+
+        if (p_e->right != NULL && type_is_pointer_or_array(&p_e->right->object.type))
+        {
+            mark_pointee_escaped(p_dest_type_opt, p_e->right);
+        }
         return;
     }
 
@@ -34277,9 +34320,10 @@ static void record_used_global(struct declarator* _Opt p_function, const struct 
 
     if (p_function->used_globals_count == p_function->used_globals_capacity)
     {
-        const int new_capacity = p_function->used_globals_capacity == 0 ? 4 : p_function->used_globals_capacity * 2;
-        const struct declarator** _Owner p_new =
-            realloc(p_function->used_globals, (size_t)new_capacity * sizeof(p_function->used_globals[0]));
+        const int new_capacity = grow_int(p_function->used_globals_capacity, 4, sizeof(p_function->used_globals[0]));
+        const struct declarator** _Owner p_new = NULL;
+        if (new_capacity != p_function->used_globals_capacity)
+            p_new = realloc(p_function->used_globals, new_capacity * sizeof(p_function->used_globals[0]));
         if (p_new != NULL)
         {
             p_function->used_globals = p_new; //lint 26  (realloc semantics)
@@ -43315,6 +43359,7 @@ int pre_constant_expression(struct preprocessor_ctx* ctx, long long* pvalue)
 
 
 
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -43623,13 +43668,7 @@ struct object_set
     int size;
     int capacity;
 
-    /*
-        Open-addressing hash index (pointer-keyed, NULL = empty slot) used only
-        to make membership checks O(1) average -- `items` above stays the dense,
-        insertion-ordered array every caller already iterates over; this table
-        exists purely so object_set_add doesn't have to linearly rescan it.
-        See the comment on object_set_add for why this exists.
-    */
+    /* open-addressing index of items (pointer key, NULL = empty) for O(1) membership */
     const struct object** _Owner table;
     int table_capacity;
 };
@@ -43872,7 +43911,7 @@ struct flow_ctx
 void flow_visit_ctx_destroy(_Dtor struct flow_ctx* p);
 void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_declaration);
 
-#line 27 "parser.c"
+#line 28 "parser.c"
 
 
 #include <errno.h>
@@ -43892,7 +43931,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 
 
  
-#line 35 "parser.c"
+#line 36 "parser.c"
 
 
 #if defined _MSC_VER && !defined __POCC__
@@ -44039,7 +44078,7 @@ void codegen_visit_ctx_destroy(_Dtor struct codegen_ctx* ctx);
 
 
 
-#line 43 "parser.c"
+#line 44 "parser.c"
 #include <time.h>
 
 #include <stddef.h>  // for NULL
@@ -59696,8 +59735,10 @@ void global_unused_register(struct global_unused_list* p, enum global_unused_kin
         {
             if (p->size >= p->capacity)
             {
-                int new_capacity = p->capacity < 16 ? 16 : p->capacity * 2;
-                void* _Owner new_data = realloc(p->data, ((size_t)new_capacity) * sizeof(struct global_unused_entry));
+                int new_capacity = grow_int(p->capacity, 16, sizeof(struct global_unused_entry));
+                void* _Owner new_data = NULL;
+                if (new_capacity != p->capacity)
+                    new_data = realloc(p->data, new_capacity * sizeof(struct global_unused_entry));
                 if (new_data == NULL)
                 {
                     throw; /* best effort, tracking is not load-bearing */
@@ -64533,6 +64574,7 @@ void defer_visit_ctx_destroy(_Dtor struct defer_visit_ctx* p)
 #include <limits.h>
 #include <stdint.h>
 #include <time.h>
+
 
 
 #include <ctype.h>
@@ -72780,8 +72822,10 @@ static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,
                 {
                     if (ctx->vm_snapshot_count == ctx->vm_snapshot_capacity)
                     {
-                        int new_capacity = ctx->vm_snapshot_capacity == 0 ? 16 : ctx->vm_snapshot_capacity * 2;
-                        int* _Owner new_ids = realloc(ctx->vm_snapshot_ids, sizeof(int) * new_capacity);
+                        int new_capacity = grow_int(ctx->vm_snapshot_capacity, 16, sizeof(int));
+                        int* _Owner new_ids = NULL;
+                        if (new_capacity != ctx->vm_snapshot_capacity)
+                            new_ids = realloc(ctx->vm_snapshot_ids, sizeof(int) * new_capacity);
                         if (new_ids == NULL)
                         {
                             throw;
@@ -73929,9 +73973,10 @@ static struct flow_alternative* _Owner flow_alt_pool_alloc(struct flow_alt_pool*
 
             if (pool->blocks_size == pool->blocks_capacity)
             {
-                int new_capacity = pool->blocks_capacity == 0 ? 8 : pool->blocks_capacity * 2;
-                union flow_alt_pool_node* _Owner* _Owner new_blocks =
-                    realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
+                int new_capacity = grow_int(pool->blocks_capacity, 8, sizeof(union flow_alt_pool_node*));
+                union flow_alt_pool_node* _Owner* _Owner new_blocks = NULL;
+                if (new_capacity != pool->blocks_capacity)
+                    new_blocks = realloc(pool->blocks, new_capacity * sizeof(union flow_alt_pool_node*));
                 if (new_blocks == NULL)
                 {
                     free(block);
@@ -74011,26 +74056,13 @@ static bool flow_alternatives_grow(struct flow_alternatives* vs)
     if (vs->size < vs->capacity)
         return true;
 
-    /*
-        Doubling forever means a list that has grown large doubles again --
-        e.g. 100k -> 200k entries in one realloc. That is fine for the pointer
-        array itself (8 bytes/entry) but risky because it briefly holds both
-        the old and new blocks live at once. Past a threshold, grow by half
-        instead of doubling, so big lists creep up rather than jump.
-    */
-    enum { FLOW_ALT_GROW_DOUBLE_LIMIT = 1024 };
     try
     {
-        int new_capacity = 0;
-        if (vs->capacity == 0)
-            new_capacity = 4;
-        else if (vs->capacity < FLOW_ALT_GROW_DOUBLE_LIMIT)
-            new_capacity = vs->capacity * 2;
-        else
-            new_capacity = vs->capacity + vs->capacity / 2; /* +50% */
+        const int new_capacity = grow_int(vs->capacity, 4, sizeof(struct flow_alternative*));
+        if (new_capacity == vs->capacity) throw;
 
         struct flow_alternative* _Owner* _Owner p =
-            realloc(vs->data, (size_t)new_capacity * sizeof(struct flow_alternative*));
+            realloc(vs->data, new_capacity * sizeof(struct flow_alternative*));
 
         if (p == NULL) throw;
 
@@ -74643,6 +74675,7 @@ bool flow_alternative_can_be_zero(const struct flow_alternative* alt)
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <limits.h>
 #include <stdio.h>
 #include <errno.h>
 
@@ -74722,73 +74755,67 @@ static bool flow_alternatives_same_values(const struct flow_alternatives* a, con
 
 int object_set_add(struct object_set* l, const struct object* obj);
 void object_set_destroy(_Dtor struct object_set* l);
-static bool object_set_table_insert(struct object_set* l, const struct object* obj)
+static size_t object_set_hash(const struct object* obj)
 {
-    if (l->table == NULL || l->size * 2 >= l->table_capacity)
-    {
-        int new_capacity = l->table_capacity ? l->table_capacity * 2 : 16;
-        const struct object** _Owner new_table = calloc((size_t)new_capacity, sizeof(struct object*));
-        if (new_table == NULL)
-            return false; /* fall back to inserting into items only; a rare rescan is safe */
+    return (size_t)(uintptr_t)obj >> 4;
+}
 
-        if (l->table != NULL)
+/* grows items and table so one more insertion cannot fail */
+static int object_set_reserve(struct object_set* l)
+{
+    if (l->size == l->capacity)
+    {
+        int new_capacity = grow_int(l->capacity, 8, sizeof(struct object*));
+        if (new_capacity == l->capacity)
+            return ENOMEM;
+        const struct object** _Owner p = realloc(l->items, new_capacity * sizeof(struct object*));
+        if (p == NULL)
+            return ENOMEM;
+        l->items = p; //lint 26  (realloc semantics)
+        l->capacity = new_capacity;
+    }
+
+    if (l->table == NULL || l->size + 1 > l->table_capacity / 2)
+    {
+        if (l->table_capacity > INT_MAX / 2)
+            return ENOMEM; /* power of two, at most 2^30 slots */
+        int new_capacity = l->table_capacity ? l->table_capacity * 2 : 16;
+        const struct object** _Owner new_table = calloc(new_capacity, sizeof(struct object*));
+        if (new_table == NULL)
+            return ENOMEM;
+
+        const size_t mask = new_capacity - 1;
+        for (int i = 0; i < l->size; i++)
         {
-            const size_t new_mask = (size_t)new_capacity - 1;
-            for (int i = 0; i < l->table_capacity; i++)
-            {
-                const struct object* existing = l->table[i];
-                if (existing == NULL)
-                    continue;
-                size_t h = ((size_t)(uintptr_t)existing >> 4) & new_mask;
-                while (new_table[h] != NULL)
-                    h = (h + 1) & new_mask;
-                new_table[h] = existing;
-            }
-            free(l->table);
+            size_t h = object_set_hash(l->items[i]) & mask; //lint 33
+            while (new_table[h] != NULL)
+                h = (h + 1) & mask;
+            new_table[h] = l->items[i]; //lint 33
         }
+        free(l->table);
         l->table = new_table;
         l->table_capacity = new_capacity;
     }
-
-    const size_t mask = (size_t)l->table_capacity - 1;
-    size_t h = ((size_t)(uintptr_t)obj >> 4) & mask;
-    while (l->table[h] != NULL)
-    {
-        if (l->table[h] == obj)
-            return true; /* already present */
-        h = (h + 1) & mask;
-    }
-    l->table[h] = obj;
-    return false;
+    return 0;
 }
 
 int object_set_add(struct object_set* l, const struct object* obj)
 {
-    int error = 0;
-    try
+    int error = object_set_reserve(l);
+    if (error != 0)
+        return error;
+
+    const size_t mask = l->table_capacity - 1;
+    size_t h = object_set_hash(obj) & mask;
+    while (l->table[h] != NULL)
     {
-        /* true: already present */
-        if (!object_set_table_insert(l, obj))
-        {
-            if (l->size == l->capacity)
-            {
-                int new_capacity = l->capacity ? l->capacity * 2 : 8;
-                const struct object** _Owner p = realloc(l->items, new_capacity * sizeof(struct object*));
-                if (p == NULL)
-                {
-                    throw;
-                }
-                l->items = p; //lint 26  (realloc semantics)
-                l->capacity = new_capacity;
-            }
-            l->items[l->size++] = obj; //lint 33
-        }
+        if (l->table[h] == obj)
+            return 0;
+        h = (h + 1) & mask;
     }
-    catch
-    {
-        error = ENOMEM;
-    }
-    return error;
+    l->table[h] = obj;
+    l->items[l->size++] = obj; //lint 33
+    return 0;
 }
 
 void object_set_destroy(_Dtor struct object_set* l)
@@ -74834,20 +74861,11 @@ static void flow_branch_rehash(struct flow_branch* m, int new_num_of_buckets)
 
 static void flow_branch_maybe_grow(struct flow_branch* m)
 {
-    if (m->num_of_entries * 100 > m->num_of_buckets * FLOW_BRANCH_LOAD_FACTOR_PERCENT)
+    if ((long long)m->num_of_entries * 100 > (long long)m->num_of_buckets * FLOW_BRANCH_LOAD_FACTOR_PERCENT)
     {
-        /*
-            Doubling forever briefly holds the old and new bucket arrays live
-            together (rehash walks the old table while filling the new one
-            before freeing it). Past a threshold, grow by half instead of
-            doubling, same reasoning as flow_alternatives_grow.
-        */
-        enum { FLOW_BRANCH_GROW_DOUBLE_LIMIT = 4096 };
-        int new_num_of_buckets = m->num_of_buckets < FLOW_BRANCH_GROW_DOUBLE_LIMIT
-            ? m->num_of_buckets * 2
-            : m->num_of_buckets + m->num_of_buckets / 2;
-                    
-        flow_branch_rehash(m, new_num_of_buckets);
+        int new_num_of_buckets = grow_int(m->num_of_buckets, FLOW_BRANCH_INITIAL_BUCKETS, sizeof(struct flow_key_alternatives*));
+        if (new_num_of_buckets != m->num_of_buckets)
+            flow_branch_rehash(m, new_num_of_buckets);
     }
 }
 
@@ -74913,10 +74931,8 @@ struct flow_branch* flow_branch_arena_new(struct flow_branch_arena* a, struct fl
 
         if (a->size == a->capacity)
         {
-            enum { FLOW_BRANCH_ARENA_GROW_DOUBLE_LIMIT = 4096 };
-            int new_capacity = a->capacity == 0 ? 4
-                : a->capacity < FLOW_BRANCH_ARENA_GROW_DOUBLE_LIMIT ? a->capacity * 2
-                : a->capacity + a->capacity / 2;
+            int new_capacity = grow_int(a->capacity, 4, sizeof(struct flow_branch*));
+            if (new_capacity == a->capacity) throw;
             struct flow_branch* _Owner* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct flow_branch*));
             if (new_data == NULL) throw;
             a->data = new_data; //lint 26
@@ -74988,8 +75004,10 @@ struct object* flow_allocated_object_arena_new(struct flow_allocated_object_aren
 
         if (a->size == a->capacity)
         {
-            int new_capacity = a->capacity == 0 ? 4 : a->capacity * 2;
-            struct object* _Owner* _Owner new_data = realloc(a->data, new_capacity * sizeof(struct object*));
+            int new_capacity = grow_int(a->capacity, 4, sizeof(struct object*));
+            struct object* _Owner* _Owner new_data = NULL;
+            if (new_capacity != a->capacity)
+                new_data = realloc(a->data, new_capacity * sizeof(struct object*));
             if (new_data == NULL)
             {
                 throw;
@@ -76537,6 +76555,7 @@ void flow_branch_raw_dump(const struct flow_branch* _Opt map, const struct flow_
 #include <stdlib.h>
 #include <assert.h>
 #include <string.h>
+
 
 
 #include <ctype.h>
@@ -84425,7 +84444,8 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                             Not in unevaluated contexts. One report per expression
                             (flow_finding_record).
                         */
-                        flow_finding_record(ctx, &p_result->object, W_FLOW_DIVISION_BY_ZERO, &marker,
+                        const struct marker divisor_marker = expression_to_marker(p_right);
+                        flow_finding_record(ctx, &p_result->object, W_FLOW_DIVISION_BY_ZERO, &divisor_marker,
                                             rval, rval->p_origin_map,
                                             flow_alternative_is_zero(rval) ?
                                                 (op == '/' ? "division by zero" : "modulo by zero") :
@@ -86399,6 +86419,13 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 }
                 ctx->restrict_arguments_count = first_argument_record;
                 flow_branch_remove(ctx->p_current_flow_branch, &p_expression->left->object); //lint 33 assert line 7437
+
+                /* a call to a noreturn function ends the path */
+                if ((p_expression->object.type.attributes_flags & STD_ATTRIBUTE_NORETURN) &&
+                    ctx->p_current_flow_branch != NULL)
+                {
+                    ctx->p_current_flow_branch->is_unreachable = true;
+                }
             }
             break;
 
@@ -88646,8 +88673,10 @@ static int flow_widen_loop_variant_objects(
 
         if (variants.size > facts_capacity)
         {
-            const int new_capacity = facts_capacity ? facts_capacity * 2 : 8;
-            struct flow_widen_fact* _Owner p_new = realloc(facts, new_capacity * sizeof(struct flow_widen_fact));
+            const int new_capacity = grow_int(facts_capacity, 8, sizeof(struct flow_widen_fact));
+            struct flow_widen_fact* _Owner p_new = NULL;
+            if (new_capacity != facts_capacity)
+                p_new = realloc(facts, new_capacity * sizeof(struct flow_widen_fact));
             if (p_new == NULL)
             {
                 continue; /* past facts_capacity the key widens to ANY */
@@ -91138,6 +91167,24 @@ static void flow_check_write_qualifier_placement(const struct flow_ctx* ctx,
     if (!type_is_pointer(p_type))
         return;
 
+    /* only the declared pointer's own pointee can be written by contract: '_Out char* _Owner* r' qualifies '**r' (issue #554) */
+    for (const struct type* p = p_type->next; p != NULL && type_is_pointer(p); p = p->next)
+    {
+        if (p->next == NULL)
+            break;
+        const char* name =
+            type_is_clear(p->next) ? "_Clear" :
+            type_is_dtor(p->next) ? "_Dtor" :
+            type_is_out(p->next) ? "_Out" :
+            type_is_uninit(p->next) ? "_Uninitialized" : NULL;
+        if (name != NULL)
+        {
+            diagnostic(C_ERROR_FLOW_WRITE_QUALIFIER_MUST_QUALIFY_POINTEE, ctx->ctx, p_token, NULL,
+                       "%s qualifies only the first pointed object: write 'T* %s* p', not '%s T** p'", name, name, name);
+            return;
+        }
+    }
+
     if (!type_is_pointed_const(p_type))
         return;
 
@@ -91523,11 +91570,24 @@ void flow_visit_ctx_destroy(_Dtor struct flow_ctx* ctx)
 #include <assert.h>
 
 #include <errno.h>
+#include <stdint.h>
+#include <limits.h>
 
 #ifdef _WIN32
 #include <winerror.h>
 //#include <winsock2.h>
 #endif
+
+/* past 1024 grows 50% instead of doubling, so big arrays do not jump (old and new blocks are live together during realloc) */
+int grow_int(int capacity, int initial, size_t elem_size)
+{
+    const size_t limit = SIZE_MAX / elem_size;
+    const int max_capacity = limit < INT_MAX ? (int)limit : INT_MAX;
+    if (capacity == 0)
+        return initial < max_capacity ? initial : max_capacity;
+    const int step = capacity < 1024 ? capacity : capacity / 2;
+    return capacity > max_capacity - step ? max_capacity : capacity + step;
+}
 
 void bug()
 {
