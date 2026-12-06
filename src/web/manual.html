@@ -551,13 +551,16 @@
 <li>
 <a href="#toc_107">11.13 Conditions After a Function Declarator (experimental)</a>
 </li>
+<li>
+<a href="#toc_108">11.14 <code>short struct</code></a>
+</li>
 </ul>
 </li>
 <li>
-<a href="#toc_108">12. GCC Compatibility</a>
+<a href="#toc_109">12. GCC Compatibility</a>
 </li>
 <li>
-<a href="#toc_109">13. MSVC Compatibility</a>
+<a href="#toc_110">13. MSVC Compatibility</a>
 </li>
 </ul>
 </li>
@@ -3565,7 +3568,58 @@ sides of one <code>if</code>); <code>q == p #N</code> and <code>q != p #N</code>
 
 <p>Repeat the conditions in the definition: the body uses the ones written on its own declarator. The old form with a condition after each parameter is no longer accepted. The code generated for the C89 backend does not check <code>runtime_assert</code> yet.</p>
 
-<h2 id="toc_108">12. GCC Compatibility</h2>
+<h3 id="toc_108">11.14 <code>short struct</code></h3>
+
+<p>A <code>short struct</code> lists structs that are already defined. Its members are the initial members that all of them share: the same name, the same type and the same offset, not bit-fields. The program reads the common members (for example a <code>type</code> field) to find out which struct the object is.</p>
+
+<pre><code class="language-c">struct box    { int type; int w, h; };
+struct circle { int type; int r; };
+
+short struct shape {
+    struct box;
+    struct circle;
+};   /* members: type */
+
+struct circle* shape_as_circle(struct shape* p)
+{
+    return p-&gt;type == 2 ? (struct circle*) p : NULL;
+}
+
+int main(void)
+{
+    struct circle c = { 2, 10 };
+    struct shape* p = &amp;c;                  /* implicit: circle* -&gt; shape* */
+    struct circle* p_circle = shape_as_circle(p);
+    return p_circle ? p_circle-&gt;r : 0;
+}
+</code></pre>
+
+<p><strong>Rules</strong></p>
+
+<ul>
+<li>Each entry is <code>struct name;</code> and names a struct defined before (error 2440, 2450). A <code>short struct</code> can be an entry: it stands for the structs of its own list.</li>
+<li>The listed structs must have at least one common initial member (error 2460).</li>
+<li>A pointer to a listed struct converts implicitly to a pointer to the <code>short struct</code> (upcast). In a nested <code>short struct</code>, this includes the structs of the inner list.</li>
+<li>The opposite direction (downcast) needs a cast. An implicit downcast, or an implicit conversion from a struct that is not listed, is error 2430.</li>
+<li>A cast to or from a struct that is not listed is accepted, with warning 123.</li>
+<li>Only a listed struct converts implicitly. Another <code>short struct</code> with the same list is not listed, with or without a tag, and needs a cast. A parameter can be written as <code>short struct { struct box; struct circle; } * p</code>, without declaring a tag, and accepts <code>&amp;box</code>.</li>
+<li><code>struct shape</code> is a complete type with only the common members: <code>sizeof</code>, objects and member access work, and <code>p-&gt;w</code> is an error. A copy by value (initialization, assignment, argument, return, parameter or return type of a function definition) is error 2470.</li>
+</ul>
+
+<p><strong>Generated code</strong></p>
+
+<p>The C89 backend declares the <code>short struct</code> with the common members and inserts the cast at each implicit upcast:</p>
+
+<pre><code class="language-c">struct shape {
+    int type;
+};
+
+p = (struct shape * )(&amp;c);
+</code></pre>
+
+<p>See the proposal in <code>docs/proposal-short-struct-c2y.md</code>.</p>
+
+<h2 id="toc_109">12. GCC Compatibility</h2>
 
 <p>Cake recognizes the following GCC built-ins and extensions:</p>
 
@@ -3587,7 +3641,7 @@ sides of one <code>if</code>); <code>q == p #N</code> and <code>q != p #N</code>
 
 <hr>
 
-<h2 id="toc_109">13. MSVC Compatibility</h2>
+<h2 id="toc_110">13. MSVC Compatibility</h2>
 
 <p>Cake recognizes the following MSVC extensions:</p>
 

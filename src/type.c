@@ -472,7 +472,27 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
 
             print_type_qualifier_flags(&local, &first, qualifiers);
 
-            if (p->struct_or_union_specifier)
+            const struct struct_or_union_specifier* p_short_definition =
+                p->struct_or_union_specifier ? get_struct_or_union_definition(p->struct_or_union_specifier) : NULL;
+
+            if (p_short_definition &&
+                struct_or_union_specifier_is_short(p_short_definition) &&
+                p_short_definition->has_anonymous_tag)
+            {
+                /* short struct without tag: its list is its name */
+                ss_fprintf(&local, "%sshort struct {", first ? "" : " ");
+                for (const struct member_declaration* p_entry = p_short_definition->member_declaration_list.head;
+                     p_entry;
+                     p_entry = p_entry->next)
+                {
+                    if (p_entry->specifier_qualifier_list && p_entry->specifier_qualifier_list->struct_or_union_specifier)
+                    {
+                        ss_fprintf(&local, " struct %s;", p_entry->specifier_qualifier_list->struct_or_union_specifier->tag_name);
+                    }
+                }
+                ss_fprintf(&local, " }");
+            }
+            else if (p->struct_or_union_specifier)
             {
                 ss_fprintf(&local, "%sstruct %s", first ? "" : " ", p->struct_or_union_specifier->tag_name);
             }
@@ -1581,7 +1601,12 @@ static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_
         return true;
     }
 
-    if (a->first_token->type != b->first_token->type ||
+    if (struct_or_union_specifier_is_short(a) || struct_or_union_specifier_is_short(b))
+    {
+        /* short struct: compatible when both list the same structs, the tag does not matter */
+        compatible = short_struct_is_same_list(a, b);
+    }
+    else if (a->first_token->type != b->first_token->type ||
         strcmp(a->tag_name, b->tag_name) != 0)
     {
         compatible = false;
@@ -3024,6 +3049,30 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
     const bool is_union =
         (complete_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION);
 
+    if (struct_or_union_specifier_is_short(complete_struct_or_union_specifier))
+    {
+        /* short struct: only the common initial members of the listed structs */
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(complete_struct_or_union_specifier);
+        const int common_count = short_struct_common_member_count(complete_struct_or_union_specifier, target);
+        size_t short_size = 0;
+        size_t short_align = 1;
+        for (int i = 0; p_first_struct && i < common_count && sizeof_result == SIZEOF_RESULT_OK; i++)
+        {
+            struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+            if (p_common && p_common->declarator)
+            {
+                size_t member_size = 0;
+                sizeof_result = type_get_sizeof(&p_common->declarator->object.type, &member_size, target);
+                const size_t member_align = type_get_alignof(&p_common->declarator->object.type, target);
+                if (member_align > short_align)
+                    short_align = member_align;
+                short_size = (short_size + member_align - 1) / member_align * member_align + member_size;
+            }
+        }
+        *sz = (short_size + short_align - 1) / short_align * short_align;
+        return sizeof_result;
+    }
+
     size_t size = 0;
     try
     {
@@ -3423,6 +3472,25 @@ size_t type_get_alignof(const struct type* p_type, const struct platform* target
 size_t get_alignof_struct(struct struct_or_union_specifier* complete_struct_or_union_specifier, const struct platform* target)
 {
     const bool msvc_target = target->msvc_like_bitfield_layout;
+
+    if (struct_or_union_specifier_is_short(complete_struct_or_union_specifier))
+    {
+        /* short struct: alignment of the common initial members */
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(complete_struct_or_union_specifier);
+        const int common_count = short_struct_common_member_count(complete_struct_or_union_specifier, target);
+        size_t short_align = 1;
+        for (int i = 0; p_first_struct && i < common_count; i++)
+        {
+            struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+            if (p_common && p_common->declarator)
+            {
+                const size_t member_align = type_get_alignof(&p_common->declarator->object.type, target);
+                if (member_align > short_align)
+                    short_align = member_align;
+            }
+        }
+        return short_align;
+    }
 
     size_t align = 0;
     struct member_declaration* d = complete_struct_or_union_specifier->member_declaration_list.head;

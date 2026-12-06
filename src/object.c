@@ -1497,6 +1497,18 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
             throw;
         }
 
+        /* short struct: the members are the common ones of the first listed struct */
+        int short_struct_common_count = -1;
+        if (struct_or_union_specifier_is_short(p_struct_or_union_specifier))
+        {
+            short_struct_common_count = short_struct_common_member_count(p_struct_or_union_specifier, target);
+            p_struct_or_union_specifier = get_short_struct_first_struct(p_struct_or_union_specifier);
+            if (p_struct_or_union_specifier == NULL)
+            {
+                throw;
+            }
+        }
+
         p_object = calloc(1, sizeof * p_object);
         if (p_object == NULL)
             throw;
@@ -1504,6 +1516,7 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
         p_object->member_designator = strdup(member_designator);
         p_object->type = type_dup(p_type);
 
+        int member_count = 0;
         struct member_declaration* p_member_declaration =
             p_struct_or_union_specifier->member_declaration_list.head;
 
@@ -1516,7 +1529,11 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
 
                 while (p_member_declarator)
                 {
-                    if (p_member_declarator->declarator)
+                    if (p_member_declarator->declarator && short_struct_common_count >= 0 && member_count >= short_struct_common_count)
+                    {
+                        /* not a common member */
+                    }
+                    else if (p_member_declarator->declarator)
                     {
                         char buffer[200] = { 0 };
                         if (p_member_declarator->declarator->name_opt)
@@ -1539,6 +1556,11 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
                         free(p_member_obj->member_designator);
                         p_member_obj->member_designator = strdup(buffer);
                         object_list_push(&p_object->members, p_member_obj);
+                    }
+
+                    if (p_member_declarator->declarator)
+                    {
+                        member_count++;
                     }
                     p_member_declarator = p_member_declarator->next;
                 }

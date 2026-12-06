@@ -3837,7 +3837,7 @@ static int auto_config_cc89(const struct auto_config_found* f, const char* slug,
     snprintf(args, sizeof args, "%s$(CakeOutput) -o \"$(TargetDir)/$(TargetName)_cc89$(TargetExt)\"%s", debug ? "-g " : "", libs);
     set3(s->post_build, f->cc89, args, "$(TargetDir)");
     s->include_dirs = *dirs;
-    set3(s->debug, "$(TargetDir)/$(TargetName)_cc89$(TargetExt)", "", "$(TargetDir)");
+    set3(s->debug, "$(TargetDir)/$(TargetName)_cc89$(TargetExt)", "", "$(ProjectDir)");
     return 1;
 }
 
@@ -3935,7 +3935,7 @@ static int auto_config_one(const struct auto_config_found* f, const char* slug, 
     }
     else
         return 0;
-    set3(s->debug, "$(TargetPath)", "", "$(TargetDir)");
+    set3(s->debug, "$(TargetPath)", "", "$(ProjectDir)");
     return 1;
 }
 

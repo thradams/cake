@@ -2575,7 +2575,7 @@ enum diagnostic_id {
     W_CONST_REACHABLE_MODIFIED = 120,
     W_UNUSED_WARNING_121 = 121,
     W_REDUNDANT_NULLABILITY = 122,
-    W_UNUSED_WARNING_123 = 123,
+    W_SHORT_STRUCT_CAST = 123,
     W_UNUSED_WARNING_124 = 124,
     W_UNUSED_WARNING_125 = 125,
     W_VA_START_REQUIRES_C23 = 126,
@@ -2745,6 +2745,11 @@ enum diagnostic_id {
     C_ERROR_ANNOTATION_IN_CAST = 2400,
     C_ERROR_OPT_NOT_ON_PARAMETER = 2410,
     C_ERROR_RESERVED_PREFIX = 2420,
+    C_ERROR_SHORT_STRUCT_CONVERSION = 2430,
+    C_ERROR_SHORT_STRUCT_MEMBER = 2440,
+    C_ERROR_SHORT_STRUCT_INCOMPLETE_MEMBER = 2450,
+    C_ERROR_SHORT_STRUCT_NO_COMMON_MEMBER = 2460,
+    C_ERROR_SHORT_STRUCT_BY_VALUE = 2470,
 };
 
 
@@ -26874,9 +26879,25 @@ struct struct_or_union_specifier
 struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser_ctx* ctx);
 struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p);
+
+/* true if p (a definition or a reference to it) is a 'short struct' */
+bool struct_or_union_specifier_is_short(const struct struct_or_union_specifier* _Opt p);
 void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt  p);
 
 struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const struct struct_or_union_specifier* p_struct_or_union_specifier);
+struct struct_or_union_specifier* get_struct_or_union_definition(const struct struct_or_union_specifier* p_struct_or_union_specifier);
+
+/* true if p_short_struct is a 'short struct' that lists p_struct */
+bool short_struct_has_member(const struct struct_or_union_specifier* p_short_struct, const struct struct_or_union_specifier* p_struct);
+
+/* true if both are short structs that list the same structs, with or without tag */
+bool short_struct_is_same_list(const struct struct_or_union_specifier* p_short_a, const struct struct_or_union_specifier* p_short_b);
+
+/* the first struct listed in p_short_struct, or NULL */
+struct struct_or_union_specifier* get_short_struct_first_struct(const struct struct_or_union_specifier* p_short_struct);
+
+/* number of initial members (name, type and offset) shared by all structs listed in p_short_struct */
+int short_struct_common_member_count(const struct struct_or_union_specifier* p_short_struct, const struct platform* target);
 
 struct init_declarator
 {
@@ -29447,6 +29468,18 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
             throw;
         }
 
+        /* short struct: the members are the common ones of the first listed struct */
+        int short_struct_common_count = -1;
+        if (struct_or_union_specifier_is_short(p_struct_or_union_specifier))
+        {
+            short_struct_common_count = short_struct_common_member_count(p_struct_or_union_specifier, target);
+            p_struct_or_union_specifier = get_short_struct_first_struct(p_struct_or_union_specifier);
+            if (p_struct_or_union_specifier == NULL)
+            {
+                throw;
+            }
+        }
+
         p_object = calloc(1, sizeof * p_object);
         if (p_object == NULL)
             throw;
@@ -29454,6 +29487,7 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
         p_object->member_designator = strdup(member_designator);
         p_object->type = type_dup(p_type);
 
+        int member_count = 0;
         struct member_declaration* p_member_declaration =
             p_struct_or_union_specifier->member_declaration_list.head;
 
@@ -29466,7 +29500,11 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
 
                 while (p_member_declarator)
                 {
-                    if (p_member_declarator->declarator)
+                    if (p_member_declarator->declarator && short_struct_common_count >= 0 && member_count >= short_struct_common_count)
+                    {
+                        /* not a common member */
+                    }
+                    else if (p_member_declarator->declarator)
                     {
                         char buffer[200] = { 0 };
                         if (p_member_declarator->declarator->name_opt)
@@ -29489,6 +29527,11 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
                         free(p_member_obj->member_designator);
                         p_member_obj->member_designator = strdup(buffer);
                         object_list_push(&p_object->members, p_member_obj);
+                    }
+
+                    if (p_member_declarator->declarator)
+                    {
+                        member_count++;
                     }
                     p_member_declarator = p_member_declarator->next;
                 }
@@ -35408,6 +35451,14 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         throw; /* answered: leave the parser like an error */
                     }
 
+                    /* short struct: the members are the common ones, looked up in the first listed struct */
+                    int short_struct_common_count = -1;
+                    if (p_complete && struct_or_union_specifier_is_short(p_complete))
+                    {
+                        short_struct_common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
+                        p_complete = get_short_struct_first_struct(p_complete);
+                    }
+
                     if (p_complete)
                     {
                         assert(ctx->current != NULL);
@@ -35415,6 +35466,12 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         int member_index = 0;
                         struct member_declarator* p_member_declarator =
                             find_member_declarator(&p_complete->member_declaration_list, ctx->current->lexeme, &member_index);
+
+                        if (short_struct_common_count >= 0 && member_index >= short_struct_common_count)
+                        {
+                            /* not a common member */
+                            p_member_declarator = NULL;
+                        }
 
                         if (p_member_declarator)
                         {
@@ -35631,11 +35688,31 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                             throw; /* answered: leave the parser like an error */
                         }
 
+                        /* short struct: the members are the common ones, looked up in the first listed struct */
+                        int short_struct_common_count = -1;
+                        if (p_expression_node->object.type.next &&
+                            p_expression_node->object.type.next->struct_or_union_specifier)
+                        {
+                            const struct struct_or_union_specifier* p_definition =
+                                get_struct_or_union_definition(p_expression_node->object.type.next->struct_or_union_specifier);
+                            if (p_definition && struct_or_union_specifier_is_short(p_definition))
+                            {
+                                short_struct_common_count = short_struct_common_member_count(p_definition, &ctx->options.platform);
+                                p_complete = get_short_struct_first_struct(p_definition);
+                            }
+                        }
+
                         if (p_complete)
                         {
                             int member_index = 0;
                             struct member_declarator* p_member_declarator =
                                 find_member_declarator(&p_complete->member_declaration_list, ctx->current->lexeme, &member_index);
+
+                            if (short_struct_common_count >= 0 && member_index >= short_struct_common_count)
+                            {
+                                /* not a common member */
+                                p_member_declarator = NULL;
+                            }
 
                             if (p_member_declarator)
                             {
@@ -38197,6 +38274,42 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         expression_delete(p_expression_node);
                         p_expression_node = NULL;
                         throw;
+                    }
+
+                    /* short struct: the cast is accepted, but warns when the other struct is not listed (upcast or downcast) */
+                    if (type_is_pointer(&p_expression_node->object.type) &&
+                        type_is_pointer(&p_expression_node->left->object.type))
+                    {
+                        struct type target_pointed = type_remove_pointer(&p_expression_node->object.type);
+                        struct type operand_pointed = type_remove_pointer(&p_expression_node->left->object.type);
+                        if (target_pointed.struct_or_union_specifier && operand_pointed.struct_or_union_specifier)
+                        {
+                            const struct struct_or_union_specifier* p_target_definition = get_struct_or_union_definition(target_pointed.struct_or_union_specifier);
+                            const struct struct_or_union_specifier* p_operand_definition = get_struct_or_union_definition(operand_pointed.struct_or_union_specifier);
+                            const bool target_is_short = struct_or_union_specifier_is_short(p_target_definition);
+                            const bool operand_is_short = struct_or_union_specifier_is_short(p_operand_definition);
+                            if ((target_is_short || operand_is_short) && p_target_definition != p_operand_definition &&
+                                !short_struct_is_same_list(p_target_definition, p_operand_definition))
+                            {
+                                const bool is_listed =
+                                    (target_is_short && short_struct_has_member(target_pointed.struct_or_union_specifier, operand_pointed.struct_or_union_specifier)) ||
+                                    (operand_is_short && short_struct_has_member(operand_pointed.struct_or_union_specifier, target_pointed.struct_or_union_specifier));
+                                if (!is_listed)
+                                {
+                                    struct osstream ss_target = { 0 };
+                                    struct osstream ss_operand = { 0 };
+                                    print_type_no_names(&ss_target, &p_expression_node->object.type, &ctx->options.platform);
+                                    print_type_no_names(&ss_operand, &p_expression_node->left->object.type, &ctx->options.platform);
+                                    diagnostic(W_SHORT_STRUCT_CAST, ctx, p_expression_node->first_token, NULL,
+                                               "cast from '%s' to '%s': the struct is not listed in the short struct",
+                                               empty_if_null(ss_operand.c_str), empty_if_null(ss_target.c_str));
+                                    ss_close(&ss_target);
+                                    ss_close(&ss_operand);
+                                }
+                            }
+                        }
+                        type_destroy(&operand_pointed);
+                        type_destroy(&target_pointed);
                     }
 
                     if (type_is_void(&p_expression_node->left->object.type) &&
@@ -42034,7 +42147,53 @@ void check_assigment(const struct parser_ctx* ctx,
             a_type_lvalue = type_dup(p_a_type);
         }
 
-        if (!type_is_compatible(&b_type_lvalue, &a_type_lvalue))
+        /* short struct: only the upcast (pointer to a listed struct -> pointer to the short struct) is implicit */
+        bool is_short_struct_conversion = false;
+        if (type_is_pointer(&a_type_lvalue) && type_is_pointer(&b_type_lvalue))
+        {
+            struct type a_pointed = type_remove_pointer(&a_type_lvalue);
+            struct type b_pointed = type_remove_pointer(&b_type_lvalue);
+            if (a_pointed.struct_or_union_specifier && b_pointed.struct_or_union_specifier)
+            {
+                const struct struct_or_union_specifier* p_a_definition = get_struct_or_union_definition(a_pointed.struct_or_union_specifier);
+                const struct struct_or_union_specifier* p_b_definition = get_struct_or_union_definition(b_pointed.struct_or_union_specifier);
+                const bool a_is_short = struct_or_union_specifier_is_short(p_a_definition);
+                const bool b_is_short = struct_or_union_specifier_is_short(p_b_definition);
+                /* the source must be listed; the same list is not enough */
+                if ((a_is_short || b_is_short) && p_a_definition != p_b_definition)
+                {
+                    is_short_struct_conversion = true;
+                    if (!short_struct_has_member(a_pointed.struct_or_union_specifier, b_pointed.struct_or_union_specifier))
+                    {
+                        /* downcast: the pointer types; otherwise the struct types */
+                        struct osstream ss_a = { 0 };
+                        struct osstream ss_b = { 0 };
+                        const bool unrelated_short_structs =
+                            a_is_short && b_is_short &&
+                            !short_struct_has_member(b_pointed.struct_or_union_specifier, a_pointed.struct_or_union_specifier) &&
+                            !short_struct_is_same_list(p_a_definition, p_b_definition);
+                        /* same list: the source is still not in the list */
+                        const bool not_listed = !b_is_short || short_struct_is_same_list(p_a_definition, p_b_definition);
+                        const bool print_pointers = !not_listed && !unrelated_short_structs;
+                        print_type_no_names(&ss_a, print_pointers ? &a_type_lvalue : &a_pointed, &ctx->options.platform);
+                        print_type_no_names(&ss_b, print_pointers ? &b_type_lvalue : &b_pointed, &ctx->options.platform);
+                        diagnostic(C_ERROR_SHORT_STRUCT_CONVERSION, ctx,
+                                   p_b_expression->first_token, NULL,
+                                   unrelated_short_structs ? "'%s' and '%s' do not list the same structs" :
+                                   not_listed ? "'%s' is not listed in short struct '%s'" :
+                                   "implicit conversion from '%s' to '%s', use a cast",
+                                   empty_if_null(ss_b.c_str),
+                                   empty_if_null(ss_a.c_str));
+                        ss_close(&ss_a);
+                        ss_close(&ss_b);
+                    }
+                }
+            }
+            type_destroy(&b_pointed);
+            type_destroy(&a_pointed);
+        }
+
+        if (!is_short_struct_conversion && !type_is_compatible(&b_type_lvalue, &a_type_lvalue))
         {
             struct osstream ss_a = { 0 };
             struct osstream ss_b = { 0 };
@@ -42150,7 +42309,19 @@ void check_assigment(const struct parser_ctx* ctx,
             a_is_struct && b_is_struct &&
             type_is_compatible(p_a_type, &b_type_lvalue);
 
-        if (!compatible)
+        const struct struct_or_union_specifier* p_a_short_definition = a_is_struct && p_a_type->struct_or_union_specifier ?
+            get_struct_or_union_definition(p_a_type->struct_or_union_specifier) : NULL;
+        const struct struct_or_union_specifier* p_b_short_definition = b_is_struct && b_type_lvalue.struct_or_union_specifier ?
+            get_struct_or_union_definition(b_type_lvalue.struct_or_union_specifier) : NULL;
+
+        if (struct_or_union_specifier_is_short(p_a_short_definition) ||
+            struct_or_union_specifier_is_short(p_b_short_definition))
+        {
+            diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx,
+                       p_b_expression->first_token, NULL,
+                       "a short struct cannot be copied by value, use a pointer");
+        }
+        else if (!compatible)
         {
             struct osstream ss_a = { 0 };
             struct osstream ss_b = { 0 };
@@ -43927,7 +44098,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.1.7"
+#define CAKE_VERSION "1.2.0"
 
 
  
@@ -46988,31 +47159,49 @@ void complete_print_scopes(const struct parser_ctx* ctx)
 
 void complete_print_members(const struct parser_ctx* ctx, struct struct_or_union_specifier* p_complete)
 {
-    for (struct member_declaration* p_member_declaration = p_complete->member_declaration_list.head;
-         p_member_declaration;
-         p_member_declaration = p_member_declaration->next)
+    if (struct_or_union_specifier_is_short(p_complete))
     {
-        if (p_member_declaration->member_declarator_list_opt)
+        /* short struct: only the common initial members */
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(p_complete);
+        const int common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
+        for (int i = 0; p_first_struct && i < common_count; i++)
         {
-            for (struct member_declarator* p_member_declarator = p_member_declaration->member_declarator_list_opt->head;
-                 p_member_declarator;
-                 p_member_declarator = p_member_declarator->next)
+            struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+            if (p_common && p_common->declarator && p_common->declarator->name_opt)
             {
-                if (p_member_declarator->declarator && p_member_declarator->declarator->name_opt)
-                {
-                    complete_print_declarator(ctx, p_member_declarator->declarator->name_opt->lexeme, "member",
-                        &p_member_declarator->declarator->object.type);
-                }
+                complete_print_declarator(ctx, p_common->declarator->name_opt->lexeme, "member",
+                    &p_common->declarator->object.type);
             }
         }
-        else if (p_member_declaration->specifier_qualifier_list &&
-                 p_member_declaration->specifier_qualifier_list->struct_or_union_specifier)
+    }
+    else
+    {
+        for (struct member_declaration* p_member_declaration = p_complete->member_declaration_list.head;
+             p_member_declaration;
+             p_member_declaration = p_member_declaration->next)
         {
-            /* anonymous struct or union: its members are accessed directly */
-            struct struct_or_union_specifier* p_anonymous =
-                get_complete_struct_or_union_specifier(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
-            if (p_anonymous)
-                complete_print_members(ctx, p_anonymous);
+            if (p_member_declaration->member_declarator_list_opt)
+            {
+                for (struct member_declarator* p_member_declarator = p_member_declaration->member_declarator_list_opt->head;
+                     p_member_declarator;
+                     p_member_declarator = p_member_declarator->next)
+                {
+                    if (p_member_declarator->declarator && p_member_declarator->declarator->name_opt)
+                    {
+                        complete_print_declarator(ctx, p_member_declarator->declarator->name_opt->lexeme, "member",
+                            &p_member_declarator->declarator->object.type);
+                    }
+                }
+            }
+            else if (p_member_declaration->specifier_qualifier_list &&
+                     p_member_declaration->specifier_qualifier_list->struct_or_union_specifier)
+            {
+                /* anonymous struct or union: its members are accessed directly */
+                struct struct_or_union_specifier* p_anonymous =
+                    get_complete_struct_or_union_specifier(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
+                if (p_anonymous)
+                    complete_print_members(ctx, p_anonymous);
+            }
         }
     }
 }
@@ -48084,6 +48273,19 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
     {
         diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, diagtok, NULL, "function has incomplete return type");
     }
+    else
+    {
+        struct type short_return_type = get_function_return_type(&funcdecl->object.type);
+        if (type_is_struct_or_union(&short_return_type) && short_return_type.struct_or_union_specifier)
+        {
+            const struct struct_or_union_specifier* p_return_definition = get_struct_or_union_definition(short_return_type.struct_or_union_specifier);
+            if (struct_or_union_specifier_is_short(p_return_definition))
+            {
+                diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx, diagtok, NULL, "a short struct cannot be returned by value, use a pointer");
+            }
+        }
+        type_destroy(&short_return_type);
+    }
 
     struct param* param = funcdecl->object.type.params.head;
     while (param)
@@ -48091,6 +48293,14 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
         if (type_is_incomplete(&param->type))
         {
             diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, diagtok, NULL, "function has incomplete parameter type");
+        }
+        else if (type_is_struct_or_union(&param->type) && param->type.struct_or_union_specifier)
+        {
+            const struct struct_or_union_specifier* p_param_definition = get_struct_or_union_definition(param->type.struct_or_union_specifier);
+            if (struct_or_union_specifier_is_short(p_param_definition))
+            {
+                diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx, diagtok, NULL, "a short struct cannot be a parameter by value, use a pointer");
+            }
         }
         param = param->next;
     }
@@ -50505,6 +50715,22 @@ struct type_specifier* _Owner type_specifier(struct parser_ctx* ctx)
             return p_type_specifier;
 
         case TK_KEYWORD_SHORT:
+            {
+                struct token* p_token_ahead = parser_look_ahead(ctx);
+                if (p_token_ahead && p_token_ahead->type == TK_KEYWORD_STRUCT)
+                {
+                    /* short struct: extension, the struct specifier consumes 'short' */
+                    p_type_specifier->token = ctx->current;
+                    p_type_specifier->flags = TYPE_SPECIFIER_STRUCT_OR_UNION;
+                    p_type_specifier->struct_or_union_specifier = struct_or_union_specifier(ctx);
+                    if (p_type_specifier->struct_or_union_specifier == NULL)
+                    {
+                        type_specifier_delete(p_type_specifier);
+                        return NULL;
+                    }
+                    return p_type_specifier;
+                }
+            }
             p_type_specifier->token = ctx->current;
             p_type_specifier->flags = TYPE_SPECIFIER_SHORT;
             parser_match(ctx);
@@ -50809,34 +51035,211 @@ const struct enum_specifier* get_enum_specifier_definition(const struct enum_spe
     return NULL;
 }
 
-struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const struct struct_or_union_specifier* p_struct_or_union_specifier)
+struct struct_or_union_specifier* get_struct_or_union_definition(const struct struct_or_union_specifier* p_struct_or_union_specifier)
 {
     /*
     * The way cake find the complete struct is using one pass.. for this task is uses double indirection.
     * Then the result will be there at end of first pass.
     * This crazy code finds the complete definition of the struct if exists.
     */
+    struct struct_or_union_specifier* p_result = NULL;
 
     if (p_struct_or_union_specifier->member_declaration_list.head)
     {
         /* p_struct_or_union_specifier is complete */
-        return (struct struct_or_union_specifier*)p_struct_or_union_specifier;
+        p_result = (struct struct_or_union_specifier*)p_struct_or_union_specifier;
     }
     else if (p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection &&
         p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection->member_declaration_list.head)
     {
         /* p_struct_or_union_specifier is the first seem tag tag points directly to complete */
-        return (struct struct_or_union_specifier*)p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection; /* like strchr */
+        p_result = (struct struct_or_union_specifier*)p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection; /* like strchr */
     }
     else if (p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection &&
         p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection->complete_struct_or_union_specifier_indirection &&
         p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection->complete_struct_or_union_specifier_indirection->member_declaration_list.head)
     {
         /* all others points to the first seem that points to the complete */
-        return (struct struct_or_union_specifier*)p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection->complete_struct_or_union_specifier_indirection; /* like strchr */
+        p_result = (struct struct_or_union_specifier*)p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection->complete_struct_or_union_specifier_indirection; /* like strchr */
     }
 
-    return NULL;
+    return p_result;
+}
+
+struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const struct struct_or_union_specifier* p_struct_or_union_specifier)
+{
+    return get_struct_or_union_definition(p_struct_or_union_specifier);
+}
+
+struct struct_or_union_specifier* get_short_struct_first_struct(const struct struct_or_union_specifier* p_short_struct)
+{
+    struct struct_or_union_specifier* p_first_struct = NULL;
+    const struct struct_or_union_specifier* p_short_definition = get_struct_or_union_definition(p_short_struct);
+
+    if (p_short_definition && struct_or_union_specifier_is_short(p_short_definition))
+    {
+        const struct member_declaration* p_first_declaration = p_short_definition->member_declaration_list.head;
+        if (p_first_declaration && p_first_declaration->specifier_qualifier_list &&
+            p_first_declaration->specifier_qualifier_list->struct_or_union_specifier)
+        {
+            p_first_struct = get_struct_or_union_definition(p_first_declaration->specifier_qualifier_list->struct_or_union_specifier);
+            if (p_first_struct && struct_or_union_specifier_is_short(p_first_struct))
+            {
+                /* nested short struct: the object has the layout of a real struct */
+                p_first_struct = get_short_struct_first_struct(p_first_struct);
+            }
+        }
+    }
+
+    return p_first_struct;
+}
+
+int short_struct_common_member_count(const struct struct_or_union_specifier* p_short_struct, const struct platform* target)
+{
+    int count = 0;
+    const struct struct_or_union_specifier* p_short_definition = get_struct_or_union_definition(p_short_struct);
+
+    if (p_short_definition && struct_or_union_specifier_is_short(p_short_definition))
+    {
+        const struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(p_short_definition);
+
+        bool same = true;
+        while (p_first_struct && same)
+        {
+            struct member_declarator* p_first_member =
+                find_member_declarator_by_index((struct member_declaration_list*)&p_first_struct->member_declaration_list, count);
+            if (p_first_member == NULL || p_first_member->declarator == NULL || p_first_member->declarator->name_opt == NULL)
+            {
+                break;
+            }
+
+            const struct member_declaration* p_member_declaration = p_short_definition->member_declaration_list.head;
+            while (p_member_declaration && same)
+            {
+                if (p_member_declaration->specifier_qualifier_list)
+                {
+                    const struct struct_or_union_specifier* p_other = NULL;
+                    if (p_member_declaration->specifier_qualifier_list->struct_or_union_specifier)
+                    {
+                        p_other = get_struct_or_union_definition(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
+                    }
+
+                    if (p_other && struct_or_union_specifier_is_short(p_other))
+                    {
+                        /* nested short struct: only its common members, taken from its real struct */
+                        if (count >= short_struct_common_member_count(p_other, target))
+                        {
+                            p_other = NULL;
+                        }
+                        else
+                        {
+                            p_other = get_short_struct_first_struct(p_other);
+                        }
+                    }
+
+                    struct member_declarator* p_other_member = p_other ?
+                        find_member_declarator_by_index((struct member_declaration_list*)&p_other->member_declaration_list, count) : NULL;
+
+                    /* same name, same type and same offset (not a bitfield) */
+                    same = p_other_member &&
+                        p_other_member->declarator &&
+                        p_other_member->declarator->name_opt &&
+                        strcmp(p_other_member->declarator->name_opt->lexeme, p_first_member->declarator->name_opt->lexeme) == 0 &&
+                        type_is_same(&p_other_member->declarator->object.type, &p_first_member->declarator->object.type, true) &&
+                        p_other_member->constant_expression == NULL &&
+                        p_first_member->constant_expression == NULL;
+
+                    if (same)
+                    {
+                        struct type first_struct_type = { 0 };
+                        first_struct_type.category = TYPE_CATEGORY_ITSELF;
+                        first_struct_type.struct_or_union_specifier = (struct struct_or_union_specifier*)p_first_struct;
+                        first_struct_type.type_specifier_flags = TYPE_SPECIFIER_STRUCT_OR_UNION;
+
+                        struct type other_struct_type = { 0 };
+                        other_struct_type.category = TYPE_CATEGORY_ITSELF;
+                        other_struct_type.struct_or_union_specifier = (struct struct_or_union_specifier*)p_other;
+                        other_struct_type.type_specifier_flags = TYPE_SPECIFIER_STRUCT_OR_UNION;
+
+                        size_t first_offset = 0;
+                        size_t other_offset = 0;
+                        const char* member_name = p_first_member->declarator->name_opt->lexeme;
+                        same = type_get_offsetof(&first_struct_type, member_name, &first_offset, NULL, target) == SIZEOF_RESULT_OK &&
+                            type_get_offsetof(&other_struct_type, member_name, &other_offset, NULL, target) == SIZEOF_RESULT_OK &&
+                            first_offset == other_offset;
+                    }
+                }
+
+                p_member_declaration = p_member_declaration->next;
+            }
+
+            if (same)
+            {
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
+
+bool short_struct_is_same_list(const struct struct_or_union_specifier* p_short_a, const struct struct_or_union_specifier* p_short_b)
+{
+    bool same = false;
+    const struct struct_or_union_specifier* p_a_definition = get_struct_or_union_definition(p_short_a);
+    const struct struct_or_union_specifier* p_b_definition = get_struct_or_union_definition(p_short_b);
+
+    if (p_a_definition && p_b_definition &&
+        struct_or_union_specifier_is_short(p_a_definition) && struct_or_union_specifier_is_short(p_b_definition))
+    {
+        /* the tag does not matter: every struct of each list is in the other */
+        same = true;
+        for (int side = 0; side < 2 && same; side++)
+        {
+            const struct struct_or_union_specifier* p_from = side == 0 ? p_a_definition : p_b_definition;
+            const struct struct_or_union_specifier* p_to = side == 0 ? p_b_definition : p_a_definition;
+            const struct member_declaration* p_member_declaration = p_from->member_declaration_list.head;
+            while (p_member_declaration && same)
+            {
+                if (p_member_declaration->specifier_qualifier_list &&
+                    p_member_declaration->specifier_qualifier_list->struct_or_union_specifier)
+                {
+                    same = short_struct_has_member(p_to, p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
+                }
+                p_member_declaration = p_member_declaration->next;
+            }
+        }
+    }
+
+    return same;
+}
+
+bool short_struct_has_member(const struct struct_or_union_specifier* p_short_struct, const struct struct_or_union_specifier* p_struct)
+{
+    bool found = false;
+    const struct struct_or_union_specifier* p_short_definition = get_struct_or_union_definition(p_short_struct);
+    const struct struct_or_union_specifier* p_struct_definition = get_struct_or_union_definition(p_struct);
+
+    if (p_short_definition && p_struct_definition && struct_or_union_specifier_is_short(p_short_definition))
+    {
+        const struct member_declaration* p_member_declaration = p_short_definition->member_declaration_list.head;
+        while (p_member_declaration && !found)
+        {
+            if (p_member_declaration->specifier_qualifier_list &&
+                p_member_declaration->specifier_qualifier_list->struct_or_union_specifier)
+            {
+                const struct struct_or_union_specifier* p_entry =
+                    get_struct_or_union_definition(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
+
+                /* a struct listed in a nested short struct is also listed */
+                found = p_entry == p_struct_definition ||
+                    (p_entry && struct_or_union_specifier_is_short(p_entry) && short_struct_has_member(p_entry, p_struct_definition));
+            }
+            p_member_declaration = p_member_declaration->next;
+        }
+    }
+
+    return found;
 }
 
 struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p)
@@ -50848,6 +51251,18 @@ struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_shar
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p)
 {
     return p->first_token->type == TK_KEYWORD_UNION;
+}
+
+bool struct_or_union_specifier_is_short(const struct struct_or_union_specifier* _Opt p)
+{
+    bool is_short = false;
+    if (p)
+    {
+        /* p can be a reference (struct shape), only the definition has the 'short' token */
+        const struct struct_or_union_specifier* p_definition = get_struct_or_union_definition(p);
+        is_short = p_definition && p_definition->first_token->type == TK_KEYWORD_SHORT;
+    }
+    return is_short;
 }
 
 void struct_or_union_specifier_release(struct struct_or_union_specifier* _Owner _Opt p)
@@ -50908,7 +51323,23 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
         ctx->unique_tag_id++;
         p_struct_or_union_specifier->unique_id = ctx->unique_tag_id;
 
-        if (ctx->current->type == TK_KEYWORD_STRUCT || ctx->current->type == TK_KEYWORD_UNION)
+        if (ctx->current->type == TK_KEYWORD_SHORT)
+        {
+            /* short struct: first_token is 'short' */
+            p_struct_or_union_specifier->first_token = ctx->current;
+            parser_match(ctx);
+            if (ctx->current == NULL)
+            {
+                unexpected_end_of_file(ctx);
+                throw;
+            }
+            if (ctx->current->type != TK_KEYWORD_STRUCT)
+            {
+                throw;
+            }
+            parser_match(ctx);
+        }
+        else if (ctx->current->type == TK_KEYWORD_STRUCT || ctx->current->type == TK_KEYWORD_UNION)
         {
             p_struct_or_union_specifier->first_token = ctx->current;
             parser_match(ctx);
@@ -50963,8 +51394,8 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                 if (p_entry->type == TAG_TYPE_STRUCT_OR_UNION_SPECIFIER)
                 {
                     assert(p_entry->data.p_struct_or_union_specifier != NULL);
-                    if (p_struct_or_union_specifier->first_token->type ==
-                        p_entry->data.p_struct_or_union_specifier->first_token->type) //lint 33 assert line 6844
+                    if ((p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION) ==
+                        (p_entry->data.p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION)) //lint 33 assert line 6844
                     {
                         p_first_tag_in_this_scope = p_entry->data.p_struct_or_union_specifier;
                         p_struct_or_union_specifier->first_tag_token = p_first_tag_in_this_scope->first_tag_token; //lint 33 assert line 6844
@@ -50997,7 +51428,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                 {
                     /* the tag is not in this scope yet, so this finds the definition in an enclosing scope, if any */
                     struct struct_or_union_specifier* p_outer = find_struct_or_union_specifier(ctx, p_struct_or_union_specifier->tagtoken->lexeme);
-                    if (p_outer && p_outer->first_token->type == p_struct_or_union_specifier->first_token->type)
+                    if (p_outer && (p_outer->first_token->type == TK_KEYWORD_UNION) == (p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION))
                     {
                         p_previous_definition = get_complete_struct_or_union_specifier(p_outer);
                     }
@@ -51035,8 +51466,8 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                     else
                     {
                         p_struct_or_union_specifier->first_tag_token = p_first_tag_previous_scopes->first_tag_token;
-                        if (p_first_tag_previous_scopes->first_token->type ==
-                            p_struct_or_union_specifier->first_token->type)
+                        if ((p_first_tag_previous_scopes->first_token->type == TK_KEYWORD_UNION) ==
+                            (p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION))
                         {
                             /* tag already exists in some scope */
                             p_struct_or_union_specifier->complete_struct_or_union_specifier_indirection = p_first_tag_previous_scopes;
@@ -51061,7 +51492,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                                     p_struct_or_union_specifier->tagtoken,
                                     NULL,
                                     "'%s %s' was defined inside a parameter list and is not visible here",
-                                    p_struct_or_union_specifier->first_token->lexeme,
+                                    (p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION) ? "union" : "struct",
                                     p_struct_or_union_specifier->tag_name);
                             }
                         }
@@ -51134,6 +51565,59 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
             apply_gcc_struct_attributes(p_struct_or_union_specifier,
                                         p_struct_or_union_specifier->attribute_specifier_sequence_opt); //lint 31 BUG in flow
 
+            if (struct_or_union_specifier_is_short(p_struct_or_union_specifier))
+            {
+                /* short struct: every member is a 'struct tag;' naming a complete struct */
+                bool members_ok = true;
+                struct member_declaration* p_short_member = p_struct_or_union_specifier->member_declaration_list.head;
+                while (p_short_member)
+                {
+                    struct struct_or_union_specifier* p_listed = p_short_member->specifier_qualifier_list ?
+                        p_short_member->specifier_qualifier_list->struct_or_union_specifier : NULL;
+
+                    if (p_short_member->specifier_qualifier_list == NULL)
+                    {
+                        /* static_assert and pragmas are not members */
+                    }
+                    else if (p_listed == NULL ||
+                             p_short_member->member_declarator_list_opt != NULL ||
+                             p_listed->first_token->type != TK_KEYWORD_STRUCT ||
+                             p_listed->member_declaration_list.head != NULL)
+                    {
+                        const struct token* p_diag_token = p_struct_or_union_specifier->first_token;
+                        if (p_short_member->member_declarator_list_opt &&
+                            p_short_member->member_declarator_list_opt->head &&
+                            p_short_member->member_declarator_list_opt->head->declarator &&
+                            p_short_member->member_declarator_list_opt->head->declarator->first_token_opt)
+                        {
+                            p_diag_token = p_short_member->member_declarator_list_opt->head->declarator->first_token_opt;
+                        }
+                        else if (p_listed)
+                        {
+                            p_diag_token = p_listed->first_token;
+                        }
+
+                        diagnostic(C_ERROR_SHORT_STRUCT_MEMBER, ctx, p_diag_token, NULL,
+                                   "a short struct member must be a struct tag declaration like 'struct name;'");
+                        members_ok = false;
+                    }
+                    else if (get_struct_or_union_definition(p_listed) == NULL)
+                    {
+                        diagnostic(C_ERROR_SHORT_STRUCT_INCOMPLETE_MEMBER, ctx, p_listed->tagtoken ? p_listed->tagtoken : p_listed->first_token, NULL,
+                                   "'struct %s' must be complete to be listed in a short struct", p_listed->tag_name);
+                        members_ok = false;
+                    }
+
+                    p_short_member = p_short_member->next;
+                }
+
+                if (members_ok && short_struct_common_member_count(p_struct_or_union_specifier, &ctx->options.platform) == 0)
+                {
+                    diagnostic(C_ERROR_SHORT_STRUCT_NO_COMMON_MEMBER, ctx, p_struct_or_union_specifier->tagtoken ? p_struct_or_union_specifier->tagtoken : p_struct_or_union_specifier->first_token, NULL,
+                               "the structs listed in 'struct %s' have no common initial member", p_struct_or_union_specifier->tag_name);
+                }
+            }
+
             const bool is_same_content = p_previous_definition &&
                 struct_or_union_specifier_is_same_content(p_previous_definition, p_struct_or_union_specifier);
 
@@ -51200,7 +51684,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                         p_struct_or_union_specifier->tagtoken,
                         NULL,
                         "redefinition of '%s %s' with different content",
-                        p_struct_or_union_specifier->first_token->lexeme,
+                        (p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION) ? "union" : "struct",
                         p_struct_or_union_specifier->tag_name);
                 }
 
@@ -60866,7 +61350,7 @@ static struct object* find_designated_subobject(struct parser_ctx* ctx,
                     ctx,
                     p_designator->token,
                     NULL,
-                    "member '%s' not found in '%s %s'", name, p_struct_or_union_specifier->first_token->lexeme, p_struct_or_union_specifier->tag_name);
+                    "member '%s' not found in '%s %s'", name, (p_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION) ? "union" : "struct", p_struct_or_union_specifier->tag_name);
             }
             return NULL;
         }
@@ -65254,6 +65738,12 @@ static int find_member_name(const struct type* p_type,
     struct struct_or_union_specifier* p_complete =
         get_complete_struct_or_union_specifier(p_type->struct_or_union_specifier); //lint 35 (assert)
 
+    /* short struct: its members are printed as members of the first listed struct, without a prefix */
+    if (p_complete && struct_or_union_specifier_is_short(p_complete))
+    {
+        p_complete = get_short_struct_first_struct(p_complete);
+    }
+
     if (p_complete)
     {
         int count = 0;
@@ -67023,7 +67513,30 @@ static void codegen_emit_converted_expression(struct codegen_ctx* ctx,
                                               struct type* p_target_type,
                                               struct expression* p_expression)
 {
-    if (type_is_bool(p_target_type))
+    /* short struct: the implicit upcast (pointer to a listed struct -> pointer to the short struct) gets a cast */
+    bool is_short_struct_upcast = false;
+    if (type_is_pointer(p_target_type) && type_is_pointer(&p_expression->object.type))
+    {
+        struct type target_pointed = type_remove_pointer(p_target_type);
+        struct type source_pointed = type_remove_pointer(&p_expression->object.type);
+        if (target_pointed.struct_or_union_specifier && source_pointed.struct_or_union_specifier)
+        {
+            is_short_struct_upcast =
+                short_struct_has_member(target_pointed.struct_or_union_specifier, source_pointed.struct_or_union_specifier);
+        }
+        type_destroy(&source_pointed);
+        type_destroy(&target_pointed);
+    }
+
+    if (is_short_struct_upcast)
+    {
+        ss_fprintf(oss, "(");
+        d_print_type(ctx, oss, p_target_type, "", false, false);
+        ss_fprintf(oss, ")(");
+        codegen_visit_expression(ctx, oss, p_expression);
+        ss_fprintf(oss, ")");
+    }
+    else if (type_is_bool(p_target_type))
     {
         expression_to_bool_value(ctx, oss, p_expression);
     }
@@ -73245,6 +73758,36 @@ static void d_print_struct(struct codegen_ctx* ctx, struct osstream* ss, struct 
         {
             ss_fprintf(ss, "\n");
             ss_fprintf(ss, "struct %s;\n", p_struct_or_union_specifier->tag_name);
+        }
+        return;
+    }
+
+    if (p_complete && struct_or_union_specifier_is_short(p_complete))
+    {
+        /* short struct: only the members common to all listed structs */
+        const int common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(p_complete);
+
+        ss_fprintf(ss, "\n");
+        if (common_count > 0 && p_first_struct)
+        {
+            ss_fprintf(ss, "struct %s {\n", p_complete->tag_name);
+            for (int i = 0; i < common_count; i++)
+            {
+                struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+                if (p_common && p_common->declarator)
+                {
+                    ss_fprintf(ss, IDENTATION_STR);
+                    d_print_type(ctx, ss, &p_common->declarator->object.type,
+                                 p_common->declarator->name_opt ? p_common->declarator->name_opt->lexeme : "", false, false);
+                    ss_fprintf(ss, ";\n");
+                }
+            }
+            ss_fprintf(ss, "};\n");
+        }
+        else
+        {
+            ss_fprintf(ss, "struct %s;\n", p_complete->tag_name);
         }
         return;
     }
@@ -95820,7 +96363,27 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
 
             print_type_qualifier_flags(&local, &first, qualifiers);
 
-            if (p->struct_or_union_specifier)
+            const struct struct_or_union_specifier* p_short_definition =
+                p->struct_or_union_specifier ? get_struct_or_union_definition(p->struct_or_union_specifier) : NULL;
+
+            if (p_short_definition &&
+                struct_or_union_specifier_is_short(p_short_definition) &&
+                p_short_definition->has_anonymous_tag)
+            {
+                /* short struct without tag: its list is its name */
+                ss_fprintf(&local, "%sshort struct {", first ? "" : " ");
+                for (const struct member_declaration* p_entry = p_short_definition->member_declaration_list.head;
+                     p_entry;
+                     p_entry = p_entry->next)
+                {
+                    if (p_entry->specifier_qualifier_list && p_entry->specifier_qualifier_list->struct_or_union_specifier)
+                    {
+                        ss_fprintf(&local, " struct %s;", p_entry->specifier_qualifier_list->struct_or_union_specifier->tag_name);
+                    }
+                }
+                ss_fprintf(&local, " }");
+            }
+            else if (p->struct_or_union_specifier)
             {
                 ss_fprintf(&local, "%sstruct %s", first ? "" : " ", p->struct_or_union_specifier->tag_name);
             }
@@ -96929,7 +97492,12 @@ static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_
         return true;
     }
 
-    if (a->first_token->type != b->first_token->type ||
+    if (struct_or_union_specifier_is_short(a) || struct_or_union_specifier_is_short(b))
+    {
+        /* short struct: compatible when both list the same structs, the tag does not matter */
+        compatible = short_struct_is_same_list(a, b);
+    }
+    else if (a->first_token->type != b->first_token->type ||
         strcmp(a->tag_name, b->tag_name) != 0)
     {
         compatible = false;
@@ -98372,6 +98940,30 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
     const bool is_union =
         (complete_struct_or_union_specifier->first_token->type == TK_KEYWORD_UNION);
 
+    if (struct_or_union_specifier_is_short(complete_struct_or_union_specifier))
+    {
+        /* short struct: only the common initial members of the listed structs */
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(complete_struct_or_union_specifier);
+        const int common_count = short_struct_common_member_count(complete_struct_or_union_specifier, target);
+        size_t short_size = 0;
+        size_t short_align = 1;
+        for (int i = 0; p_first_struct && i < common_count && sizeof_result == SIZEOF_RESULT_OK; i++)
+        {
+            struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+            if (p_common && p_common->declarator)
+            {
+                size_t member_size = 0;
+                sizeof_result = type_get_sizeof(&p_common->declarator->object.type, &member_size, target);
+                const size_t member_align = type_get_alignof(&p_common->declarator->object.type, target);
+                if (member_align > short_align)
+                    short_align = member_align;
+                short_size = (short_size + member_align - 1) / member_align * member_align + member_size;
+            }
+        }
+        *sz = (short_size + short_align - 1) / short_align * short_align;
+        return sizeof_result;
+    }
+
     size_t size = 0;
     try
     {
@@ -98771,6 +99363,25 @@ size_t type_get_alignof(const struct type* p_type, const struct platform* target
 size_t get_alignof_struct(struct struct_or_union_specifier* complete_struct_or_union_specifier, const struct platform* target)
 {
     const bool msvc_target = target->msvc_like_bitfield_layout;
+
+    if (struct_or_union_specifier_is_short(complete_struct_or_union_specifier))
+    {
+        /* short struct: alignment of the common initial members */
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(complete_struct_or_union_specifier);
+        const int common_count = short_struct_common_member_count(complete_struct_or_union_specifier, target);
+        size_t short_align = 1;
+        for (int i = 0; p_first_struct && i < common_count; i++)
+        {
+            struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+            if (p_common && p_common->declarator)
+            {
+                const size_t member_align = type_get_alignof(&p_common->declarator->object.type, target);
+                if (member_align > short_align)
+                    short_align = member_align;
+            }
+        }
+        return short_align;
+    }
 
     size_t align = 0;
     struct member_declaration* d = complete_struct_or_union_specifier->member_declaration_list.head;

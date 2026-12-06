@@ -4474,6 +4474,14 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         throw; /* answered: leave the parser like an error */
                     }
 
+                    /* short struct: the members are the common ones, looked up in the first listed struct */
+                    int short_struct_common_count = -1;
+                    if (p_complete && struct_or_union_specifier_is_short(p_complete))
+                    {
+                        short_struct_common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
+                        p_complete = get_short_struct_first_struct(p_complete);
+                    }
+
                     if (p_complete)
                     {
                         assert(ctx->current != NULL);
@@ -4481,6 +4489,12 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         int member_index = 0;
                         struct member_declarator* p_member_declarator =
                             find_member_declarator(&p_complete->member_declaration_list, ctx->current->lexeme, &member_index);
+
+                        if (short_struct_common_count >= 0 && member_index >= short_struct_common_count)
+                        {
+                            /* not a common member */
+                            p_member_declarator = NULL;
+                        }
 
                         if (p_member_declarator)
                         {
@@ -4697,11 +4711,31 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                             throw; /* answered: leave the parser like an error */
                         }
 
+                        /* short struct: the members are the common ones, looked up in the first listed struct */
+                        int short_struct_common_count = -1;
+                        if (p_expression_node->object.type.next &&
+                            p_expression_node->object.type.next->struct_or_union_specifier)
+                        {
+                            const struct struct_or_union_specifier* p_definition =
+                                get_struct_or_union_definition(p_expression_node->object.type.next->struct_or_union_specifier);
+                            if (p_definition && struct_or_union_specifier_is_short(p_definition))
+                            {
+                                short_struct_common_count = short_struct_common_member_count(p_definition, &ctx->options.platform);
+                                p_complete = get_short_struct_first_struct(p_definition);
+                            }
+                        }
+
                         if (p_complete)
                         {
                             int member_index = 0;
                             struct member_declarator* p_member_declarator =
                                 find_member_declarator(&p_complete->member_declaration_list, ctx->current->lexeme, &member_index);
+
+                            if (short_struct_common_count >= 0 && member_index >= short_struct_common_count)
+                            {
+                                /* not a common member */
+                                p_member_declarator = NULL;
+                            }
 
                             if (p_member_declarator)
                             {
@@ -7263,6 +7297,42 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         expression_delete(p_expression_node);
                         p_expression_node = NULL;
                         throw;
+                    }
+
+                    /* short struct: the cast is accepted, but warns when the other struct is not listed (upcast or downcast) */
+                    if (type_is_pointer(&p_expression_node->object.type) &&
+                        type_is_pointer(&p_expression_node->left->object.type))
+                    {
+                        struct type target_pointed = type_remove_pointer(&p_expression_node->object.type);
+                        struct type operand_pointed = type_remove_pointer(&p_expression_node->left->object.type);
+                        if (target_pointed.struct_or_union_specifier && operand_pointed.struct_or_union_specifier)
+                        {
+                            const struct struct_or_union_specifier* p_target_definition = get_struct_or_union_definition(target_pointed.struct_or_union_specifier);
+                            const struct struct_or_union_specifier* p_operand_definition = get_struct_or_union_definition(operand_pointed.struct_or_union_specifier);
+                            const bool target_is_short = struct_or_union_specifier_is_short(p_target_definition);
+                            const bool operand_is_short = struct_or_union_specifier_is_short(p_operand_definition);
+                            if ((target_is_short || operand_is_short) && p_target_definition != p_operand_definition &&
+                                !short_struct_is_same_list(p_target_definition, p_operand_definition))
+                            {
+                                const bool is_listed =
+                                    (target_is_short && short_struct_has_member(target_pointed.struct_or_union_specifier, operand_pointed.struct_or_union_specifier)) ||
+                                    (operand_is_short && short_struct_has_member(operand_pointed.struct_or_union_specifier, target_pointed.struct_or_union_specifier));
+                                if (!is_listed)
+                                {
+                                    struct osstream ss_target = { 0 };
+                                    struct osstream ss_operand = { 0 };
+                                    print_type_no_names(&ss_target, &p_expression_node->object.type, &ctx->options.platform);
+                                    print_type_no_names(&ss_operand, &p_expression_node->left->object.type, &ctx->options.platform);
+                                    diagnostic(W_SHORT_STRUCT_CAST, ctx, p_expression_node->first_token, NULL,
+                                               "cast from '%s' to '%s': the struct is not listed in the short struct",
+                                               empty_if_null(ss_operand.c_str), empty_if_null(ss_target.c_str));
+                                    ss_close(&ss_target);
+                                    ss_close(&ss_operand);
+                                }
+                            }
+                        }
+                        type_destroy(&operand_pointed);
+                        type_destroy(&target_pointed);
                     }
 
                     if (type_is_void(&p_expression_node->left->object.type) &&
@@ -11100,7 +11170,53 @@ void check_assigment(const struct parser_ctx* ctx,
             a_type_lvalue = type_dup(p_a_type);
         }
 
-        if (!type_is_compatible(&b_type_lvalue, &a_type_lvalue))
+        /* short struct: only the upcast (pointer to a listed struct -> pointer to the short struct) is implicit */
+        bool is_short_struct_conversion = false;
+        if (type_is_pointer(&a_type_lvalue) && type_is_pointer(&b_type_lvalue))
+        {
+            struct type a_pointed = type_remove_pointer(&a_type_lvalue);
+            struct type b_pointed = type_remove_pointer(&b_type_lvalue);
+            if (a_pointed.struct_or_union_specifier && b_pointed.struct_or_union_specifier)
+            {
+                const struct struct_or_union_specifier* p_a_definition = get_struct_or_union_definition(a_pointed.struct_or_union_specifier);
+                const struct struct_or_union_specifier* p_b_definition = get_struct_or_union_definition(b_pointed.struct_or_union_specifier);
+                const bool a_is_short = struct_or_union_specifier_is_short(p_a_definition);
+                const bool b_is_short = struct_or_union_specifier_is_short(p_b_definition);
+                /* the source must be listed; the same list is not enough */
+                if ((a_is_short || b_is_short) && p_a_definition != p_b_definition)
+                {
+                    is_short_struct_conversion = true;
+                    if (!short_struct_has_member(a_pointed.struct_or_union_specifier, b_pointed.struct_or_union_specifier))
+                    {
+                        /* downcast: the pointer types; otherwise the struct types */
+                        struct osstream ss_a = { 0 };
+                        struct osstream ss_b = { 0 };
+                        const bool unrelated_short_structs =
+                            a_is_short && b_is_short &&
+                            !short_struct_has_member(b_pointed.struct_or_union_specifier, a_pointed.struct_or_union_specifier) &&
+                            !short_struct_is_same_list(p_a_definition, p_b_definition);
+                        /* same list: the source is still not in the list */
+                        const bool not_listed = !b_is_short || short_struct_is_same_list(p_a_definition, p_b_definition);
+                        const bool print_pointers = !not_listed && !unrelated_short_structs;
+                        print_type_no_names(&ss_a, print_pointers ? &a_type_lvalue : &a_pointed, &ctx->options.platform);
+                        print_type_no_names(&ss_b, print_pointers ? &b_type_lvalue : &b_pointed, &ctx->options.platform);
+                        diagnostic(C_ERROR_SHORT_STRUCT_CONVERSION, ctx,
+                                   p_b_expression->first_token, NULL,
+                                   unrelated_short_structs ? "'%s' and '%s' do not list the same structs" :
+                                   not_listed ? "'%s' is not listed in short struct '%s'" :
+                                   "implicit conversion from '%s' to '%s', use a cast",
+                                   empty_if_null(ss_b.c_str),
+                                   empty_if_null(ss_a.c_str));
+                        ss_close(&ss_a);
+                        ss_close(&ss_b);
+                    }
+                }
+            }
+            type_destroy(&b_pointed);
+            type_destroy(&a_pointed);
+        }
+
+        if (!is_short_struct_conversion && !type_is_compatible(&b_type_lvalue, &a_type_lvalue))
         {
             struct osstream ss_a = { 0 };
             struct osstream ss_b = { 0 };
@@ -11216,7 +11332,19 @@ void check_assigment(const struct parser_ctx* ctx,
             a_is_struct && b_is_struct &&
             type_is_compatible(p_a_type, &b_type_lvalue);
 
-        if (!compatible)
+        const struct struct_or_union_specifier* p_a_short_definition = a_is_struct && p_a_type->struct_or_union_specifier ?
+            get_struct_or_union_definition(p_a_type->struct_or_union_specifier) : NULL;
+        const struct struct_or_union_specifier* p_b_short_definition = b_is_struct && b_type_lvalue.struct_or_union_specifier ?
+            get_struct_or_union_definition(b_type_lvalue.struct_or_union_specifier) : NULL;
+
+        if (struct_or_union_specifier_is_short(p_a_short_definition) ||
+            struct_or_union_specifier_is_short(p_b_short_definition))
+        {
+            diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx,
+                       p_b_expression->first_token, NULL,
+                       "a short struct cannot be copied by value, use a pointer");
+        }
+        else if (!compatible)
         {
             struct osstream ss_a = { 0 };
             struct osstream ss_b = { 0 };

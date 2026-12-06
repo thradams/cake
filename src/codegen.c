@@ -691,6 +691,12 @@ static int find_member_name(const struct type* p_type,
     struct struct_or_union_specifier* p_complete =
         get_complete_struct_or_union_specifier(p_type->struct_or_union_specifier); //lint 35 (assert)
 
+    /* short struct: its members are printed as members of the first listed struct, without a prefix */
+    if (p_complete && struct_or_union_specifier_is_short(p_complete))
+    {
+        p_complete = get_short_struct_first_struct(p_complete);
+    }
+
     if (p_complete)
     {
         int count = 0;
@@ -2460,7 +2466,30 @@ static void codegen_emit_converted_expression(struct codegen_ctx* ctx,
                                               struct type* p_target_type,
                                               struct expression* p_expression)
 {
-    if (type_is_bool(p_target_type))
+    /* short struct: the implicit upcast (pointer to a listed struct -> pointer to the short struct) gets a cast */
+    bool is_short_struct_upcast = false;
+    if (type_is_pointer(p_target_type) && type_is_pointer(&p_expression->object.type))
+    {
+        struct type target_pointed = type_remove_pointer(p_target_type);
+        struct type source_pointed = type_remove_pointer(&p_expression->object.type);
+        if (target_pointed.struct_or_union_specifier && source_pointed.struct_or_union_specifier)
+        {
+            is_short_struct_upcast =
+                short_struct_has_member(target_pointed.struct_or_union_specifier, source_pointed.struct_or_union_specifier);
+        }
+        type_destroy(&source_pointed);
+        type_destroy(&target_pointed);
+    }
+
+    if (is_short_struct_upcast)
+    {
+        ss_fprintf(oss, "(");
+        d_print_type(ctx, oss, p_target_type, "", false, false);
+        ss_fprintf(oss, ")(");
+        codegen_visit_expression(ctx, oss, p_expression);
+        ss_fprintf(oss, ")");
+    }
+    else if (type_is_bool(p_target_type))
     {
         expression_to_bool_value(ctx, oss, p_expression);
     }
@@ -8682,6 +8711,36 @@ static void d_print_struct(struct codegen_ctx* ctx, struct osstream* ss, struct 
         {
             ss_fprintf(ss, "\n");
             ss_fprintf(ss, "struct %s;\n", p_struct_or_union_specifier->tag_name);
+        }
+        return;
+    }
+
+    if (p_complete && struct_or_union_specifier_is_short(p_complete))
+    {
+        /* short struct: only the members common to all listed structs */
+        const int common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
+        struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(p_complete);
+
+        ss_fprintf(ss, "\n");
+        if (common_count > 0 && p_first_struct)
+        {
+            ss_fprintf(ss, "struct %s {\n", p_complete->tag_name);
+            for (int i = 0; i < common_count; i++)
+            {
+                struct member_declarator* p_common = find_member_declarator_by_index(&p_first_struct->member_declaration_list, i);
+                if (p_common && p_common->declarator)
+                {
+                    ss_fprintf(ss, IDENTATION_STR);
+                    d_print_type(ctx, ss, &p_common->declarator->object.type,
+                                 p_common->declarator->name_opt ? p_common->declarator->name_opt->lexeme : "", false, false);
+                    ss_fprintf(ss, ";\n");
+                }
+            }
+            ss_fprintf(ss, "};\n");
+        }
+        else
+        {
+            ss_fprintf(ss, "struct %s;\n", p_complete->tag_name);
         }
         return;
     }
