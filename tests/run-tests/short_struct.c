@@ -151,10 +151,6 @@ int main(void)
     static_assert(sizeof(struct shape) == sizeof(int));
     static_assert(offsetof(struct shape, type) == 0);
 
-    struct shape value = { 0 };
-    value.type = 9;
-    CHECK(value.type == 9);
-
     /* the common part can have more than one member, with padding */
     struct message_a ma = { 1, 2, 3 };
     struct message_b mb = { 4, 5, 6.0 };

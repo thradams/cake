@@ -10,12 +10,11 @@ int main(void)
 {
     struct circle c = {1, 2};
     struct shape* p = &c;
-    struct shape s = {0};
+    struct shape* s = &c;
     unsigned long n = sizeof(struct shape);
     int t = p->type;
-    int u = s.type;
+    int u = s->type;
     int bad = p->r; //lint 720
-    struct shape copy = s; //lint 2470
-    s.type = 3;
-    return n + t + u + bad + copy.type;
+    s->type = 3;
+    return n + t + u + bad;
 }

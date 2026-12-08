@@ -13,7 +13,8 @@
 
 This paper proposes a new kind of structure declaration, `short struct`, that names a
 set of structures already defined and has, as its members, the initial members that all
-of them share.
+of them share. The type is *abstract*: it has no objects and is used only through
+pointers.
 
 ```c
 struct box    { int type; int w, h; };
@@ -27,7 +28,8 @@ short struct shape {
 
 `struct shape` has one member, `type`. A pointer to `struct box` or to `struct circle`
 converts implicitly to a pointer to `struct shape`. The program reads the common members
-to find out which structure the object is, and converts back with a cast.
+to find out which structure the object is, and converts back with a cast. There are no
+objects of type `struct shape`: only pointers to it.
 
 ```c
 int area(struct shape* p)
@@ -46,6 +48,38 @@ The feature tells the compiler what C programs that use this idiom already know 
 say: which structures are related, and which members they have in common.
 
 Appendix A has a complete program.
+
+### 1.1 The concept: abstract struct
+
+A short struct is an *abstract struct*: a structure type that describes what a set of real
+structures have in common, but is never itself the type of a real object.
+
+- **No concrete object.** Every object reached through a `struct shape*` is a `struct box`
+  or a `struct circle`. An object of type `struct shape` would hold only the common members
+  and could be neither of them, so none can be created: no variables, members, compound
+  literals or copies of its value.
+- **Close to an incomplete type.** Like an incomplete type, it is used only through
+  pointers, and pointer arithmetic is not allowed, because the size of the real object is
+  not known. Function declarations can name it by value, as with an incomplete type; the
+  definition and the call are checked.
+- **But its members are known.** Unlike an incomplete type, the common initial members can
+  be read and written through a pointer, and `sizeof`, `_Alignof` and `offsetof` give the
+  layout of that common part.
+- **Only `short` in the definition.** `short struct` is written once, in the definition with
+  the list. A forward declaration is `struct shape;`, and every other use is `struct shape`.
+
+In short, an abstract struct is an incomplete type whose members are known:
+
+| | Incomplete type | Abstract struct |
+|---|---|---|
+| Objects, members, compound literals, copies | no | no |
+| Pointers to it | yes | yes |
+| Pointer arithmetic | no | no |
+| Parameter or return in a declaration | yes | yes |
+| Parameter or return in a definition | no | no |
+| Members known, `p->m` | no | yes |
+| `sizeof`, `_Alignof`, `offsetof` | no | yes, the common part |
+| Can become complete later | yes | no |
 
 ## 2. Motivation
 
@@ -145,11 +179,23 @@ That meaning does not apply here.)
    struct (3.4.7), but not a union.
 2. The structure types named by the entries are distinct.
 3. The structures named by the entries have at least one common initial member (3.3).
-4. A short struct type shall not be the type of an object that is initialized from, or
-   assigned, another object; of a function argument or parameter; or of a function return
-   value. That is, a value of a short struct type is never copied.
-5. A pointer to a short struct type and a pointer to a structure type are converted
+4. A short struct type, or an array of it, shall not be the type of an object, of a
+   compound literal, of a structure or union member, or of a parameter or the return
+   value in a function definition, and a value of it shall not be copied (initialization,
+   assignment, argument, return). As with an incomplete type, a function declaration
+   that is not a definition can have a parameter or return of a short struct type: such a
+   function cannot be defined, and a call to it copies a value, so it is diagnosed there. An entry of a short struct list is not a member, so a
+   short struct can be listed in another one (3.4.7).
+5. A pointer to a short struct type shall not be an operand of pointer arithmetic: the
+   additive operators `+` and `-` (including the difference of two pointers), the
+   subscript operator `[]`, the increment and decrement operators, and `+=` and `-=`.
+6. A pointer to a short struct type and a pointer to a structure type are converted
    implicitly only in the case of 3.4.3 (upcast).
+7. `short` is written only in the definition, the one with the short-struct-list: the
+   syntax has no form of `short struct` without the list, so `short struct shape;` and
+   `short struct shape* p;` are not valid. A forward
+   declaration is `struct shape;`, and every other use of the type is `struct shape`; the
+   type is incomplete until its definition.
 
 ### 3.3 Common initial members
 
@@ -177,9 +223,30 @@ end.
 
 #### 3.4.1 The type
 
-`struct shape` is a complete structure type. Its members are the common initial members,
-in order. Its size and alignment are those of a structure with only these members, so it
-can be smaller and less strictly aligned than every structure in its list.
+`struct shape` is an *abstract* structure type. It has some similarity with an incomplete
+type: there is no concrete object of it, and it is used only through pointers. The
+difference is that its members are known: they are the common initial members, in order.
+
+Every object behind a pointer to `struct shape` is an object of one of the listed
+structures. An object of type `struct shape` itself would hold only the common members and
+could never be any of them, so it is not allowed (3.4.6).
+
+The places where the standard requires a complete type are treated as follows:
+
+| Use | Incomplete type | Short struct |
+|---|---|---|
+| Object, array element, member, compound literal | not allowed | not allowed (3.2.4) |
+| Parameter or return value of a function definition | not allowed | not allowed (3.2.4) |
+| Parameter or return value of a declaration | allowed | allowed (3.2.4) |
+| Lvalue conversion (copy of the value) | not allowed | not allowed (3.2.4) |
+| Pointer arithmetic, `[]`, `++`, `--` | not allowed | not allowed (3.2.5) |
+| Member access `p->m`, `(*p).m` | not allowed | allowed (3.4.2) |
+| `sizeof`, `_Alignof`, `offsetof` | not allowed | allowed |
+
+Its size and alignment are those of a structure with only the common members, so it can be
+smaller and less strictly aligned than every structure in its list. `sizeof`, `_Alignof` and
+`offsetof` give that layout: the layout of the common part. Pointer arithmetic is not
+allowed because it would step by that size, while the objects behind the pointer are larger.
 
 #### 3.4.2 Member access
 
@@ -234,16 +301,27 @@ list is allowed in both directions, as any cast between pointers to structure ty
 Recommended practice: implementations should issue a diagnostic, since such a structure
 cannot be the type of the object behind a pointer to the short struct.
 
-#### 3.4.6 No copies
+#### 3.4.6 No objects and no copies
 
-By constraint 4, a short struct value is never copied. Objects of the type may be declared,
-and their members used, but `struct shape a = b;`, `a = b;`, passing or returning a
-`struct shape`, and a function definition with a parameter or a return of type
-`struct shape` are constraint violations.
+By constraint 4, a short struct is abstract. These are constraint violations:
 
-The reason is that a value of a short struct holds only the common members. Copying from an
-object reached through a `struct shape*`, which is in fact a larger structure, would take
-the common part only (slicing), and that is almost always a mistake.
+```c
+struct shape global;                 /* object */
+struct shape array[2];               /* array of objects */
+struct holder { struct shape s; };   /* member */
+struct shape f(void) { ... }         /* return by value in a definition */
+int g(struct shape s) { ... }        /* parameter by value in a definition */
+```
+
+and so are `(struct shape){ 0 }`, `*p1 = *p2;` and `f(*p)`, where `p`, `p1` and `p2` are
+pointers to `struct shape`. By constraint 5, `p + 1`, `p[i]`, `++p` and `p1 - p2` are also
+constraint violations.
+
+There are two reasons. An object of a short struct type would hold only the common members,
+so it could not be any of the listed structures, and a pointer to it could not be converted
+back to one of them. And copying from an object reached through a `struct shape*`, which is
+in fact a larger structure, would take the common part only (slicing), which is almost
+always a mistake.
 
 #### 3.4.7 A short struct in the list of a short struct
 
@@ -342,7 +420,9 @@ In the subclause on structure and union specifiers, add:
 
 In the subclause on structure and union members (`.` and `->`), add 3.4.2. In the
 subclause on simple assignment, add the pair of pointer types of 3.4.3 to the list of
-allowed operands, and the constraint 3.2.4. The detailed text is left for a revision of this
+allowed operands, and the constraints 3.2.4 and 3.2.5. In the subclause on types, add that a short
+struct type is an *abstract* type: like an incomplete type it cannot be the type of an
+object, but its members are known. The detailed text is left for a revision of this
 paper.
 
 ## 4. What this proposal does not do
@@ -438,11 +518,14 @@ so the implementation also shows how the feature maps to existing C:
   and packed members are handled as in 3.3;
 - the diagnostics are: an implicit conversion that is not an upcast (error); an entry that
   is not `struct name;` (error); an entry that is not complete (error); entries without a
-  common initial member (error); a copy, a parameter or a return by value (error); a cast to
+  common initial member (error); an object, a member, a copy, a parameter or a return by
+value of a short struct type, a compound literal of it, pointer arithmetic on a pointer to
+it (error); a cast to
   a structure that is not listed (warning).
 
 The tests used with Cake cover the upcast in assignment, initialization and arguments, the
-downcast, access to the common members through a pointer and through an object, the layout
+downcast, access to the common members through a pointer, the objects and members that are
+not allowed, the layout
 with padding and with `pack`, every diagnostic, and a program that is translated, compiled
 with a C compiler and run.
 

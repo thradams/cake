@@ -3590,6 +3590,13 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
                 }
 
                 p_declarator->num_uses++; //lint 33 assert line 3215
+                if (!type_is_arithmetic(&p_declarator->object.type) ||
+                    (p_declarator->object.type.type_qualifier_flags & (TYPE_QUALIFIER_VOLATILE | TYPE_QUALIFIER__ATOMIC)) ||
+                    !object_has_constant_value(&p_declarator->object))
+                {
+                    /* codegen cannot replace this use by the value */
+                    p_declarator->object.type.storage_class_specifier_flags |= STORAGE_SPECIFIER_ODR_USED;
+                }
                 if (ctx->unevaluated_operand_depth == 0)
                     p_declarator->num_evaluated_uses++; //lint 33 assert line 3215
                 p_expression_node->declarator = p_declarator;
@@ -4192,6 +4199,27 @@ static void fix_arrow_member_type(struct type* p_type, const struct type* left)
     type_destroy(&t);
 }
 
+/* pointer arithmetic (+, -, [], ++, --, +=, -=) needs a pointer to a complete object type; void* is accepted as an extension */
+static void check_pointer_arithmetic_operand(struct parser_ctx* ctx, const struct type* p_type, const struct token* p_token)
+{
+    if (type_is_pointer(p_type))
+    {
+        struct type pointed = type_remove_pointer(p_type);
+        struct osstream ss = { 0 };
+        if (type_is_incomplete(&pointed) || type_is_array_of_unknown_size(&pointed))
+        {
+            print_type_no_names(&ss, &pointed, &ctx->options.platform);
+            diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, p_token, NULL, "arithmetic on a pointer to incomplete type '%s'", empty_if_null(ss.c_str));
+        }
+        else if (type_is_abstract_struct(&pointed, &ss, &ctx->options.platform))
+        {
+            diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_token, NULL, "'%s' is abstract, pointer arithmetic is not allowed", empty_if_null(ss.c_str));
+        }
+        ss_close(&ss);
+        type_destroy(&pointed);
+    }
+}
+
 struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct expression* _Owner p_expression_node_param, bool is_discarded)
 {
 
@@ -4254,6 +4282,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
 
                 if (type_is_pointer(&p_expression_node->object.type))
                 {
+                    check_pointer_arithmetic_operand(ctx, &p_expression_node->object.type, p_bracket_token);
                     p_expression_node_new->object.type = type_remove_pointer(&p_expression_node->object.type);
                 }
                 else if (type_is_array(&p_expression_node->object.type))
@@ -4474,7 +4503,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                         throw; /* answered: leave the parser like an error */
                     }
 
-                    /* short struct: the members are the common ones, looked up in the first listed struct */
+                    /* abstract struct: the members are the common ones, looked up in the first listed struct */
                     int short_struct_common_count = -1;
                     if (p_complete && struct_or_union_specifier_is_short(p_complete))
                     {
@@ -4711,7 +4740,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                             throw; /* answered: leave the parser like an error */
                         }
 
-                        /* short struct: the members are the common ones, looked up in the first listed struct */
+                        /* abstract struct: the members are the common ones, looked up in the first listed struct */
                         int short_struct_common_count = -1;
                         if (p_expression_node->object.type.next &&
                             p_expression_node->object.type.next->struct_or_union_specifier)
@@ -4895,6 +4924,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
             else if (ctx->current->type == '++')
             {
                 p_expression_node->last_token = ctx->current;
+                check_pointer_arithmetic_operand(ctx, &p_expression_node->object.type, ctx->current);
 
                 if (!expression_is_lvalue(p_expression_node))
                 {
@@ -4956,6 +4986,7 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
             else if (ctx->current->type == '--')
             {
                 p_expression_node->last_token = ctx->current;
+                check_pointer_arithmetic_operand(ctx, &p_expression_node->object.type, ctx->current);
 
                 if (!expression_is_lvalue(p_expression_node))
                 {
@@ -5139,6 +5170,15 @@ struct expression* _Owner postfix_expression_compound_func_literal(struct parser
             {
                 /* void f(int n) { (int [n]){}; } */
                 diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, p_expression_node->first_token, NULL, "compound literal cannot be of variable-length array type");
+            }
+
+            {
+                struct osstream ss_abstract = { 0 };
+                if (type_is_abstract_struct(&p_expression_node->object.type, &ss_abstract, &ctx->options.platform))
+                {
+                    diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_expression_node->first_token, NULL, "'%s' is abstract, it cannot have objects; use a pointer", empty_if_null(ss_abstract.c_str));
+                }
+                ss_close(&ss_abstract);
             }
 
             int er = make_object(&p_expression_node->object.type, &p_expression_node->object, MAKE_STATE_UNITIALIZED, &ctx->options.platform);
@@ -5609,6 +5649,8 @@ struct expression* _Owner unary_expression(struct parser_ctx* ctx, bool is_disca
                 throw;
             }
 
+            check_pointer_arithmetic_operand(ctx, &new_expression->right->object.type, new_expression->first_token);
+
             check_const_reachable_write(ctx, new_expression->right);
             if (type_is_const_recursive(&new_expression->right->object.type))
             {
@@ -5930,6 +5972,7 @@ struct expression* _Owner unary_expression(struct parser_ctx* ctx, bool is_disca
                 if (new_expression->right->declarator)
                 {
                     new_expression->right->declarator->address_taken = true;
+                    new_expression->right->declarator->object.type.storage_class_specifier_flags |= STORAGE_SPECIFIER_ODR_USED;
                 }
             }
             else
@@ -7299,7 +7342,7 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                         throw;
                     }
 
-                    /* short struct: the cast is accepted, but warns when the other struct is not listed (upcast or downcast) */
+                    /* abstract struct: the cast is accepted, but warns when the other struct is not listed (upcast or downcast) */
                     if (type_is_pointer(&p_expression_node->object.type) &&
                         type_is_pointer(&p_expression_node->left->object.type))
                     {
@@ -7324,7 +7367,7 @@ struct expression* _Owner cast_expression(struct parser_ctx* ctx, bool is_discar
                                     print_type_no_names(&ss_target, &p_expression_node->object.type, &ctx->options.platform);
                                     print_type_no_names(&ss_operand, &p_expression_node->left->object.type, &ctx->options.platform);
                                     diagnostic(W_SHORT_STRUCT_CAST, ctx, p_expression_node->first_token, NULL,
-                                               "cast from '%s' to '%s': the struct is not listed in the short struct",
+                                               "cast from '%s' to '%s': the struct is not listed in the abstract struct",
                                                empty_if_null(ss_operand.c_str), empty_if_null(ss_target.c_str));
                                     ss_close(&ss_target);
                                     ss_close(&ss_operand);
@@ -7920,6 +7963,7 @@ struct expression* _Owner additive_expression(struct parser_ctx* ctx, bool is_di
                     {
                         if (type_is_integer(&new_expression->right->object.type))
                         {
+                            check_pointer_arithmetic_operand(ctx, &new_expression->left->object.type, new_expression->left->first_token);
                             if (left_category == TYPE_CATEGORY_ARRAY)
                             {
                                 struct type t = get_array_item_type(&new_expression->left->object.type);
@@ -7941,6 +7985,7 @@ struct expression* _Owner additive_expression(struct parser_ctx* ctx, bool is_di
                     {
                         if (type_is_integer(&new_expression->left->object.type))
                         {
+                            check_pointer_arithmetic_operand(ctx, &new_expression->right->object.type, new_expression->right->first_token);
                             if (right_category == TYPE_CATEGORY_ARRAY)
                             {
                                 new_expression->object.type = get_array_item_type(&new_expression->right->object.type);
@@ -8035,6 +8080,7 @@ struct expression* _Owner additive_expression(struct parser_ctx* ctx, bool is_di
                             // types;
                             struct type t1 = type_lvalue_conversion(&new_expression->left->object.type, &ctx->options.platform);
                             struct type t2 = type_lvalue_conversion(&new_expression->right->object.type, &ctx->options.platform);
+                            check_pointer_arithmetic_operand(ctx, &t1, new_expression->left->first_token);
 
                             if (!type_is_same(&t1, &t2, false))
                             {
@@ -8058,6 +8104,7 @@ struct expression* _Owner additive_expression(struct parser_ctx* ctx, bool is_di
                             if (type_is_integer(&new_expression->right->object.type))
                             {
                                 // - the left operand is a pointer to a complete object typeand the right operand has integer type.
+                                check_pointer_arithmetic_operand(ctx, &new_expression->left->object.type, new_expression->left->first_token);
                                 new_expression->object.type = type_dup(&new_expression->left->object.type);
                             }
                             else
@@ -9451,6 +9498,12 @@ struct expression* _Owner assignment_expression(struct parser_ctx* ctx, bool is_
 
             new_expression->left = p_expression_node;
             p_expression_node = NULL; // MOVED
+
+            if (new_expression->expression_type == EXPR_ASSIGNMENT_PLUS_ASSIGN ||
+                new_expression->expression_type == EXPR_ASSIGNMENT_MINUS_ASSIGN)
+            {
+                check_pointer_arithmetic_operand(ctx, &new_expression->left->object.type, new_expression->left->first_token);
+            }
 
             const struct marker left_operand_marker = expression_to_marker(new_expression->left);
 
@@ -11170,7 +11223,7 @@ void check_assigment(const struct parser_ctx* ctx,
             a_type_lvalue = type_dup(p_a_type);
         }
 
-        /* short struct: only the upcast (pointer to a listed struct -> pointer to the short struct) is implicit */
+        /* abstract struct: only the upcast (pointer to a listed struct -> pointer to the abstract struct) is implicit */
         bool is_short_struct_conversion = false;
         if (type_is_pointer(&a_type_lvalue) && type_is_pointer(&b_type_lvalue))
         {
@@ -11203,7 +11256,7 @@ void check_assigment(const struct parser_ctx* ctx,
                         diagnostic(C_ERROR_SHORT_STRUCT_CONVERSION, ctx,
                                    p_b_expression->first_token, NULL,
                                    unrelated_short_structs ? "'%s' and '%s' do not list the same structs" :
-                                   not_listed ? "'%s' is not listed in short struct '%s'" :
+                                   not_listed ? "'%s' is not listed in abstract struct '%s'" :
                                    "implicit conversion from '%s' to '%s', use a cast",
                                    empty_if_null(ss_b.c_str),
                                    empty_if_null(ss_a.c_str));
@@ -11340,9 +11393,13 @@ void check_assigment(const struct parser_ctx* ctx,
         if (struct_or_union_specifier_is_short(p_a_short_definition) ||
             struct_or_union_specifier_is_short(p_b_short_definition))
         {
-            diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx,
+            struct osstream ss = { 0 };
+            print_type_no_names(&ss, struct_or_union_specifier_is_short(p_b_short_definition) ? &b_type_lvalue : p_a_type, &ctx->options.platform);
+            diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx,
                        p_b_expression->first_token, NULL,
-                       "a short struct cannot be copied by value, use a pointer");
+                       "'%s' is abstract, it cannot be copied by value; use a pointer",
+                       empty_if_null(ss.c_str));
+            ss_close(&ss);
         }
         else if (!compatible)
         {

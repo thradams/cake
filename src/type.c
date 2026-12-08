@@ -479,7 +479,7 @@ void print_type_core(struct osstream* ss, const struct type* p_type, bool onlyde
                 struct_or_union_specifier_is_short(p_short_definition) &&
                 p_short_definition->has_anonymous_tag)
             {
-                /* short struct without tag: its list is its name */
+                /* abstract struct without tag: its list is its name */
                 ss_fprintf(&local, "%sshort struct {", first ? "" : " ");
                 for (const struct member_declaration* p_entry = p_short_definition->member_declaration_list.head;
                      p_entry;
@@ -1603,7 +1603,7 @@ static bool struct_or_union_specifier_is_compatible_impl(const struct struct_or_
 
     if (struct_or_union_specifier_is_short(a) || struct_or_union_specifier_is_short(b))
     {
-        /* short struct: compatible when both list the same structs, the tag does not matter */
+        /* abstract struct: compatible when both list the same structs, the tag does not matter */
         compatible = short_struct_is_same_list(a, b);
     }
     else if (a->first_token->type != b->first_token->type ||
@@ -3051,7 +3051,7 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
 
     if (struct_or_union_specifier_is_short(complete_struct_or_union_specifier))
     {
-        /* short struct: only the common initial members of the listed structs */
+        /* abstract struct: only the common initial members of the listed structs */
         struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(complete_struct_or_union_specifier);
         const int common_count = short_struct_common_member_count(complete_struct_or_union_specifier, target);
         size_t short_size = 0;
@@ -3475,7 +3475,7 @@ size_t get_alignof_struct(struct struct_or_union_specifier* complete_struct_or_u
 
     if (struct_or_union_specifier_is_short(complete_struct_or_union_specifier))
     {
-        /* short struct: alignment of the common initial members */
+        /* abstract struct: alignment of the common initial members */
         struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(complete_struct_or_union_specifier);
         const int common_count = short_struct_common_member_count(complete_struct_or_union_specifier, target);
         size_t short_align = 1;
@@ -5333,6 +5333,27 @@ const struct declarator* declarator_get_typedef_declarator_const(const struct de
 struct declarator* declarator_get_typedef_declarator(struct declarator* pdeclarator)
 {
     return (struct declarator*) declarator_get_typedef_declarator_const(pdeclarator);
+}
+
+/* abstract struct: true when the type is an abstract struct or an array of them; prints the abstract struct type into ss */
+bool type_is_abstract_struct(const struct type* p_type, struct osstream* ss, const struct platform* target)
+{
+    bool result = false;
+    if (type_is_array(p_type))
+    {
+        struct type item = get_array_item_type(p_type);
+        result = type_is_abstract_struct(&item, ss, target);
+        type_destroy(&item);
+    }
+    else if (type_is_struct_or_union(p_type) && p_type->struct_or_union_specifier)
+    {
+        result = struct_or_union_specifier_is_short(p_type->struct_or_union_specifier);
+        if (result)
+        {
+            print_type_no_names(ss, p_type, target);
+        }
+    }
+    return result;
 }
 
 static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt p_token, const struct type* p_type)

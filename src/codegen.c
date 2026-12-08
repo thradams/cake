@@ -24,6 +24,7 @@
 
 /* kinds of block scope names made by generate_name */
 #define CAKE_PREFIX_LOCAL CAKE_PREFIX "v"
+#define CAKE_PREFIX_TMP CAKE_PREFIX "tmp"     /* value temporary, address never taken */
 #define CAKE_PREFIX_FLAG CAKE_PREFIX "f"
 
 #define CAKE_PREFIX_PARAMETER CAKE_PREFIX "p"   /* unnamed parameter */
@@ -33,6 +34,11 @@
 #define CAKE_PREFIX_BITS CAKE_PREFIX "bits"     /* storage of lowered bit-fields, by byte offset */
 
 #define IDENTATION_STR "    "
+
+/* values stored in file_scope_declarator_map */
+#define DECLARATOR_GENERATED 1           /* generated, but not as one of the cases below */
+#define DECLARATOR_PROTOTYPE_GENERATED 2 /* function prototype generated on demand */
+#define DECLARATOR_INITIALIZED 3         /* variable generated with its initializer */
 
 void codegen_error(struct codegen_ctx* ctx, const struct token* _Opt p_token, const char* fmt, ...)
 {
@@ -106,6 +112,15 @@ void codegen_visit_ctx_destroy(_Dtor struct codegen_ctx* ctx)
 static void generate_name(struct codegen_ctx* ctx, const char* kind, int sz, char* out)
 {
     snprintf(out, sz, "%s%u", kind, ctx->cake_local_declarator_number++);
+}
+
+/* temporaries are declared register, except arrays; -no-register turns it off */
+static void print_tmp_storage(struct codegen_ctx* ctx, struct osstream* oss, const struct type* p_type)
+{
+    if (!ctx->options.no_register_temporaries && !type_is_array(p_type))
+    {
+        ss_fprintf(oss, "register ");
+    }
 }
 
 int generate_file_scope_new_name(struct codegen_ctx* ctx, const char* current_name, int sz, char new_name[])
@@ -374,7 +389,7 @@ static void codegen_visit_function_body(struct codegen_ctx* ctx,
                                         struct osstream* oss,
                                         struct declarator* function_definition);
 
-static void object_print_initialization_list(struct codegen_ctx* ctx, struct osstream* ss, struct object* object, bool* first);
+static void object_print_initialization_list(struct codegen_ctx* ctx, struct osstream* ss, struct object* object, bool* first, bool trim_tail);
 static void codegen_visit_secondary_block(struct codegen_ctx* ctx, struct osstream* oss, struct secondary_block* p_secondary_block);
 static void codegen_visit_init_declarator(struct codegen_ctx* ctx, struct osstream* oss, struct init_declarator* p_init_declarator, enum function_specifier_flags function_specifier_flags, enum storage_class_specifier_flags storage_class_specifier_flags);
 static void codegen_visit_init_declarator_list(struct codegen_ctx* ctx, struct osstream* oss, struct init_declarator_list* p_init_declarator_list, enum function_specifier_flags function_specifier_flags, enum storage_class_specifier_flags storage_class_specifier_flags);
@@ -537,6 +552,17 @@ static void il_print_defer_list(struct codegen_ctx* ctx, struct osstream* oss, s
 
 static void codegen_visit_expression(struct codegen_ctx* ctx, struct osstream* oss, struct expression* p_expression);
 
+/* const/constexpr arithmetic object whose every use is replaced by its value: the object is not generated */
+static bool declarator_is_folded_away(const struct declarator* p_declarator)
+{
+    const struct type* p_type = &p_declarator->object.type;
+    return (type_is_constexpr(p_type) || type_is_const(p_type)) &&
+        type_is_arithmetic(p_type) &&
+        !(p_type->type_qualifier_flags & (TYPE_QUALIFIER_VOLATILE | TYPE_QUALIFIER__ATOMIC)) &&
+        !(p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_ODR_USED) &&
+        object_has_constant_value(&p_declarator->object);
+}
+
 static void expression_to_bool_value(struct codegen_ctx* ctx, struct osstream* oss, struct expression* p_expression)
 {
     if (object_has_constant_value(&p_expression->object))
@@ -691,7 +717,7 @@ static int find_member_name(const struct type* p_type,
     struct struct_or_union_specifier* p_complete =
         get_complete_struct_or_union_specifier(p_type->struct_or_union_specifier); //lint 35 (assert)
 
-    /* short struct: its members are printed as members of the first listed struct, without a prefix */
+    /* abstract struct: its members are printed as members of the first listed struct, without a prefix */
     if (p_complete && struct_or_union_specifier_is_short(p_complete))
     {
         p_complete = get_short_struct_first_struct(p_complete);
@@ -1241,9 +1267,10 @@ static bool codegen_bitfield_access(struct codegen_ctx* ctx,
         if (arrow && expression_has_side_effects(p_expression->left))
         {
             char pointer_name[100] = { 0 };
-            generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof pointer_name, pointer_name);
+            generate_name(ctx, CAKE_PREFIX_TMP, sizeof pointer_name, pointer_name);
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
+            print_tmp_storage(ctx, &decl, &p_expression->left->object.type);
             d_print_type(ctx, &decl, &p_expression->left->object.type, pointer_name, false, false);
             ss_fprintf(&decl, ";\n");
             ss_fprintf(&ctx->block_scope_declarators, "%s", empty_if_null(decl.c_str));
@@ -2073,10 +2100,11 @@ static void codegen_vm_ptr_postfix_step(struct codegen_ctx* ctx, struct osstream
                                         struct expression* p_ptr_expr, const char* op)
 {
     char name[100] = { 0 };
-    generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+    generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
     struct osstream decl = { 0 };
     print_identation_core(&decl, ctx->indentation);
+    print_tmp_storage(ctx, &decl, &p_ptr_expr->object.type);
     d_print_type(ctx, &decl, &p_ptr_expr->object.type, name, false, false);
     ss_fprintf(&decl, ";\n");
     ss_fprintf(&ctx->block_scope_declarators, "%s", empty_if_null(decl.c_str));
@@ -2466,7 +2494,7 @@ static void codegen_emit_converted_expression(struct codegen_ctx* ctx,
                                               struct type* p_target_type,
                                               struct expression* p_expression)
 {
-    /* short struct: the implicit upcast (pointer to a listed struct -> pointer to the short struct) gets a cast */
+    /* abstract struct: the implicit upcast (pointer to a listed struct -> pointer to the abstract struct) gets a cast */
     bool is_short_struct_upcast = false;
     if (type_is_pointer(p_target_type) && type_is_pointer(&p_expression->object.type))
     {
@@ -3049,11 +3077,12 @@ static void codegen_emit_stable_lvalue(struct codegen_ctx* ctx, struct osstream*
     }
 
     char name[100] = { 0 };
-    generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+    generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
     struct type pointer_type = type_add_pointer(&p_lvalue->object.type);
     struct osstream decl = { 0 };
     print_identation_core(&decl, ctx->indentation);
+    print_tmp_storage(ctx, &decl, &pointer_type);
     d_print_type(ctx, &decl, &pointer_type, name, false, false);
     ss_fprintf(&decl, ";\n");
     ss_fprintf(&ctx->block_scope_declarators, "%s", empty_if_null(decl.c_str));
@@ -3092,10 +3121,10 @@ static void codegen_emit_logical(struct codegen_ctx* ctx, struct osstream* oss, 
     else
     {
         char name[100] = { 0 };
-        generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+        generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
         print_identation_core(&ctx->block_scope_declarators, ctx->indentation);
-        ss_fprintf(&ctx->block_scope_declarators, "int %s;\n", name);
+        ss_fprintf(&ctx->block_scope_declarators, "%sint %s;\n", ctx->options.no_register_temporaries ? "" : "register ", name);
 
         struct osstream* b = &ctx->add_this_before;
         print_identation_core(b, ctx->indentation);
@@ -3139,13 +3168,14 @@ static void codegen_emit_conditional(struct codegen_ctx* ctx, struct osstream* o
     {
         const bool is_void = type_is_void(&p_expression->object.type);
         char name[100] = { 0 };
-        generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+        generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
         if (!is_void)
         {
             struct type result_type = type_lvalue_conversion(&p_expression->object.type, &ctx->options.platform);
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
+            print_tmp_storage(ctx, &decl, &result_type);
             d_print_type(ctx, &decl, &result_type, name, false, false);
             ss_fprintf(&decl, ";\n");
             ss_fprintf(&ctx->block_scope_declarators, "%s", empty_if_null(decl.c_str));
@@ -3277,10 +3307,11 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             struct osstream add_this_before = { 0 };
 
             char name[100] = { 0 };
-            generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+            generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
             struct osstream decl = { 0 };
             print_identation_core(&decl, ctx->indentation);
+            print_tmp_storage(ctx, &decl, &p_expression->object.type);
             d_print_type(ctx, &decl,
                          &p_expression->object.type, name, false, false);
             ss_fprintf(&decl, ";\n");
@@ -3453,9 +3484,6 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             const bool is_auto =
                 p_expression->declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_AUTO; //lint 33 33 assert line 2884, 2885
 
-            const bool is_inline =
-                p_expression->declarator->declaration_specifiers->function_specifier_flags & FUNCTION_SPECIFIER_INLINE; //lint 33 33 assert line 2884, 2885
-
             const bool is_extern = p_expression->object.type.storage_class_specifier_flags & STORAGE_SPECIFIER_EXTERN;
 
             const bool is_local =
@@ -3480,12 +3508,12 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 const bool needs_declaration =
                     !is_compiler_builtin &&
                     ((p == NULL) ||
-                     (!is_static && p->type == TAG_TYPE_NUMBER && p->data.number == 1));
+                     (!is_static && p->type == TAG_TYPE_NUMBER && p->data.number == DECLARATOR_GENERATED));
 
                 if (needs_declaration)
                 {
                     struct hash_item_set i = { 0 };
-                    i.number = 2;
+                    i.number = DECLARATOR_PROTOTYPE_GENERATED;
                     hashmap_set(&ctx->file_scope_declarator_map, declarator_name, &i);
                     hash_item_set_destroy(&i);
 
@@ -3496,7 +3524,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                       entry's value (see hashmap.c), so upgrade it here
                       directly through the entry we already found.
                     */
-                        p->data.number = 2;
+                        p->data.number = DECLARATOR_PROTOTYPE_GENERATED;
                     }
 
                     struct osstream ss = { 0 };
@@ -3504,14 +3532,6 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                     assert(p_expression->declarator != NULL);
 
                     struct declarator* p_function_defined = declarator_get_function_definition(p_expression->declarator); //lint 35 assert line 2987
-
-                    /*
-                        An inline function is emitted as static only when
-                        this unit defines it. A bare inline prototype
-                        (ownership.h: inline char* strrchr(...)) names
-                        the external one and must stay external.
-                    */
-                    const bool inline_defined_here = is_inline && p_function_defined != NULL;
 
                     /*
                         extern prototype, then a static (inline) definition - accepted
@@ -3523,7 +3543,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                         ((p_function_defined->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_STATIC) ||
                          (p_function_defined->declaration_specifiers->function_specifier_flags & FUNCTION_SPECIFIER_INLINE));
 
-                    if ((inline_defined_here || defined_static_or_inline || is_local_function_definition || is_auto) && !is_static)
+                    if ((defined_static_or_inline || is_local_function_definition || is_auto) && !is_static)
                     {
                         ss_fprintf(&ss, "static ");
                     }
@@ -3533,7 +3553,8 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                     ss_fprintf(&ctx->add_this_before_external_decl, "%s", empty_if_null(ss.c_str));
                     ss_fprintf(&ctx->add_this_before_external_decl, ";\n");
 
-                    if (p_function_defined && (is_static || is_inline || defined_static_or_inline || is_auto || is_local_function_definition))
+                    /* a definition without static or inline is generated at its own place */
+                    if (p_function_defined && (defined_static_or_inline || is_auto || is_local_function_definition))
                     {
                         //We need to find the function..
 
@@ -3572,15 +3593,15 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 void* p = hashmap_find(&ctx->file_scope_declarator_map, declarator_name);
                 if (p == NULL)
                 {
-                    /*
-              first time, let´s generate it
-            */
+                    /* first time, let´s generate it */
 
-            /*
-   insert in a map to avoid generating it again
-*/
+            /* insert in a map to avoid generating it again */
+                    const bool has_initializer =
+                        p_expression->p_init_declarator != NULL &&
+                        p_expression->p_init_declarator->initializer != NULL;
+
                     struct hash_item_set i = { 0 };
-                    i.number = 1;
+                    i.number = has_initializer ? DECLARATOR_INITIALIZED : DECLARATOR_GENERATED;
                     hashmap_set(&ctx->file_scope_declarator_map, declarator_name, &i);
 
                     assert(p_expression->declarator && p_expression->declarator->name_opt);
@@ -4549,7 +4570,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 ss_fprintf(&local, " = {");
                 const bool saved_define_nullptr = ctx->define_nullptr;
                 ctx->define_nullptr = false; /* NULL is a variable, not a constant */
-                object_print_initialization_list(ctx, &local, &p_expression->object, &first);
+                object_print_initialization_list(ctx, &local, &p_expression->object, &first, true);
                 ctx->define_nullptr = saved_define_nullptr;
                 ss_fprintf(&local, "};\n");
                 ss_fprintf(&ctx->add_this_before_external_decl, "%s", empty_if_null(local.c_str));
@@ -4893,7 +4914,10 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
 
             if (type_is_struct_or_union(&p_expression->left->object.type) &&
             object_has_all_members_constants(&p_expression->right->object) &&
-            !expression_has_side_effects(p_expression->right)) /* the text of the right operand is not emitted here: (g(), c) would lose g() */ //lint 33 33 33 35 assert line 4316, 4317
+            !expression_has_side_effects(p_expression->right) &&
+            !(p_expression->right->expression_type == EXPR_PRIMARY_DECLARATOR &&
+              p_expression->right->declarator != NULL &&
+              !type_is_constexpr(&p_expression->right->declarator->object.type))) /* a non-constexpr object (static const s = {0}) is emitted and copied: issue 562 */ /* the text of the right operand is not emitted here: (g(), c) would lose g() */ //lint 33 33 33 35 assert line 4316, 4317
             {
                 /*
                     The destination is turned into text here and each
@@ -5200,11 +5224,12 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                     struct osstream add_this_before = { 0 };
 
                     char name[100] = { 0 };
-                    generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+                    generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
                     struct type result_type = type_lvalue_conversion(&p_expression->object.type, &ctx->options.platform);
                     struct osstream decl = { 0 };
                     print_identation_core(&decl, ctx->indentation);
+                    print_tmp_storage(ctx, &decl, &result_type);
                     d_print_type(ctx, &decl, &result_type, name, false, false);
                     ss_fprintf(&decl, ";\n");
                     ss_fprintf(&ctx->block_scope_declarators, "%s", empty_if_null(decl.c_str));
@@ -5380,11 +5405,12 @@ static void codegen_visit_jump_statement(struct codegen_ctx* ctx, struct osstrea
                 // }
 
                 char name[100] = { 0 };
-                generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+                generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
                 {
                     struct osstream local = { 0 };
                     print_identation(ctx, &local);
+                    print_tmp_storage(ctx, &local, &return_type);
                     d_print_type(ctx, &local, &return_type, name, false, false);
                     ss_fprintf(&local, ";\n", name);
                     ss_fprintf(&ctx->block_scope_declarators, "%s", empty_if_null(local.c_str));
@@ -5919,12 +5945,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
 
             emit_line_directive(ctx, oss, p_selection_statement->condition->first_token); //lint 33 assert line 5165
 
-            const struct type* decl_type = &p_init_declarator->p_declarator->object.type;
-
-            if (type_is_constexpr(decl_type) &&
-                type_is_scalar(decl_type) &&
-                !p_init_declarator->p_declarator->address_taken &&
-                object_has_constant_value(&p_init_declarator->p_declarator->object))
+            if (declarator_is_folded_away(p_init_declarator->p_declarator))
             {
                 /*
                 * codegen_visit_init_declarator does not emit scalar constexpr locals
@@ -5982,7 +6003,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
             ctx->indentation++;
 
             char name[100] = { 0 };
-            generate_name(ctx, CAKE_PREFIX_LOCAL, sizeof name, name);
+            generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
             print_identation(ctx, &ss);
 
@@ -5991,6 +6012,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
                 &p_selection_statement->condition->p_init_declarator->p_declarator->object.type :
                 &p_selection_statement->condition->expression->object.type; //lint 33 33 33 assert line 5165
 
+            print_tmp_storage(ctx, &ss, controlling_type);
             d_print_type(ctx, &ss, controlling_type, name, false, false);
 
             ss_fprintf(&ss, " = ");
@@ -7557,7 +7579,8 @@ static const struct expression* codegen_object_first_initializer(const struct ob
     return NULL;
 }
 
-static void object_print_initialization_list(struct codegen_ctx* ctx, struct osstream* ss, struct object* object, bool* first)
+/* trim_tail: nothing follows this object in the list, so its trailing zeros can be omitted (issue 562) */
+static void object_print_initialization_list(struct codegen_ctx* ctx, struct osstream* ss, struct object* object, bool* first, bool trim_tail)
 {
     if (object_is_reference(object))
     {
@@ -7613,15 +7636,31 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
             }
             else
             {
-                object_print_initialization_list(ctx, ss, member, first);
+                object_print_initialization_list(ctx, ss, member, first, trim_tail);
             }
         }
         else
         {
             /* under -no-bitfields a run of bitfields is initialized as its tiles */
+            /* with trim_tail, members after the last non-zero one are left to default initialization */
+            struct object* p_last = NULL;
+            if (trim_tail)
+            {
+                struct object* p = object->members.head;
+                while (p)
+                {
+                    if (!is_all_zero(p))
+                    {
+                        p_last = p;
+                    }
+                    p = p->next;
+                }
+            }
+
             struct object* member = object->members.head;
             int index = 0;
-            while (member)
+            bool past_last = false;
+            while (member && !past_last)
             {
                 struct struct_or_union_specifier* p_owner = NULL;
                 struct member_declarator* p_member = NULL;
@@ -7634,19 +7673,46 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                         count++;
                         p = p->next;
                     }
+                    if (trim_tail)
+                    {
+                        if (p_last == NULL)
+                        {
+                            break;
+                        }
+                        for (struct object* q = member; q != p; q = q->next)
+                        {
+                            if (q == p_last)
+                            {
+                                past_last = true;
+                            }
+                        }
+                    }
                     if (p_owner)
                         codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, index, count, false, first);
                     member = p;
                     index += count;
                     continue;
                 }
-                object_print_initialization_list(ctx, ss, member, first);
+                if (trim_tail && p_last == NULL)
+                {
+                    break;
+                }
+                const bool is_last = trim_tail && member == p_last;
+                object_print_initialization_list(ctx, ss, member, first, is_last);
+                past_last = is_last;
                 member = member->next;
                 index++;
                 if (index % 25 == 0)
                 {
                     ss_fprintf(ss, "\n");
                 }
+            }
+
+            if (trim_tail && *first)
+            {
+                /* every member is zero: {0} */
+                ss_fprintf(ss, "0");
+                *first = false;
             }
         }
     }
@@ -8196,7 +8262,7 @@ static void print_initializer(struct codegen_ctx* ctx,
                         {
                             ss_fprintf(oss, " = ");
                             ss_fprintf(oss, "{");
-                            object_print_initialization_list(ctx, oss, &p_init_declarator->p_declarator->object, &first);
+                            object_print_initialization_list(ctx, oss, &p_init_declarator->p_declarator->object, &first, true);
                             ss_fprintf(oss, "}");
                             ss_fprintf(oss, ";\n");
                         }
@@ -8396,13 +8462,23 @@ static void codegen_visit_init_declarator_core(struct codegen_ctx* ctx,
 
     const bool is_constexpr = type_is_constexpr(&p_init_declarator->p_declarator->object.type);
 
-    if (!is_extern && !is_block_scope && !is_inline && !is_static && !is_constexpr && !is_function && !is_function_body)
+    /* extern with initializer is a definition: it is generated even when not used here */
+    const bool is_declaration_only = is_extern && p_init_declarator->initializer == NULL;
+
+    if (!is_declaration_only && !is_block_scope && !is_inline && !is_static && !is_constexpr && !is_function && !is_function_body)
     {
         const char* name = p_init_declarator->p_declarator->name_opt ?
             p_init_declarator->p_declarator->name_opt->lexeme : "";
 
+        /* already defined, with its initializer, on demand by a function emitted before it */
+        struct map_entry* p_generated = hashmap_find(&ctx->file_scope_declarator_map, name);
+        if (p_generated != NULL && p_generated->type == TAG_TYPE_NUMBER && p_generated->data.number == DECLARATOR_INITIALIZED)
+        {
+            return;
+        }
+
         struct hash_item_set i = { 0 };
-        i.number = 1;
+        i.number = DECLARATOR_GENERATED;
         hashmap_set(&ctx->file_scope_declarator_map, name, &i);
 
         struct osstream ss = { 0 };
@@ -8430,10 +8506,7 @@ static void codegen_visit_init_declarator_core(struct codegen_ctx* ctx,
 
         struct type* decl_type = &p_init_declarator->p_declarator->object.type;
 
-        if (!is_typedef &&
-            type_is_constexpr(decl_type) &&
-            type_is_scalar(decl_type) &&
-            !p_init_declarator->p_declarator->address_taken)
+        if (!is_typedef && declarator_is_folded_away(p_init_declarator->p_declarator))
         {
             return;
         }
@@ -8555,7 +8628,7 @@ static void codegen_visit_init_declarator_core(struct codegen_ctx* ctx,
         d_print_type(ctx, &ss, &p_init_declarator->p_declarator->object.type, var_name, true, true);
 
         struct hash_item_set i = { 0 };
-        i.number = 1;
+        i.number = DECLARATOR_GENERATED;
         hashmap_set(&ctx->file_scope_declarator_map, var_name, &i);
 
         ss_fprintf(&ss, "\n");
@@ -8565,6 +8638,22 @@ static void codegen_visit_init_declarator_core(struct codegen_ctx* ctx,
         ss_close(&ss);
         hash_item_set_destroy(&i);
         return;
+    }
+    else if (!is_block_scope && is_static && !is_function && p_init_declarator->initializer && p_init_declarator->p_declarator->name_opt)
+    {
+        /* static used before this definition: the on demand copy has no initializer */
+        const char* name = p_init_declarator->p_declarator->name_opt->lexeme;
+        struct map_entry* p_generated = hashmap_find(&ctx->file_scope_declarator_map, name);
+        if (p_generated != NULL && p_generated->type == TAG_TYPE_NUMBER && p_generated->data.number == DECLARATOR_GENERATED)
+        {
+            p_generated->data.number = DECLARATOR_INITIALIZED;
+
+            struct osstream ss = { 0 };
+            d_print_type(ctx, &ss, &p_init_declarator->p_declarator->object.type, name, true, false);
+            ss_fprintf(oss0, "%s", empty_if_null(ss.c_str));
+            print_initializer(ctx, oss0, p_init_declarator, true);
+            ss_close(&ss);
+        }
     }
     else
     {
@@ -8717,7 +8806,7 @@ static void d_print_struct(struct codegen_ctx* ctx, struct osstream* ss, struct 
 
     if (p_complete && struct_or_union_specifier_is_short(p_complete))
     {
-        /* short struct: only the members common to all listed structs */
+        /* abstract struct: only the members common to all listed structs */
         const int common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
         struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(p_complete);
 

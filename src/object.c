@@ -1497,7 +1497,7 @@ struct object* _Owner make_object_ptr_core(const struct type* p_type,
             throw;
         }
 
-        /* short struct: the members are the common ones of the first listed struct */
+        /* abstract struct: the members are the common ones of the first listed struct */
         int short_struct_common_count = -1;
         if (struct_or_union_specifier_is_short(p_struct_or_union_specifier))
         {

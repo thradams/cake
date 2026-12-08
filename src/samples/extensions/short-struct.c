@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-
 struct box {
     int type;
     int w, h;
@@ -37,24 +36,22 @@ void shape_print(const struct shape* p)
     }
 }
 
-void f(const struct shape* p)
-{
+void f(const struct shape* p){}
 
-}
 struct triangle {int i; };
 
 int main(void)
 {
     struct box box ={.type=0};
     struct circle circle = {.type=1};
-    struct triangle triangle = {};
-    struct shape* shapes[] = {  &box, &circle  , &triangle  };
+    
+    struct shape* shapes[] = { &box, &circle };
 
     f(&box);
 
     for (int i = 0; i < _Countof(shapes); i++)
     {
-            shape_print(shapes[i]);  
+       shape_print(shapes[i]);  
     }
 
     return 0;

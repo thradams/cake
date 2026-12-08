@@ -539,7 +539,7 @@
 <a href="#toc_108">122 Redundant nullability annotation</a>
 </li>
 <li>
-<a href="#toc_109">123 Cast with a struct not listed in a <code>short struct</code></a>
+<a href="#toc_109">123 Cast with a struct not listed in an abstract struct</a>
 </li>
 <li>
 <a href="#toc_110">126 va_start requires a C23 compiler</a>
@@ -1024,19 +1024,22 @@
 <a href="#toc_269">2420 Reserved prefix <code>__cake_</code></a>
 </li>
 <li>
-<a href="#toc_270">2430 Invalid conversion with a <code>short struct</code></a>
+<a href="#toc_270">2430 Invalid conversion with an abstract struct</a>
 </li>
 <li>
-<a href="#toc_271">2440 Invalid member of a <code>short struct</code></a>
+<a href="#toc_271">2440 Invalid member of an abstract struct</a>
 </li>
 <li>
-<a href="#toc_272">2450 Incomplete struct listed in a <code>short struct</code></a>
+<a href="#toc_272">2450 Incomplete struct listed in an abstract struct</a>
 </li>
 <li>
-<a href="#toc_273">2460 No common initial member in a <code>short struct</code></a>
+<a href="#toc_273">2460 No common initial member in an abstract struct</a>
 </li>
 <li>
-<a href="#toc_274">2470 <code>short struct</code> used by value</a>
+<a href="#toc_274">2470 Object of an abstract struct</a>
+</li>
+<li>
+<a href="#toc_275">2480 <code>short</code> outside the definition of an abstract struct</a>
 </li>
 </ul>
 </li>
@@ -1121,12 +1124,16 @@ void f(int i) {}
 
 <h3 id="toc_7">7 Declarator hides previous declaration</h3>
 
+<p>A block-scope <code>extern</code> declaration of a global is not warned: it refers to the same object.</p>
+
 <!-- runnable -->
 
-<pre><code class="language-c">void f() {
+<pre><code class="language-c">int g;
+void f() {
+    extern int g; /* no warning */
     int i;
     {
-      int i;
+      int i; //warning 7: declaration of &#39;i&#39; hides previous declaration
     }
 }
 </code></pre>
@@ -1601,11 +1608,15 @@ int main()
 
 <h3 id="toc_48">48 const object not initialized</h3>
 
+<p>A <code>const</code> object declared without an initializer. An <code>extern</code> declaration is not warned: the definition initializes the object.</p>
+
 <!-- runnable -->
 
-<pre><code class="language-c">int main()
+<pre><code class="language-c">extern const int k; /* no warning */
+
+int main()
 {  
-  const int i;
+  const int i; //warning 48: const object should be initialized
 }
 </code></pre>
 
@@ -2631,11 +2642,11 @@ void f(const struct list* list)
 <code>_Notnull</code> on a parameter is not redundant: the parameter is never null, inside
 the function too.</p>
 
-<h3 id="toc_109">123 Cast with a struct not listed in a <code>short struct</code></h3>
+<h3 id="toc_109">123 Cast with a struct not listed in an abstract struct</h3>
 
-<p>A cast between a pointer to a <code>short struct</code> and a pointer to a struct is accepted in both
+<p>A cast between a pointer to an abstract struct and a pointer to a struct is accepted in both
 directions (upcast and downcast), since the programmer decides the type from the common
-members. When the struct is not listed in the <code>short struct</code>, the cast compiles but warns.</p>
+members. When the struct is not listed in the abstract struct, the cast compiles but warns.</p>
 
 <!-- runnable -->
 
@@ -2650,8 +2661,8 @@ int main(void)
     struct other o = {0};
     struct shape* p = &amp;c;
     struct circle* p1 = (struct circle*) p;       /* ok: listed */
-    struct other* p2 = (struct other*) p;         //warning 123: cast from &#39;struct shape *&#39; to &#39;struct other *&#39;: the struct is not listed in the short struct
-    struct shape* p3 = (struct shape*) &amp;o;        //warning 123: cast from &#39;struct other *&#39; to &#39;struct shape *&#39;: the struct is not listed in the short struct
+    struct other* p2 = (struct other*) p;         //warning 123: cast from &#39;struct shape *&#39; to &#39;struct other *&#39;: the struct is not listed in the abstract struct
+    struct shape* p3 = (struct shape*) &amp;o;        //warning 123: cast from &#39;struct other *&#39; to &#39;struct shape *&#39;: the struct is not listed in the abstract struct
     return p1 == 0 &amp;&amp; p2 == 0 &amp;&amp; p3 == 0;
 }
 </code></pre>
@@ -2809,11 +2820,25 @@ int main()
 
 <h3 id="toc_127">740 Struct is incomplete</h3>
 
+<p>A type that is not complete is used where the size of its objects is needed: an object,
+a member, a compound literal, a parameter or return in a function definition, or pointer
+arithmetic (<code>+</code>, <code>-</code>, <code>[]</code>, <code>++</code>, <code>--</code>, <code>+=</code>, <code>-=</code>), which needs a pointer to a complete
+object type (C23 6.5.7). Arithmetic on <code>void*</code> is accepted as an extension.</p>
+
 <!-- runnable -->
 
 <pre><code class="language-c">struct X;
 int main(){
     struct X x;
+}
+</code></pre>
+
+<!-- runnable -->
+
+<pre><code class="language-c">struct X;
+void f(struct X* p)
+{
+    struct X* q = p + 1;  //error 740: arithmetic on a pointer to incomplete type &#39;struct X&#39;
 }
 </code></pre>
 
@@ -4392,7 +4417,7 @@ void f(int* _Opt p);       /* ok */
 
 <h3 id="toc_269">2420 Reserved prefix <code>__cake_</code></h3>
 
-<p>Every name the compiler generates starts with <code>__cake_</code>: temporaries (<code>__cake_v0</code>),
+<p>Every name the compiler generates starts with <code>__cake_</code>: temporaries (<code>__cake_tmp0</code>),
 flags, unnamed parameters and members, labels, anonymous tags and file scope helpers.
 The prefix is reserved, as C reserves names starting with <code>__</code> for the implementation
 (C23 7.1.3). A declaration in the program&#39;s own file cannot use it, in any namespace
@@ -4406,14 +4431,14 @@ or it could clash with a generated name. Names that come from an <code>#include<
 int count;          /* ok */
 </code></pre>
 
-<h3 id="toc_270">2430 Invalid conversion with a <code>short struct</code></h3>
+<h3 id="toc_270">2430 Invalid conversion with an abstract struct</h3>
 
-<p>A <code>short struct</code> lists the structs that share its initial members. A pointer to a listed
-struct converts implicitly to a pointer to the <code>short struct</code> (upcast). The opposite
+<p>An abstract struct lists the structs that share its initial members. A pointer to a listed
+struct converts implicitly to a pointer to the abstract struct (upcast). The opposite
 direction (downcast) needs an explicit cast, chosen by the programmer after looking at the
-common members. Any other implicit conversion between a pointer to a <code>short struct</code> and a
-pointer to a struct is an error. Only a listed struct converts implicitly: another <code>short struct</code>
-with the same list is not listed, so it needs a cast. If the lists are different, the message says so, and a <code>short struct</code> without a tag is shown by
+common members. Any other implicit conversion between a pointer to an abstract struct and a
+pointer to a struct is an error. Only a listed struct converts implicitly: another abstract struct
+with the same list is not listed, so it needs a cast. If the lists are different, the message says so, and an abstract struct without a tag is shown by
 its list (<code>short struct { struct box; struct triangle; }</code>).</p>
 
 <!-- runnable -->
@@ -4430,37 +4455,37 @@ int main(void)
     struct shape* p = &amp;c;                          /* ok: upcast */
     struct circle* p1 = (struct circle*) p;        /* ok: explicit downcast */
     struct circle* p2 = p;                         //error 2430: implicit conversion from &#39;struct shape *&#39; to &#39;struct circle *&#39;, use a cast
-    struct shape* p3 = &amp;o;                         //error 2430: &#39;struct other&#39; is not listed in short struct &#39;struct shape&#39;
+    struct shape* p3 = &amp;o;                         //error 2430: &#39;struct other&#39; is not listed in abstract struct &#39;struct shape&#39;
     return p1 == 0 &amp;&amp; p2 == 0 &amp;&amp; p3 == 0;
 }
 </code></pre>
 
-<h3 id="toc_271">2440 Invalid member of a <code>short struct</code></h3>
+<h3 id="toc_271">2440 Invalid member of an abstract struct</h3>
 
-<p>Every member of a <code>short struct</code> is a declaration of the form <code>struct name;</code> that lists
+<p>Every member of an abstract struct is a declaration of the form <code>struct name;</code> that lists
 a struct. Declarators, other types, unions and definitions inside the list are not allowed.</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">struct box { int type; int w, h; };
-short struct shape { struct box; int x; };  //error 2440: a short struct member must be a struct tag declaration like &#39;struct name;&#39;
+short struct shape { struct box; int x; };  //error 2440: an abstract struct member must be a struct tag declaration like &#39;struct name;&#39;
 </code></pre>
 
-<h3 id="toc_272">2450 Incomplete struct listed in a <code>short struct</code></h3>
+<h3 id="toc_272">2450 Incomplete struct listed in an abstract struct</h3>
 
-<p>A struct listed in a <code>short struct</code> must be defined before it, because the common
+<p>A struct listed in an abstract struct must be defined before it, because the common
 members are computed from its members.</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">struct box { int type; int w, h; };
-short struct shape { struct box; struct circle; };  //error 2450: &#39;struct circle&#39; must be complete to be listed in a short struct
+short struct shape { struct box; struct circle; };  //error 2450: &#39;struct circle&#39; must be complete to be listed in an abstract struct
 </code></pre>
 
-<h3 id="toc_273">2460 No common initial member in a <code>short struct</code></h3>
+<h3 id="toc_273">2460 No common initial member in an abstract struct</h3>
 
-<p>The <code>short struct</code> has the members that all listed structs share at the beginning, with
-the same name and type. When there is none, the <code>short struct</code> would be empty.</p>
+<p>The abstract struct has the members that all listed structs share at the beginning, with
+the same name and type. When there is none, the abstract struct would be empty.</p>
 
 <!-- runnable -->
 
@@ -4469,20 +4494,40 @@ struct circle { int r; };
 short struct shape { struct box; struct circle; };  //error 2460: the structs listed in &#39;struct shape&#39; have no common initial member
 </code></pre>
 
-<h3 id="toc_274">2470 <code>short struct</code> used by value</h3>
+<h3 id="toc_274">2470 Object of an abstract struct</h3>
 
-<p>A <code>short struct</code> has only the members common to the listed structs, so a value of it
-cannot hold any of them. Copying one (initialization, assignment, argument, return) or
-declaring a function parameter or return type by value is an error. Use a pointer.</p>
+<p>An abstract struct (<code>short struct</code>) is almost like an incomplete type: it has no concrete
+object, but its members are known. The object behind a pointer to it is always one of the
+listed structs. Anything that would create or copy an object of it
+is an error. Use a pointer. Pointer arithmetic (<code>p + 1</code>, <code>p[i]</code>, <code>++p</code>, <code>p - q</code>) is also an
+error, because the size of the real object is not known.</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">struct box { int type; int w, h; };
 short struct shape { struct box; };
 
-int f(struct shape s)  //error 2470: a short struct cannot be a parameter by value, use a pointer
+struct shape global;  //error 2470: &#39;struct shape&#39; is abstract, it cannot have objects; use a pointer
+
+struct holder {
+    struct shape s;  //error 2470: &#39;struct shape&#39; is abstract, it cannot be a member; use a pointer
+};
+
+int f(struct shape s)  //error 2470: &#39;struct shape&#39; is abstract, it cannot be a parameter by value; use a pointer
 {
     return s.type;
 }
+</code></pre>
+
+<h3 id="toc_275">2480 <code>short</code> outside the definition of an abstract struct</h3>
+
+<p><code>short</code> is written only in the definition of an abstract struct, the one with the list.
+A forward declaration or any other use of the type is written with <code>struct</code>.</p>
+
+<!-- runnable -->
+
+<pre><code class="language-c">struct box { int type; int w, h; };
+
+short struct shape;  //error 2480: &#39;short&#39; is used only in the definition of an abstract struct, use &#39;struct shape&#39;
 </code></pre>
 </article></body></html>

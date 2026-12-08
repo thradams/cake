@@ -552,7 +552,7 @@
 <a href="#toc_107">11.13 Conditions After a Function Declarator (experimental)</a>
 </li>
 <li>
-<a href="#toc_108">11.14 <code>short struct</code></a>
+<a href="#toc_108">11.14 <code>short struct</code> (abstract struct)</a>
 </li>
 </ul>
 </li>
@@ -1291,7 +1291,7 @@ then recreates the directory structure under <code>&lt;target&gt;</code> within 
 <p>Every generated identifier starts with <code>__cake_</code> and has one of two forms:</p>
 
 <ul>
-<li><code>__cake_&lt;kind&gt;&lt;n&gt;</code>: purely generated, no user name inside (<code>__cake_v0</code>, <code>__cake_L3</code>);</li>
+<li><code>__cake_&lt;kind&gt;&lt;n&gt;</code>: purely generated, no user name inside (<code>__cake_tmp0</code>, <code>__cake_v0</code>, <code>__cake_L3</code>);</li>
 <li><code>__cake_&lt;kind&gt;_&lt;name&gt;</code>: carries a user name, or is a helper (<code>__cake_f_x</code>, <code>__cake_memset</code>).</li>
 </ul>
 
@@ -3568,9 +3568,9 @@ sides of one <code>if</code>); <code>q == p #N</code> and <code>q != p #N</code>
 
 <p>Repeat the conditions in the definition: the body uses the ones written on its own declarator. The old form with a condition after each parameter is no longer accepted. The code generated for the C89 backend does not check <code>runtime_assert</code> yet.</p>
 
-<h3 id="toc_108">11.14 <code>short struct</code></h3>
+<h3 id="toc_108">11.14 <code>short struct</code> (abstract struct)</h3>
 
-<p>A <code>short struct</code> lists structs that are already defined. Its members are the initial members that all of them share: the same name, the same type and the same offset, not bit-fields. The program reads the common members (for example a <code>type</code> field) to find out which struct the object is.</p>
+<p>An abstract struct lists structs that are already defined. Its members are the initial members that all of them share: the same name, the same type and the same offset, not bit-fields. The program reads the common members (for example a <code>type</code> field) to find out which struct the object is.</p>
 
 <pre><code class="language-c">struct box    { int type; int w, h; };
 struct circle { int type; int r; };
@@ -3597,18 +3597,74 @@ int main(void)
 <p><strong>Rules</strong></p>
 
 <ul>
-<li>Each entry is <code>struct name;</code> and names a struct defined before (error 2440, 2450). A <code>short struct</code> can be an entry: it stands for the structs of its own list.</li>
+<li>Each entry is <code>struct name;</code> and names a struct defined before (error 2440, 2450). An abstract struct can be an entry: it stands for the structs of its own list.</li>
 <li>The listed structs must have at least one common initial member (error 2460).</li>
-<li>A pointer to a listed struct converts implicitly to a pointer to the <code>short struct</code> (upcast). In a nested <code>short struct</code>, this includes the structs of the inner list.</li>
+<li><code>short</code> is written only in the definition, the one with the list. A forward declaration is <code>struct shape;</code>, and every other use is <code>struct shape</code> (error 2480).</li>
+<li>A pointer to a listed struct converts implicitly to a pointer to the abstract struct (upcast). In a nested abstract struct, this includes the structs of the inner list.</li>
 <li>The opposite direction (downcast) needs a cast. An implicit downcast, or an implicit conversion from a struct that is not listed, is error 2430.</li>
 <li>A cast to or from a struct that is not listed is accepted, with warning 123.</li>
-<li>Only a listed struct converts implicitly. Another <code>short struct</code> with the same list is not listed, with or without a tag, and needs a cast. A parameter can be written as <code>short struct { struct box; struct circle; } * p</code>, without declaring a tag, and accepts <code>&amp;box</code>.</li>
-<li><code>struct shape</code> is a complete type with only the common members: <code>sizeof</code>, objects and member access work, and <code>p-&gt;w</code> is an error. A copy by value (initialization, assignment, argument, return, parameter or return type of a function definition) is error 2470.</li>
+<li>Only a listed struct converts implicitly. Another abstract struct with the same list is not listed, with or without a tag, and needs a cast. A parameter can be written as <code>short struct { struct box; struct circle; } * p</code>, without declaring a tag, and accepts <code>&amp;box</code>.</li>
+<li><code>struct shape</code> is abstract: it has no concrete object, only pointers to it (error 2470). Member access through a pointer reads the common members, and <code>p-&gt;w</code> is an error.</li>
 </ul>
+
+<p><strong>Abstract: only pointers</strong></p>
+
+<p>An abstract struct has some similarity with an incomplete type: there is no concrete object of it, and it is used only through pointers. The difference is that its members are known. The object behind a <code>struct shape*</code> is always a <code>struct box</code> or a <code>struct circle</code>.</p>
+
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Incomplete type</th>
+<th>Abstract struct</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td>Object, array, member, compound literal</td>
+<td>error</td>
+<td>error 2470</td>
+</tr>
+<tr>
+<td>Parameter or return by value in a function definition, copy</td>
+<td>error</td>
+<td>error 2470</td>
+</tr>
+<tr>
+<td>Parameter or return by value in a declaration</td>
+<td>ok</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Pointer arithmetic: <code>p + 1</code>, <code>p - q</code>, <code>p[i]</code>, <code>++p</code>, <code>p += n</code></td>
+<td>error</td>
+<td>error 2470</td>
+</tr>
+<tr>
+<td>Member access: <code>p-&gt;type</code>, <code>(*p).type</code></td>
+<td>error</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>sizeof</code>, <code>_Alignof</code>, <code>offsetof</code></td>
+<td>error</td>
+<td>ok: layout of the common members</td>
+</tr>
+</tbody>
+</table>
+
+<p>Pointer arithmetic is an error because it would step by the size of the common members, while the real objects are larger.</p>
+
+<pre><code class="language-c">struct shape global;                   /* error 2470: &#39;struct shape&#39; is abstract, it cannot have objects; use a pointer */
+struct shape* p = &amp;c;                  /* ok */
+int t = p-&gt;type;                       /* ok */
+struct shape* next = p + 1;            /* error 2470: &#39;struct shape&#39; is abstract, pointer arithmetic is not allowed */
+</code></pre>
 
 <p><strong>Generated code</strong></p>
 
-<p>The C89 backend declares the <code>short struct</code> with the common members and inserts the cast at each implicit upcast:</p>
+<p>The C89 backend declares the abstract struct with the common members and inserts the cast at each implicit upcast:</p>
 
 <pre><code class="language-c">struct shape {
     int type;

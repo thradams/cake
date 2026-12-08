@@ -913,17 +913,17 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
 struct struct_or_union_specifier* _Notnull _Owner struct_or_union_specifier_share(struct struct_or_union_specifier* p);
 bool struct_or_union_specifier_is_union(const struct struct_or_union_specifier* p);
 
-/* true if p (a definition or a reference to it) is a 'short struct' */
+/* true if p (a definition or a reference to it) is a abstract struct */
 bool struct_or_union_specifier_is_short(const struct struct_or_union_specifier* _Opt p);
 void struct_or_union_specifier_release(_Dtor struct struct_or_union_specifier* _Owner _Opt  p);
 
 struct struct_or_union_specifier* get_complete_struct_or_union_specifier(const struct struct_or_union_specifier* p_struct_or_union_specifier);
 struct struct_or_union_specifier* get_struct_or_union_definition(const struct struct_or_union_specifier* p_struct_or_union_specifier);
 
-/* true if p_short_struct is a 'short struct' that lists p_struct */
+/* true if p_short_struct is a abstract struct that lists p_struct */
 bool short_struct_has_member(const struct struct_or_union_specifier* p_short_struct, const struct struct_or_union_specifier* p_struct);
 
-/* true if both are short structs that list the same structs, with or without tag */
+/* true if both are abstract structs that list the same structs, with or without tag */
 bool short_struct_is_same_list(const struct struct_or_union_specifier* p_short_a, const struct struct_or_union_specifier* p_short_b);
 
 /* the first struct listed in p_short_struct, or NULL */

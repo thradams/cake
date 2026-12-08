@@ -509,6 +509,12 @@ int fill_options(struct options* options,
             continue;
         }
 
+        if (strcmp(argv[i], "-no-register") == 0)
+        {
+            options->no_register_temporaries = true;
+            continue;
+        }
+
         if (strcmp(argv[i], "-line-directives") == 0)
         {
             options->line_directives = true;
@@ -892,6 +898,7 @@ void print_help()
     print_option("-complete line col", "Prints the names that can be written at line col");
 
     print_option("-line-directives", "Emmits #line directives");
+    print_option("-no-register", "temporaries are not declared register");
     print_option("-msvc-output", "Output is compatible with visual studio");
     print_option("-fdiagnostics-color=never", "Output will not use colors");
     print_option("-dump-tokens", "Output tokens before preprocessor");

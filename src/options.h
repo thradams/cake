@@ -370,7 +370,8 @@ enum diagnostic_id {
     C_ERROR_SHORT_STRUCT_MEMBER = 2440,
     C_ERROR_SHORT_STRUCT_INCOMPLETE_MEMBER = 2450,
     C_ERROR_SHORT_STRUCT_NO_COMMON_MEMBER = 2460,
-    C_ERROR_SHORT_STRUCT_BY_VALUE = 2470,
+    C_ERROR_ABSTRACT_STRUCT_OBJECT = 2470,
+    C_ERROR_SHORT_STRUCT_NOT_DEFINITION = 2480,
 };
 
 
@@ -503,6 +504,7 @@ struct options
 
     /* output */
     bool line_directives;       /* emmit #line directorives */
+    bool no_register_temporaries; /* -no-register: temporaries are not declared register */
     bool runtime_asserts;       /* -runtime-asserts: generate runtime code for _Assert */
 
 

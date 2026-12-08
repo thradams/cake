@@ -2952,7 +2952,7 @@ void complete_print_members(const struct parser_ctx* ctx, struct struct_or_union
 {
     if (struct_or_union_specifier_is_short(p_complete))
     {
-        /* short struct: only the common initial members */
+        /* abstract struct: only the common initial members */
         struct struct_or_union_specifier* p_first_struct = get_short_struct_first_struct(p_complete);
         const int common_count = short_struct_common_member_count(p_complete, &ctx->options.platform);
         for (int i = 0; p_first_struct && i < common_count; i++)
@@ -4066,16 +4066,15 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
     }
     else
     {
-        struct type short_return_type = get_function_return_type(&funcdecl->object.type);
-        if (type_is_struct_or_union(&short_return_type) && short_return_type.struct_or_union_specifier)
+        /* abstract struct: like an incomplete type, checked only in the definition (and in the call, as a copy) */
+        struct type abstract_return_type = get_function_return_type(&funcdecl->object.type);
+        struct osstream ss = { 0 };
+        if (type_is_abstract_struct(&abstract_return_type, &ss, &ctx->options.platform))
         {
-            const struct struct_or_union_specifier* p_return_definition = get_struct_or_union_definition(short_return_type.struct_or_union_specifier);
-            if (struct_or_union_specifier_is_short(p_return_definition))
-            {
-                diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx, diagtok, NULL, "a short struct cannot be returned by value, use a pointer");
-            }
+            diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be returned by value; use a pointer", empty_if_null(ss.c_str));
         }
-        type_destroy(&short_return_type);
+        ss_close(&ss);
+        type_destroy(&abstract_return_type);
     }
 
     struct param* param = funcdecl->object.type.params.head;
@@ -4085,13 +4084,14 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
         {
             diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, diagtok, NULL, "function has incomplete parameter type");
         }
-        else if (type_is_struct_or_union(&param->type) && param->type.struct_or_union_specifier)
+        else
         {
-            const struct struct_or_union_specifier* p_param_definition = get_struct_or_union_definition(param->type.struct_or_union_specifier);
-            if (struct_or_union_specifier_is_short(p_param_definition))
+            struct osstream ss = { 0 };
+            if (!type_is_array(&param->type) && type_is_abstract_struct(&param->type, &ss, &ctx->options.platform))
             {
-                diagnostic(C_ERROR_SHORT_STRUCT_BY_VALUE, ctx, diagtok, NULL, "a short struct cannot be a parameter by value, use a pointer");
+                diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be a parameter by value; use a pointer", empty_if_null(ss.c_str));
             }
+            ss_close(&ss);
         }
         param = param->next;
     }
@@ -4682,6 +4682,16 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                 "this use of 'void' is not valid");
         }
 
+        if (!(p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_TYPEDEF))
+        {
+            struct osstream ss = { 0 };
+            if (type_is_abstract_struct(&p_init_declarator->p_declarator->object.type, &ss, &ctx->options.platform))
+            {
+                diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, tkname, NULL, "'%s' is abstract, it cannot have objects; use a pointer", empty_if_null(ss.c_str));
+            }
+            ss_close(&ss);
+        }
+
         assert(ctx->scopes.tail != NULL);
 
         if (ctx->scopes.tail->scope_level == 0)
@@ -5001,11 +5011,19 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                     p_init_declarator->p_declarator->declaration_specifiers != NULL &&
                     (p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_TYPEDEF) != 0;
 
+                const bool current_is_extern =
+                    p_init_declarator->p_declarator->declaration_specifiers != NULL &&
+                    (p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_EXTERN) != 0;
+
                 if (!type_is_function(&p_init_declarator->p_declarator->object.type) &&
                     !type_is_function(&p_previous_declarator->object.type) &&
                     previous_is_typedef == current_is_typedef)
                 {
-                    if (out_scope->scope_level == 0)
+                    if (out_scope->scope_level == 0 && current_is_extern)
+                    {
+                        /* a block-scope extern refers to the same object, it does not hide it */
+                    }
+                    else if (out_scope->scope_level == 0)
                     {
                         if (diagnostic(W_DECLARATOR_HIDE, ctx, p_init_declarator->p_declarator->first_token_opt, NULL, "declaration of '%s' hides global declaration", declarator_name))
                         {
@@ -5417,6 +5435,10 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                     if (p_declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_TYPEDEF)
                     {
                         /* no warning for typedefs */
+                    }
+                    else if (p_declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_EXTERN)
+                    {
+                        /* extern declares an object initialized by its definition */
                     }
                     else
                     {
@@ -6510,7 +6532,7 @@ struct type_specifier* _Owner type_specifier(struct parser_ctx* ctx)
                 struct token* p_token_ahead = parser_look_ahead(ctx);
                 if (p_token_ahead && p_token_ahead->type == TK_KEYWORD_STRUCT)
                 {
-                    /* short struct: extension, the struct specifier consumes 'short' */
+                    /* abstract struct: extension, the struct specifier consumes 'short' */
                     p_type_specifier->token = ctx->current;
                     p_type_specifier->flags = TYPE_SPECIFIER_STRUCT_OR_UNION;
                     p_type_specifier->struct_or_union_specifier = struct_or_union_specifier(ctx);
@@ -6870,13 +6892,16 @@ struct struct_or_union_specifier* get_short_struct_first_struct(const struct str
     if (p_short_definition && struct_or_union_specifier_is_short(p_short_definition))
     {
         const struct member_declaration* p_first_declaration = p_short_definition->member_declaration_list.head;
+        while (p_first_declaration && p_first_declaration->specifier_qualifier_list == NULL)
+            p_first_declaration = p_first_declaration->next;
+
         if (p_first_declaration && p_first_declaration->specifier_qualifier_list &&
             p_first_declaration->specifier_qualifier_list->struct_or_union_specifier)
         {
             p_first_struct = get_struct_or_union_definition(p_first_declaration->specifier_qualifier_list->struct_or_union_specifier);
             if (p_first_struct && struct_or_union_specifier_is_short(p_first_struct))
             {
-                /* nested short struct: the object has the layout of a real struct */
+                /* nested abstract struct: the object has the layout of a real struct */
                 p_first_struct = get_short_struct_first_struct(p_first_struct);
             }
         }
@@ -6917,7 +6942,7 @@ int short_struct_common_member_count(const struct struct_or_union_specifier* p_s
 
                     if (p_other && struct_or_union_specifier_is_short(p_other))
                     {
-                        /* nested short struct: only its common members, taken from its real struct */
+                        /* nested abstract struct: only its common members, taken from its real struct */
                         if (count >= short_struct_common_member_count(p_other, target))
                         {
                             p_other = NULL;
@@ -7022,7 +7047,7 @@ bool short_struct_has_member(const struct struct_or_union_specifier* p_short_str
                 const struct struct_or_union_specifier* p_entry =
                     get_struct_or_union_definition(p_member_declaration->specifier_qualifier_list->struct_or_union_specifier);
 
-                /* a struct listed in a nested short struct is also listed */
+                /* a struct listed in a nested abstract struct is also listed */
                 found = p_entry == p_struct_definition ||
                     (p_entry && struct_or_union_specifier_is_short(p_entry) && short_struct_has_member(p_entry, p_struct_definition));
             }
@@ -7116,7 +7141,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
 
         if (ctx->current->type == TK_KEYWORD_SHORT)
         {
-            /* short struct: first_token is 'short' */
+            /* abstract struct: first_token is 'short' */
             p_struct_or_union_specifier->first_token = ctx->current;
             parser_match(ctx);
             if (ctx->current == NULL)
@@ -7358,7 +7383,7 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
 
             if (struct_or_union_specifier_is_short(p_struct_or_union_specifier))
             {
-                /* short struct: every member is a 'struct tag;' naming a complete struct */
+                /* abstract struct: every member is a 'struct tag;' naming a complete struct */
                 bool members_ok = true;
                 struct member_declaration* p_short_member = p_struct_or_union_specifier->member_declaration_list.head;
                 while (p_short_member)
@@ -7389,13 +7414,13 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
                         }
 
                         diagnostic(C_ERROR_SHORT_STRUCT_MEMBER, ctx, p_diag_token, NULL,
-                                   "a short struct member must be a struct tag declaration like 'struct name;'");
+                                   "an abstract struct member must be a struct tag declaration like 'struct name;'");
                         members_ok = false;
                     }
                     else if (get_struct_or_union_definition(p_listed) == NULL)
                     {
                         diagnostic(C_ERROR_SHORT_STRUCT_INCOMPLETE_MEMBER, ctx, p_listed->tagtoken ? p_listed->tagtoken : p_listed->first_token, NULL,
-                                   "'struct %s' must be complete to be listed in a short struct", p_listed->tag_name);
+                                   "'struct %s' must be complete to be listed in an abstract struct", p_listed->tag_name);
                         members_ok = false;
                     }
 
@@ -7495,6 +7520,13 @@ struct struct_or_union_specifier* _Owner struct_or_union_specifier(struct parser
         else
         {
             p_struct_or_union_specifier->last_token = ctx->current;
+
+            /* abstract struct: 'short' only in the definition; a forward declaration or a reference is 'struct tag' */
+            if (p_struct_or_union_specifier->first_token->type == TK_KEYWORD_SHORT)
+            {
+                diagnostic(C_ERROR_SHORT_STRUCT_NOT_DEFINITION, ctx, p_struct_or_union_specifier->first_token, NULL,
+                           "'short' is used only in the definition of an abstract struct, use 'struct %s'", p_struct_or_union_specifier->tag_name);
+            }
         }
 
         struct struct_or_union_specifier* p_complete =
@@ -7664,6 +7696,18 @@ struct member_declarator* _Owner member_declarator(
                 "member '%s' has incomplete type",
                 p_member_declarator->declarator->name_opt ? p_member_declarator->declarator->name_opt->lexeme : "");
         }
+
+        struct osstream ss_short = { 0 };
+        if (type_is_abstract_struct(&p_member_declarator->declarator->object.type, &ss_short, &ctx->options.platform))
+        {
+            struct token* p_token = p_member_declarator->declarator->first_token_opt;
+            if (p_token == NULL)
+            {
+                p_token = ctx->current;
+            }
+            diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_token, NULL, "'%s' is abstract, it cannot be a member; use a pointer", empty_if_null(ss_short.c_str));
+        }
+        ss_close(&ss_short);
 
         if ((p_member_declarator->declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_RESTRICT) &&
             !(p_member_declarator->declarator->object.type.type_qualifier_flags & TYPE_QUALIFIER_ARRAY_BRACKET) /*error 1000*/ &&
@@ -8048,6 +8092,21 @@ struct member_declaration* _Owner member_declaration(struct parser_ctx* ctx,
         if (ctx->current->type == TK_KEYWORD__STATIC_ASSERT)
         {
             p_member_declaration->static_assertion = static_assertion(ctx);
+            if (p_member_declaration->static_assertion == NULL)
+            {
+                throw;
+            }
+
+            if (ctx->current == NULL)
+            {
+                unexpected_end_of_file(ctx);
+                throw;
+            }
+
+            if (parser_match_tk(ctx, ';') != 0)
+            {
+                throw;
+            }
         }
         else if (ctx->current->type == TK_PRAGMA)
         {

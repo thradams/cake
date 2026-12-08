@@ -152,6 +152,9 @@ enum storage_class_specifier_flags
     /*extra flag just to annotate this*/
     STORAGE_SPECIFIER_CONSTEXPR_STATIC = 1 << 7,
 
+    /*object is used in a way that needs its storage (&x, non-constant read)*/
+    STORAGE_SPECIFIER_ODR_USED = 1 << 8,
+
     /*it is a function parameter*/
     STORAGE_SPECIFIER_PARAMETER = 1 << 11,
     STORAGE_SPECIFIER_BLOCK_SCOPE = 1 << 12,
@@ -463,6 +466,8 @@ void type_integer_promotion(struct type* a);
 
 struct type type_remove_pointer(const struct type* p_type);
 struct type get_array_item_type(const struct type* p_type);
+/* abstract struct: true when the type is an abstract struct or an array of them; prints it into ss */
+bool type_is_abstract_struct(const struct type* p_type, struct osstream* ss, const struct platform* target);
 
 struct type type_param_array_to_pointer(const struct type* p_type);
 
