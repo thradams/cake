@@ -44169,7 +44169,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.2.2"
+#define CAKE_VERSION "1.2.3"
 
 
  
