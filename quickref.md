@@ -162,26 +162,6 @@ void f2(void)
 }
 ```
 
-`_Opt` on the pointed object: `_Opt struct X* p` means every member of `*p`
-may be null, even members declared without `_Opt`.
-
-<!-- runnable -->
-
-```c
-#pragma safety enable
-
-struct X { char* text; };
-
-void use(char* s);
-
-void f(_Opt struct X* p)
-{
-    use(p->text);     //warning 35 'p->text' may be null
-    if (p->text)
-        use(p->text); // ok
-}
-```
-
 ### 4. `_Owner`
 
 `_Owner`: the pointer owns the resource and must release it.

@@ -21,7 +21,5 @@
     #define _Clear
     #define _Uninitialized
     #define static_debug(x)
-    #define override_state(x, s)
-    #define _Assert(x) ((void)0)
-
+  
 #endif

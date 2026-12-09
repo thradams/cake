@@ -1657,6 +1657,7 @@ static bool codegen_emit_bitfield_init_statement(struct codegen_ctx* ctx,
 
     if (lvalue.c_str != NULL && value.c_str != NULL)
     {
+        emit_line_directive(ctx, ss, p_init ? p_init->first_token : ctx->p_init_token);
         print_identation_core(ss, ctx->indentation);
         codegen_emit_object_bitfield_store(ctx, ss, lvalue.c_str, p_object, value.c_str,
                                            p_init ? type_is_floating_point(&p_init->object.type) : false,
@@ -4591,6 +4592,9 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
 
                 ss_clear(&local);
 
+                const struct token* p_old_init_token = ctx->p_init_token;
+                ctx->p_init_token = p_expression->first_token;
+
                 if (is_all_zero(&p_expression->object))
                 {
                     emmit_clear_declarator(ctx, &local, name, &p_expression->object.type);
@@ -4599,6 +4603,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 {
                     assign_each_member_from_initialization(ctx, &local, &p_expression->object, name, true, true);
                 }
+                ctx->p_init_token = p_old_init_token;
                 assert(local.c_str);
                 ss_fprintf(&ctx->add_this_before, "%s", empty_if_null(local.c_str));
                 ss_close(&local);
@@ -6005,6 +6010,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
             char name[100] = { 0 };
             generate_name(ctx, CAKE_PREFIX_TMP, sizeof name, name);
 
+            emit_line_directive(ctx, &ss, p_selection_statement->condition->first_token); //lint 33 assert line 5165
             print_identation(ctx, &ss);
 
             struct type* controlling_type =
@@ -6032,6 +6038,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
                     if (p_label->constant_expression == NULL)
                         throw;
 
+                    emit_line_directive(ctx, &ss, p_selection_statement->condition->first_token); //lint 33 assert line 5165
                     print_identation(ctx, &ss);
                     if (p_label->constant_expression_end == NULL)
                     {
@@ -6053,6 +6060,7 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
                 p_label = p_label->next;
             }
 
+            emit_line_directive(ctx, &ss, p_selection_statement->condition->first_token); //lint 33 assert line 5165
             print_identation(ctx, &ss);
 
             if (p_label_default)
@@ -6073,6 +6081,10 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
 
             if (p_label_default == NULL || ctx->break_reference.end_label_used)
             {
+                if (p_selection_statement->secondary_block != NULL)
+                {
+                    emit_line_directive(ctx, &ss, p_selection_statement->secondary_block->last_token);
+                }
                 print_identation(ctx, &ss);
                 ss_fprintf(&ss, CAKE_PREFIX_LABEL "%d:;\n", p_selection_statement->label_id);
             }
@@ -6377,6 +6389,7 @@ static void codegen_visit_block_item(struct codegen_ctx* ctx, struct osstream* o
         }
         else if (p_block_item->label)
         {
+            emit_line_directive(ctx, oss, p_block_item->label->p_first_token);
             codegen_visit_label(ctx, oss, p_block_item->label);
 
             /*
@@ -7533,6 +7546,7 @@ static void emmit_clear_declarator(struct codegen_ctx* ctx, struct osstream* ss,
         {
             throw;
         }
+        emit_line_directive(ctx, ss, ctx->p_init_token);
         print_identation_core(ss, ctx->indentation);
         ss_fprintf(ss, "%s(&%s, 0, %zu);\n",
                    ctx->memset_function_name,
@@ -7877,6 +7891,7 @@ static void assign_each_member_from_initialization(struct codegen_ctx* ctx,
                     type_is_array(&object->type))
                 {
                     //char b[] = "abc";
+                    emit_line_directive(ctx, ss, object->p_init_expression->first_token);
                     print_identation_core(ss, ctx->indentation);
                     ss_fprintf(ss, "%s(%s", ctx->memcpy_function_name, declarator_name);
                     codegen_print_designator(ss, object, NULL);
@@ -7897,6 +7912,7 @@ static void assign_each_member_from_initialization(struct codegen_ctx* ctx,
                     /* the rest of the array is zero (6.7.9) */
                     if (array_size > string_size)
                     {
+                        emit_line_directive(ctx, ss, object->p_init_expression->first_token);
                         print_identation_core(ss, ctx->indentation);
                         /* the array decays to a pointer to its element: + counts elements */
                         ss_fprintf(ss, "%s(%s", ctx->memset_function_name, declarator_name);
@@ -7964,6 +7980,7 @@ static void assign_each_member_from_initialization(struct codegen_ctx* ctx,
                     }
                     else
                     {
+                        emit_line_directive(ctx, ss, object->p_init_expression->first_token);
                         print_identation_core(ss, ctx->indentation);
                         ss_fprintf(ss, "%s(&%s", ctx->memcpy_function_name, declarator_name);
                         codegen_print_designator(ss, object, NULL);
@@ -8054,7 +8071,7 @@ static void assign_each_member_from_initialization(struct codegen_ctx* ctx,
                 if (initialize_objects_that_does_not_have_initializer &&
                     !codegen_emit_bitfield_init_statement(ctx, ss, declarator_name, object, NULL, true))
                 {
-                    //emit_line_directive(ctx, ss, object->p_init_expression->first_token);
+                    emit_line_directive(ctx, ss, ctx->p_init_token);
                     print_identation_core(ss, ctx->indentation);
                     ss_fprintf(ss, "%s", declarator_name);
                     codegen_print_designator(ss, object, NULL);
@@ -8082,6 +8099,9 @@ static void print_initializer(struct codegen_ctx* ctx,
     const bool saved_define_nullptr = ctx->define_nullptr;
     if (!ctx->is_local || bstatic)
         ctx->define_nullptr = false;
+
+    const struct token* p_old_init_token = ctx->p_init_token;
+    ctx->p_init_token = p_init_declarator->p_declarator->first_token_opt;
 
     try
     {
@@ -8129,6 +8149,7 @@ static void print_initializer(struct codegen_ctx* ctx,
 
                     if (array_size > literal_size)
                     {
+                        emit_line_directive(ctx, oss, p_init_declarator->initializer->assignment_expression->first_token); //lint 33 assert line 7193
                         print_identation_core(oss, ctx->indentation);
                         ss_fprintf(oss, "%s(%s + %zu, 0, %zu);\n",
                                    ctx->memset_function_name,
@@ -8327,6 +8348,7 @@ static void print_initializer(struct codegen_ctx* ctx,
         ctx->error = true;
     }
     ctx->define_nullptr = saved_define_nullptr; //restore
+    ctx->p_init_token = p_old_init_token;
 }
 
 static void vm_emit_snapshot_decls(struct codegen_ctx* ctx,

@@ -53,6 +53,9 @@ struct codegen_ctx
     int vm_snapshot_count;
     int vm_snapshot_capacity;
 
+    /* declaration or compound literal being initialized, for #line */
+    const struct token* p_init_token;
+
     struct osstream add_this_before;
     struct osstream add_this_before_external_decl;
     struct osstream add_this_after_external_decl;
