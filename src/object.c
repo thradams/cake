@@ -2073,6 +2073,13 @@ enum object_type type_to_object_type(const struct type* type, const struct platf
             return (enum object_type)(TYPE_SIGNED_BITINT_1 + (width - 1));
     }
 
+    if ((type->type_specifier_flags & TYPE_SPECIFIER_ENUM) && type->enum_specifier)
+    {
+        const struct enum_specifier* p_complete_enum = get_complete_enum_specifier(type->enum_specifier);
+        if (p_complete_enum)
+            return type_specifier_to_object_type(p_complete_enum->integer_type.type_specifier_flags, target);
+    }
+
     return type_specifier_to_object_type(type->type_specifier_flags, target);
 }
 
