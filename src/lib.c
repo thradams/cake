@@ -2310,6 +2310,7 @@ struct platform
       Named by the compiler that has it, but any target can imitate it.
     */
     bool msvc_like_bitfield_layout;                 /* bit-field units and unnamed bit-field alignment as MSVC */
+    bool lcc_like_bitfield_layout;                  /* a bit-field after a non-bit-field member starts at the alignment of its type */
     bool msvc_like_object_size_limit;               /* one object cannot exceed 0x7FFFFFFF bytes */
     bool dialect_msvc_like_decimal_literal_type;    /* unsuffixed decimal literal can be unsigned long (C90) */
     bool dialect_msvc_like_bitfield_promotion;      /* unsigned bit-field narrower than int promotes to unsigned int */
@@ -96773,6 +96774,7 @@ static void platform_catalina(_Out struct platform* p)
     *p = (struct platform){ 0 };
 
     p->name = "propeller-catalina";
+    p->lcc_like_bitfield_layout = true;
     p->code_thread_local_spelling = "/*thread*/";
     p->code_alignas_spelling_fmt = "__attribute__((aligned(%d)))";
     p->predefined_macros = catalina_macros;
@@ -99820,6 +99822,7 @@ static enum sizeof_result get_offsetof_struct(struct struct_or_union_specifier* 
         /* bitfield packing state — mirrors get_sizeof_struct exactly */
         size_t bf_storage_bits = 0;
         size_t bf_bits_used = 0;
+        bool bf_run_open = false; /* previous member was a bit-field */
 
         struct member_declaration* d = complete_struct_or_union_specifier->member_declaration_list.head;
         while (d)
@@ -99909,6 +99912,13 @@ static enum sizeof_result get_offsetof_struct(struct struct_or_union_specifier* 
                             }
                             else
                             {
+                                if (target->lcc_like_bitfield_layout && !bf_run_open &&
+                                    field_align > 0 && size % field_align != 0)
+                                {
+                                    /* LCC: a bit-field after a non-bit-field member starts a new unit */
+                                    size += field_align - (size % field_align);
+                                }
+                                bf_run_open = true;
                                 size_t bit = size * 8 + bf_bits_used;
                                 size_t unit_bits = field_type_size * 8;
                                 if (pack_alignment == 0 && unit_bits > 0 &&
@@ -99998,6 +100008,7 @@ static enum sizeof_result get_offsetof_struct(struct struct_or_union_specifier* 
                     else if (md->declarator)
                     {
                         /* Normal (non-bitfield) member — flush any open bitfield unit first */
+                        bf_run_open = false;
                         if (bf_bits_used > 0)
                         {
                             if (!is_union)
@@ -100060,6 +100071,7 @@ static enum sizeof_result get_offsetof_struct(struct struct_or_union_specifier* 
             else if (d->specifier_qualifier_list)
             {
                 /* Flush any open bitfield unit before an anonymous struct/union */
+                bf_run_open = false;
                 if (bf_bits_used > 0)
                 {
                     if (!is_union)
@@ -100193,6 +100205,7 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
          */
         size_t bf_storage_bits = 0;
         size_t bf_bits_used = 0;
+        bool bf_run_open = false; /* previous member was a bit-field */
 
         struct member_declaration* d = complete_struct_or_union_specifier->member_declaration_list.head;
         while (d)
@@ -100281,6 +100294,13 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
                             }
                             else
                             {
+                                if (target->lcc_like_bitfield_layout && !bf_run_open &&
+                                    field_align > 0 && size % field_align != 0)
+                                {
+                                    /* LCC: a bit-field after a non-bit-field member starts a new unit */
+                                    size += field_align - (size % field_align);
+                                }
+                                bf_run_open = true;
                                 size_t bit = size * 8 + bf_bits_used;
                                 size_t unit_bits = field_type_size * 8;
                                 if (pack_alignment == 0 && unit_bits > 0 &&
@@ -100391,6 +100411,7 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
                          * Normal (non-bitfield) member.
                          * First flush any open bitfield storage unit.
                          */
+                        bf_run_open = false;
                         if (bf_bits_used > 0)
                         {
                             if (!is_union)
@@ -100472,6 +100493,7 @@ enum sizeof_result get_sizeof_struct(struct struct_or_union_specifier* complete_
             else if (d->specifier_qualifier_list)
             {
                 /* Flush any open bitfield storage unit before an anonymous struct/union */
+                bf_run_open = false;
                 if (bf_bits_used > 0)
                 {
                     if (!is_union)

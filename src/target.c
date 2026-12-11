@@ -466,6 +466,7 @@ static void platform_catalina(_Out struct platform* p)
     *p = (struct platform){ 0 };
 
     p->name = "propeller-catalina";
+    p->lcc_like_bitfield_layout = true;
     p->code_thread_local_spelling = "/*thread*/";
     p->code_alignas_spelling_fmt = "__attribute__((aligned(%d)))";
     p->predefined_macros = catalina_macros;

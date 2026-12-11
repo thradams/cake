@@ -81,6 +81,7 @@ struct platform
       Named by the compiler that has it, but any target can imitate it.
     */
     bool msvc_like_bitfield_layout;                 /* bit-field units and unnamed bit-field alignment as MSVC */
+    bool lcc_like_bitfield_layout;                  /* a bit-field after a non-bit-field member starts at the alignment of its type */
     bool msvc_like_object_size_limit;               /* one object cannot exceed 0x7FFFFFFF bytes */
     bool dialect_msvc_like_decimal_literal_type;    /* unsuffixed decimal literal can be unsigned long (C90) */
     bool dialect_msvc_like_bitfield_promotion;      /* unsigned bit-field narrower than int promotes to unsigned int */
