@@ -22,6 +22,6 @@ int main()
     static_assert(BIG < 0);
     static_assert((enum big)0 - 1 < 0);
 #else
-    static_assert((enum months)0 - 1 > 0); /* unsigned int */
+    static_assert((enum months)0 - 1 > 0); /* unsigned int */ //lint 51
 #endif
 }
