@@ -69,7 +69,8 @@ struct object
     struct object* parent;
     struct object* p_ref;
     struct expression* p_init_expression;
-    struct object_list members;
+    struct object_list members; /* arrays store only the elements that were set, sorted by my_index_on_array; a missing element has the array's state */
+    size_t my_index_on_array; /* index of this element in its array */
     struct object* _Owner next;
 };
 
@@ -163,6 +164,14 @@ void object_default_initialization(struct object* p_object, bool is_constant);
 
 const struct object* object_get_member_const(const struct object* p_object, size_t index);
 struct object* object_get_member(const struct object* p_object, size_t index);
+/* the element if it was set, NULL if it has the array's state */
+struct object* object_array_get(const struct object* p_array, size_t index);
+/* the element, created with the array's state if it was not set */
+struct object* object_array_get_or_add(struct object* p_array, size_t index, int* errnoarg, const struct platform* target);
+/* the index of the element that stands for all the elements not made yet (flow analysis); it is always the last */
+#define OBJECT_ARRAY_REST_INDEX SIZE_MAX
+/* removes and deletes the element, if it was set */
+void object_array_delete_element(struct object* p_array, size_t index);
 const struct object* object_get_array_of_element(const struct object* p_object, size_t* p_index);
 
 int make_object_with_member_designator(const struct type* p_type, struct object* obj, const char* member_designator, enum make_state make_state, const struct platform* target);

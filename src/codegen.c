@@ -6081,10 +6081,6 @@ static void codegen_visit_selection_statement(struct codegen_ctx* ctx, struct os
 
             if (p_label_default == NULL || ctx->break_reference.end_label_used)
             {
-                if (p_selection_statement->secondary_block != NULL)
-                {
-                    emit_line_directive(ctx, &ss, p_selection_statement->secondary_block->last_token);
-                }
                 print_identation(ctx, &ss);
                 ss_fprintf(&ss, CAKE_PREFIX_LABEL "%d:;\n", p_selection_statement->label_id);
             }
@@ -6389,7 +6385,6 @@ static void codegen_visit_block_item(struct codegen_ctx* ctx, struct osstream* o
         }
         else if (p_block_item->label)
         {
-            emit_line_directive(ctx, oss, p_block_item->label->p_first_token);
             codegen_visit_label(ctx, oss, p_block_item->label);
 
             /*
@@ -7341,9 +7336,17 @@ static size_t count_zero_fill_leaves(const struct object* object, size_t* p_tota
         object = object_get_referenced(object);
     }
 
-    if (object->members.head != NULL)
+    size_t missing = 0;
+    if (type_is_array(&object->type) && object->type.array_num_elements > object->members.count)
     {
-        size_t zero_count = 0;
+        /* elements that were not set are zero */
+        missing = object->type.array_num_elements - object->members.count;
+        (*p_total_out) += missing;
+    }
+
+    if (object->members.head != NULL || missing > 0)
+    {
+        size_t zero_count = missing;
         const struct object* member = object->members.head;
         while (member)
         {
@@ -7357,6 +7360,55 @@ static size_t count_zero_fill_leaves(const struct object* object, size_t* p_tota
     return object->p_init_expression == NULL ? 1 : 0;
 }
 
+/* the initializer of an element that was not set: 0, or {0} at the start of an aggregate element */
+static void codegen_print_zero_element(struct osstream* ss, const struct type* p_array_type, bool* first)
+{
+    if (!(*first))
+        ss_fprintf(ss, ",");
+    *first = false;
+
+    struct type item_type = get_array_item_type(p_array_type);
+    ss_fprintf(ss, "%s", type_is_array(&item_type) || type_is_struct_or_union(&item_type) ? "{0}" : "0");
+    type_destroy(&item_type);
+}
+
+/* one past the index of the last element that is not zero */
+static size_t codegen_array_used_end(const struct object* p_array)
+{
+    size_t end = 0;
+    for (const struct object* p = p_array->members.head; p; p = p->next)
+    {
+        if (!is_all_zero(p))
+        {
+            end = p->my_index_on_array + 1;
+        }
+    }
+    return end;
+}
+
+/*
+  The elements before end that were not set are printed as zeros (C89 has no
+  designators): too many of them is an error, not a huge output.
+*/
+static bool codegen_array_zeros_fit(struct codegen_ctx* ctx, const struct object* p_array, size_t end)
+{
+    const size_t max_zero_elements = 10000;
+    size_t set_count = 0;
+    for (const struct object* p = p_array->members.head; p && p->my_index_on_array < end; p = p->next)
+    {
+        set_count++;
+    }
+    const size_t zero_count = end - set_count;
+    if (zero_count > max_zero_elements)
+    {
+        codegen_error(ctx, ctx->p_init_token,
+                      "array initializer needs %zu zero elements in the generated code (more than %zu)",
+                      zero_count, max_zero_elements);
+        return false;
+    }
+    return true;
+}
+
 /*
  Initializes 'object' (destination) using the constant value from 'source'.
 */
@@ -7365,7 +7417,8 @@ static void assign_each_member_from_constexpr(
     struct osstream* ss,
     const struct object* object, /* destination - drives structure traversal */
     const struct object* source, /* source      - provides the values        */
-    bool* first)
+    bool* first,
+    bool is_top)
 {
     /* Resolve any reference indirection on both sides */
     if (object_is_reference(object))
@@ -7373,6 +7426,50 @@ static void assign_each_member_from_constexpr(
 
     if (object_is_reference(source))
         source = object_get_referenced(source);
+
+    if (type_is_array(&source->type) && source->type.array_num_elements > 0)
+    {
+        /* only the elements that were set are stored; the others are zero */
+        bool inner_first = true;
+        bool* p_first = first;
+        if (!is_top)
+        {
+            if (!(*first))
+                ss_fprintf(ss, ",");
+            *first = false;
+            ss_fprintf(ss, "{");
+            p_first = &inner_first;
+        }
+
+        const size_t end = codegen_array_zeros_fit(ctx, source, codegen_array_used_end(source)) ? codegen_array_used_end(source) : 0;
+        const struct object* p = source->members.head;
+        for (size_t i = 0; i < end; i++)
+        {
+            while (p && p->my_index_on_array < i)
+            {
+                p = p->next;
+            }
+            if (p && p->my_index_on_array == i)
+            {
+                assign_each_member_from_constexpr(ctx, ss, p, p, p_first, false);
+            }
+            else
+            {
+                codegen_print_zero_element(ss, &source->type, p_first);
+            }
+        }
+        if (*p_first)
+        {
+            ss_fprintf(ss, "0");
+            *p_first = false;
+        }
+
+        if (!is_top)
+        {
+            ss_fprintf(ss, "}");
+        }
+        return;
+    }
 
     /* --- Composite types: recurse member-by-member --- */
     if (object->members.head != NULL)
@@ -7389,7 +7486,7 @@ static void assign_each_member_from_constexpr(
             if (source_member)
             {
                 assign_each_member_from_constexpr(
-                    ctx, ss, dest_member, source_member, first);
+                    ctx, ss, dest_member, source_member, first, false);
             }
         }
         else
@@ -7401,7 +7498,7 @@ static void assign_each_member_from_constexpr(
             while (dest_member && source_member)
             {
                 assign_each_member_from_constexpr(
-                    ctx, ss, dest_member, source_member, first);
+                    ctx, ss, dest_member, source_member, first, false);
                 dest_member = dest_member->next;
                 source_member = source_member->next;
             }
@@ -7472,6 +7569,33 @@ static void codegen_emit_member_assignments_from_constexpr(struct codegen_ctx* c
 
         if (object_is_reference(source))
             source = object_get_referenced(source);
+
+        if (type_is_array(&source->type) && source->type.array_num_elements > 0)
+        {
+            /* only the elements that were set are stored: clear, then set them */
+            size_t size = 0;
+            if (type_get_sizeof(&source->type, &size, &ctx->options.platform) != SIZEOF_RESULT_OK)
+                throw;
+            if (!(*first))
+                ss_fprintf(oss, ", ");
+            *first = false;
+            ss_fprintf(oss, "%s(&%s, 0, %zu)", ctx->memset_function_name, dest_prefix, size);
+            ctx->memset_used = true;
+
+            for (const struct object* p = source->members.head; p; p = p->next)
+            {
+                if (is_all_zero(p))
+                {
+                    continue;
+                }
+                struct osstream member_prefix = { 0 };
+                ss_fprintf(&member_prefix, "%s[%zu]", dest_prefix, p->my_index_on_array);
+                if (member_prefix.c_str == NULL) throw;
+                codegen_emit_member_assignments_from_constexpr(ctx, oss, member_prefix.c_str, p, p, first);
+                ss_close(&member_prefix);
+            }
+            return;
+        }
 
         if (dest->members.head != NULL)
         {
@@ -7609,6 +7733,56 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
         *first = false;
 
         il_print_string(object->p_init_expression->first_token, object->p_init_expression->last_token, ss);
+        return;
+    }
+
+    if (type_is_array(&object->type) && object->type.array_num_elements > 0)
+    {
+        /* only the elements that were set are stored; the others are zero */
+        bool inner_first = true;
+        bool* p_first = first;
+        /* an array inside an object gets its own braces: then {0} for a missing element is that element, and its trailing zeros can be omitted */
+        const bool braced = object->parent != NULL;
+        if (braced)
+        {
+            if (!(*first))
+                ss_fprintf(ss, ",");
+            *first = false;
+            ss_fprintf(ss, "{");
+            p_first = &inner_first;
+        }
+
+        const size_t end = codegen_array_zeros_fit(ctx, object, codegen_array_used_end(object)) ? codegen_array_used_end(object) : 0;
+        struct object* p = object->members.head;
+        for (size_t i = 0; i < end; i++)
+        {
+            while (p && p->my_index_on_array < i)
+            {
+                p = p->next;
+            }
+            if (p && p->my_index_on_array == i)
+            {
+                object_print_initialization_list(ctx, ss, p, p_first, i + 1 == end);
+            }
+            else
+            {
+                codegen_print_zero_element(ss, &object->type, p_first);
+            }
+            if ((i + 1) % 25 == 0)
+            {
+                ss_fprintf(ss, "\n");
+            }
+        }
+        if (*p_first)
+        {
+            ss_fprintf(ss, "0");
+            *p_first = false;
+        }
+
+        if (braced)
+        {
+            ss_fprintf(ss, "}");
+        }
         return;
     }
 
@@ -7802,9 +7976,9 @@ static void assign_each_member_from_initialization(struct codegen_ctx* ctx,
             object = (struct object*)object_get_referenced(object);
         }
 
-        if (object->members.head != NULL)
+        if (object->members.head != NULL || type_is_array(&object->type))
         {
-            if (type_is_union(&object->type))
+            if (type_is_union(&object->type) && object->members.head != NULL)
             {
                 /* in C89, only the first member can be initialized */
                 struct object* member = object->members.head;
@@ -8004,6 +8178,20 @@ static void assign_each_member_from_initialization(struct codegen_ctx* ctx,
                 }
                 else
                 {
+                    if (all && initialize_objects_that_does_not_have_initializer &&
+                        type_is_array(&object->type) &&
+                        object->members.count < object->type.array_num_elements)
+                    {
+                        /* elements that were not set are not stored: clear the array, then set them */
+                        struct osstream array_name = { 0 };
+                        ss_fprintf(&array_name, "%s", declarator_name);
+                        codegen_print_designator(&array_name, object, NULL);
+                        if (array_name.c_str != NULL)
+                            emmit_clear_declarator(ctx, ss, array_name.c_str, &object->type);
+                        ss_close(&array_name);
+                        initialize_objects_that_does_not_have_initializer = false;
+                    }
+
                     struct object* member = object->members.head;
                     while (member)
                     {
@@ -8226,7 +8414,8 @@ static void print_initializer(struct codegen_ctx* ctx,
                         oss,
                         &p_init_declarator->p_declarator->object, /* destination - drives structure traversal */
                         &p_init_declarator->initializer->assignment_expression->object, /* source      - provides the values        */
-                        &first);
+                        &first,
+                        true);
                     ss_fprintf(oss, "};\n");
 
                     //we can use memcopy
@@ -8927,7 +9116,8 @@ static void d_print_struct(struct codegen_ctx* ctx, struct osstream* ss, struct 
 
                     ss_fprintf(&body, IDENTATION_STR);
 
-                    if (type_is_array(&member_declarator->declarator->object.type) &&
+                    if (!ctx->options.platform.code_flexible_array_member &&
+                        type_is_array(&member_declarator->declarator->object.type) &&
                         member_declarator->declarator->object.type.array_num_elements == 0)
                     {
                         //Flexible array members - we print as [1] instead

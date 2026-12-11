@@ -1,6 +1,6 @@
 #pragma flow enable
 
-/* the caller's restrict check needs only the flow: a pointer parameter always points to an object, with or without nullable */
+/* the caller's restrict check needs only the flow: a pointer parameter is any value, no annotations */
 
 struct X { int i; };
 
@@ -37,8 +37,11 @@ void different_locals(void)
     copy(&x, &y);
 }
 
-struct S { struct X* _Notnull p; };
+struct S { struct X* p; };
 void same_member_pointer(struct S* s)
 {
-    copy(s->p, s->p); //lint 101
+    if (s)
+    {
+        copy(s->p, s->p); //lint 101
+    }
 }

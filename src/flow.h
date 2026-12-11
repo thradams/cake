@@ -195,6 +195,9 @@ struct flow_ctx
 
     struct flow_allocated_object_arena allocated_object_arena;
     struct flow_branch_arena flow_branch_arena;
+    struct object** _Owner p_arrays_with_rest; /* arrays that got a rest element (flow_array_rest), in order; the rests are removed after each declaration */
+    int arrays_with_rest_size;
+    int arrays_with_rest_capacity;
     struct flow_branch* p_current_flow_branch;
     int next_branch_id;
 

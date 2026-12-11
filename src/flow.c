@@ -842,7 +842,223 @@ static void flow_visit_secondary_block(struct flow_ctx* ctx, struct secondary_bl
     flow_visit_statement(ctx, p_secondary_block->statement);
 }
 
+static void flow_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token);
+
+/* while a declaration is analysed, an array flow tracks ends with its rest (OBJECT_ARRAY_REST_INDEX), the elements not made yet; flow_array_element makes one from it */
+
+/* the rest of the array, NULL when it has none */
+static struct object* flow_array_rest_of(struct object* p_array)
+{
+    struct object* p_tail = p_array->members.tail;
+    if (p_tail != NULL && p_tail->my_index_on_array == OBJECT_ARRAY_REST_INDEX)
+    {
+        return p_tail;
+    }
+    return NULL;
+}
+
+/* the rest of the array, made when missing; NULL when every element is set or the array is not one flow tracks */
+static struct object* flow_array_rest(struct flow_ctx* ctx, struct object* p_array)
+{
+    struct object* p_rest = flow_array_rest_of(p_array);
+    if (p_rest != NULL ||
+        ctx->stopped ||
+        !type_is_array(&p_array->type) ||
+        p_array->type.array_num_elements == 0 ||
+        p_array->members.count >= p_array->type.array_num_elements)
+    {
+        return p_rest;
+    }
+
+    if (ctx->arrays_with_rest_size == ctx->arrays_with_rest_capacity)
+    {
+        const int new_capacity = grow_int(ctx->arrays_with_rest_capacity, 16, sizeof(struct object*));
+        struct object** _Owner p_new = NULL;
+        if (new_capacity != ctx->arrays_with_rest_capacity)
+        {
+            p_new = realloc(ctx->p_arrays_with_rest, new_capacity * sizeof(struct object*));
+        }
+        if (p_new == NULL)
+        {
+            flow_stop_out_of_memory(ctx);
+            return NULL;
+        }
+        ctx->p_arrays_with_rest = p_new; //lint 26 (realloc semantics)
+        ctx->arrays_with_rest_capacity = new_capacity;
+    }
+
+    int errnoarg = 0;
+    p_rest = object_array_get_or_add(p_array, OBJECT_ARRAY_REST_INDEX, &errnoarg, &ctx->ctx->options.platform);
+    if (p_rest == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+        return NULL;
+    }
+    ctx->p_arrays_with_rest[ctx->arrays_with_rest_size] = p_array; //lint 33
+    ctx->arrays_with_rest_size++;
+    return p_rest;
+}
+
+/* the rests of p_object and of every array in it */
+static void flow_make_array_rests(struct flow_ctx* ctx, struct object* p_object)
+{
+    flow_array_rest(ctx, p_object);
+    for (struct object* p_member = p_object->members.head; p_member != NULL; p_member = p_member->next)
+    {
+        flow_make_array_rests(ctx, p_member);
+    }
+}
+
+/* removes every rest (see flow_array_rest), inner arrays first */
+static void flow_remove_array_rests(struct flow_ctx* ctx)
+{
+    for (int i = ctx->arrays_with_rest_size - 1; i >= 0; i--)
+    {
+        object_array_delete_element(ctx->p_arrays_with_rest[i], OBJECT_ARRAY_REST_INDEX); //lint 33
+    }
+    ctx->arrays_with_rest_size = 0;
+}
+
+/* p_object is about to be destroyed: forgets the arrays in it that have a rest */
+static void flow_forget_array_rests_in(struct flow_ctx* ctx, const struct object* p_object)
+{
+    int size = 0;
+    for (int i = 0; i < ctx->arrays_with_rest_size; i++)
+    {
+        struct object* p_array = ctx->p_arrays_with_rest[i]; //lint 33
+        const struct object* p_it = p_array;
+        while (p_it != NULL && p_it != p_object)
+        {
+            p_it = p_it->parent;
+        }
+        if (p_it == NULL)
+        {
+            ctx->p_arrays_with_rest[size] = p_array; //lint 33
+            size++;
+        }
+    }
+    ctx->arrays_with_rest_size = size;
+}
+
+/* gives p_to the shape of p_from (the same elements and rests in its arrays) */
+static void flow_array_mirror(struct flow_ctx* ctx, struct object* p_to, struct object* p_from)
+{
+    if (type_is_array(&p_from->type))
+    {
+        for (struct object* p_from_member = p_from->members.head; p_from_member != NULL; p_from_member = p_from_member->next)
+        {
+            struct object* p_to_member = NULL;
+            if (p_from_member->my_index_on_array == OBJECT_ARRAY_REST_INDEX)
+            {
+                p_to_member = flow_array_rest(ctx, p_to);
+            }
+            else
+            {
+                int errnoarg = 0;
+                p_to_member = object_array_get_or_add(p_to, p_from_member->my_index_on_array, &errnoarg, &ctx->ctx->options.platform);
+            }
+            if (p_to_member != NULL)
+            {
+                flow_array_mirror(ctx, p_to_member, p_from_member);
+            }
+        }
+        return;
+    }
+
+    struct object* p_to_member = p_to->members.head;
+    for (struct object* p_from_member = p_from->members.head;
+         p_from_member != NULL && p_to_member != NULL;
+         p_from_member = p_from_member->next, p_to_member = p_to_member->next)
+    {
+        flow_array_mirror(ctx, p_to_member, p_from_member);
+    }
+}
+
+/* in map m, p_to (same shape as p_from) gets a copy of each entry p_from has in m itself */
+static void flow_copy_own_entries(struct flow_ctx* ctx, struct flow_branch* m, const struct object* p_to, const struct object* p_from)
+{
+    if (flow_branch_copy_own_entry(m, p_to, p_from) != 0)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+
+    const struct object* p_to_member = p_to->members.head;
+    for (const struct object* p_from_member = p_from->members.head;
+         p_from_member != NULL && p_to_member != NULL;
+         p_from_member = p_from_member->next)
+    {
+        if (type_is_array(&p_from->type))
+        {
+            /* the arrays have the same indexes (flow_array_mirror), p_to's may have more */
+            while (p_to_member != NULL && p_to_member->my_index_on_array < p_from_member->my_index_on_array)
+            {
+                p_to_member = p_to_member->next;
+            }
+            if (p_to_member == NULL || p_to_member->my_index_on_array != p_from_member->my_index_on_array)
+            {
+                continue;
+            }
+        }
+        flow_copy_own_entries(ctx, m, p_to_member, p_from_member);
+        p_to_member = p_to_member->next;
+    }
+}
+
+/* the element `index` of the array, made from its rest when missing; NULL past the end */
+static struct object* flow_array_element(struct flow_ctx* ctx, struct object* _Opt p_array, size_t index)
+{
+    if (p_array == NULL)
+    {
+        return NULL;
+    }
+
+    struct object* p_element = object_array_get(p_array, index);
+    if (p_element != NULL || !type_is_array(&p_array->type) || p_array->type.array_num_elements == 0)
+    {
+        return p_element; /* an array of unknown size has only the elements that were set */
+    }
+
+    struct object* p_rest = flow_array_rest_of(p_array);
+    int errnoarg = 0;
+    p_element = object_array_get_or_add(p_array, index, &errnoarg, &ctx->ctx->options.platform);
+    if (p_element == NULL)
+    {
+        if (errnoarg != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
+        return NULL;
+    }
+
+    if (p_rest != NULL)
+    {
+        /* the element was the rest until now, in every map */
+        flow_array_mirror(ctx, p_element, p_rest);
+        for (int i = 0; i < ctx->flow_branch_arena.size; i++)
+        {
+            flow_copy_own_entries(ctx, ctx->flow_branch_arena.data[i], p_element, p_rest); //lint 33
+        }
+    }
+    return p_element;
+}
+
+/* make_object, with the rests of its arrays (none for MAKE_STATE_ANY_LAZY_ARRAYS) */
+static void flow_make_object(struct flow_ctx* ctx, const struct type* p_type, struct object* p_object, enum make_state make_state)
+{
+    make_object(p_type, p_object, make_state, &ctx->ctx->options.platform);
+    if (make_state != MAKE_STATE_ANY_LAZY_ARRAYS)
+    {
+        flow_make_array_rests(ctx, p_object);
+    }
+}
+
 static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token)
+{
+    flow_make_array_rests(ctx, p_object);
+    flow_object_init_r(ctx, p_object, p_token);
+}
+
+static void flow_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token)
 {
     if (ctx->p_current_flow_branch == NULL)
     {
@@ -872,7 +1088,7 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
         struct object*  p_object_it = p_object->members.head;
         for (; p_object_it; p_object_it = p_object_it->next)
         {
-            flow_object_init(ctx, p_object_it, p_token);
+            flow_object_init_r(ctx, p_object_it, p_token);
         }
 
         return;
@@ -880,12 +1096,15 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
 
     enum flow_relation relation = FLOW_RELATION_UNINITIALIZED;
     bool value_not_tracked = false;
+    bool pointer_nonzero_constant = false;
 
     struct flow_alternative value = { 0 };
     if (type_is_pointer(&p_object->type))
     {
+        /* .p is NULL or a real object: a nonzero constant (T*)10 is non-null with unknown target */
         value.value_kind = FLOW_VALUE_KIND_PTR;
-        value.value.p = (void*)integer128_to_ull(p_object->value.host_integer128);
+        value.value.p = NULL;
+        pointer_nonzero_constant = integer128_to_ull(p_object->value.host_integer128) != 0;
     }
     else if (p_object->state == CONSTANT_VALUE_STATE_CONSTANT || p_object->state == CONSTANT_VALUE_EQUAL)
     {
@@ -914,7 +1133,7 @@ static void flow_object_init(struct flow_ctx* ctx, struct object* p_object, cons
 
         case CONSTANT_VALUE_STATE_CONSTANT:
         case CONSTANT_VALUE_EQUAL:
-            relation = value_not_tracked ? FLOW_RELATION_ANY : FLOW_RELATION_EQUAL;
+            relation = value_not_tracked ? FLOW_RELATION_ANY : pointer_nonzero_constant ? FLOW_RELATION_NOT_EQUAL : FLOW_RELATION_EQUAL;
         break;
 
         case CONSTANT_VALUE_STATE_ANY:
@@ -1030,7 +1249,7 @@ static bool flow_seed_pointer_new(struct flow_ctx* ctx,
             p_pointed = flow_ctx_object_new(ctx);
             if (p_pointed != NULL)
             {
-                make_object(p_pointed_type, p_pointed, make_state, &ctx->ctx->options.platform);
+                flow_make_object(ctx, p_pointed_type, p_pointed, make_state);
             }
         }
 
@@ -1184,10 +1403,12 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
         /*parameter are any by default*/
         relation = FLOW_RELATION_ANY;
 
-        /* Pointer parameter initial state (independent of #pragma safety): non-null at entry unless _Opt => that object only, pointee ANY; _Opt => two correlated null/non-null alternatives (below). */
+        /* Pointer parameter initial state: with #pragma safety, non-null at entry unless _Opt => that object only, pointee ANY; _Opt => two correlated null/non-null alternatives (below). */
         if (p_type != NULL &&
                 (type_is_pointer(p_type) || type_is_array(p_type)) &&
                 /* only the parameter itself is non-null unless _Opt; members and pointees are nullable unless _Notnull */
+                /* without -safety (standard code) there are no annotations and nothing is assumed non-null */
+                ctx->ctx->options.enable_cake_contracts &&
                 ((p_type->storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER) ? !type_is_opt(p_type) : type_is_nonnull(p_type)) &&
                 !in_dtor)
         {
@@ -1328,7 +1549,8 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
         if (relation == FLOW_RELATION_ANY &&
                 p_type != NULL &&
                 type_is_pointer(p_type) &&
-                ((ctx->ctx->options.enable_cake_contracts && !type_is_nonnull(p_type)) || in_dtor)) /* without contracts the code has no annotations: assume nothing, stay ANY */
+                ((ctx->ctx->options.enable_cake_contracts && !type_is_nonnull(p_type)) || in_dtor ||
+                 (!ctx->ctx->options.enable_cake_contracts && depth == 0))) /* without contracts the parameter itself may be null; deeper pointers stay ANY */
         {
             /* p = new_opt() */
             struct flow_key_alternatives* ep = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
@@ -1382,7 +1604,7 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 {
                     a.value_kind = FLOW_VALUE_KIND_PTR;
                     a.value.p = NULL;
-                    a.value_relation = (type_is_nonnull(&p_pointed->type) && !in_dtor) ? FLOW_RELATION_NOT_EQUAL : FLOW_RELATION_ANY;
+                    a.value_relation = (ctx->ctx->options.enable_cake_contracts && type_is_nonnull(&p_pointed->type) && !in_dtor) ? FLOW_RELATION_NOT_EQUAL : FLOW_RELATION_ANY;
                 }
                 if (flow_alternatives_add(&eo->alternatives, &a) != 0)
                 {
@@ -1469,6 +1691,12 @@ static void flow_visit_init_declarator(struct flow_ctx* ctx, struct init_declara
     const bool is_static_without_initializer =
         p_init_declarator->initializer == NULL &&
         !is_automatic_variable(p_init_declarator->p_declarator->object.type.storage_class_specifier_flags);
+
+    if (is_static_without_initializer && !type_is_function(&p_init_declarator->p_declarator->object.type))
+    {
+        /* seeded on first use, but its arrays get their rests here */
+        flow_make_array_rests(ctx, &p_init_declarator->p_declarator->object);
+    }
 
     if (!type_is_function(&p_init_declarator->p_declarator->object.type) &&
             !is_static_without_initializer)
@@ -1784,6 +2012,71 @@ static void flow_check_logical_known_at_compile_time(struct flow_ctx* ctx, const
 
 static void flow_check_limits(struct flow_ctx* ctx, const struct token* p_token);
 
+/* first item of a secondary block that is a compound statement; NULL otherwise: only a compound reports warning 68, as in flow_visit_compound_statement */
+static const struct token* flow_secondary_block_first_token(const struct secondary_block* p_block)
+{
+    const struct unlabeled_statement* p_unlabeled = p_block->statement->unlabeled_statement;
+    if (p_unlabeled != NULL &&
+        p_unlabeled->primary_block != NULL &&
+        p_unlabeled->primary_block->compound_statement != NULL)
+    {
+        const struct block_item* p_head = p_unlabeled->primary_block->compound_statement->block_item_list.head;
+        return (p_head != NULL && p_head->label == NULL) ? p_head->first_token : NULL;
+    }
+    return NULL;
+}
+
+/* visits an arm of an if; an arm its condition never takes is reported here, naming the condition */
+static void flow_visit_if_arm(struct flow_ctx* ctx,
+                              struct flow_branch* _Opt p_arm,
+                              const struct flow_branch* _Opt p_before,
+                              struct secondary_block* _Opt p_block,
+                              const struct expression* _Opt p_condition,
+                              bool is_true_arm,
+                              bool other_arm_reachable)
+{
+    /* when both arms are dead the condition itself ends the path: not "never true", the block reports it */
+    if (p_arm != NULL && p_arm->is_unreachable && p_arm != p_before && other_arm_reachable &&
+        p_before != NULL && !p_before->is_unreachable &&
+        p_block != NULL && p_condition != NULL)
+    {
+        const struct token* p_first = flow_secondary_block_first_token(p_block);
+        if (p_first == NULL)
+        {
+            /* no item to report: visited as before */
+            ctx->p_current_flow_branch = p_arm;
+            flow_visit_secondary_block(ctx, p_block);
+            return;
+        }
+        const struct marker m = { .p_token_begin = p_first, .p_token_end = p_first };
+        struct osstream cond_ss = { 0 };
+        flow_expression_to_string(p_condition, &cond_ss);
+        /* a pointer is said null or non-null, as in the "Assuming" notes */
+        const char* never;
+        if (type_is_pointer(&p_condition->object.type))
+            never = is_true_arm ? "is always null" : "is never null";
+        else
+            never = is_true_arm ? "is never true" : "is never false";
+        if (diagnostic(W_FLOW_UNREACHABLE_CODE, ctx->ctx, NULL, &m,
+                       "unreachable code: '%s' %s",
+                       cond_ss.c_str ? cond_ss.c_str : "", never))
+        {
+            const struct marker cond_marker = { .p_token_begin = p_condition->first_token, .p_token_end = p_condition->last_token };
+            diagnostic(W_LOCATION, ctx->ctx, NULL, &cond_marker, "see '%s'", cond_ss.c_str ? cond_ss.c_str : "");
+        }
+        ss_close(&cond_ss);
+
+        /* the body runs under a dead child, so the block does not report it again */
+        struct flow_branch* p_dead = flow_ctx_arena_new_dead(ctx, p_arm, is_true_arm ? FLOW_BRANCH_TRUE_BRANCH : FLOW_BRANCH_FALSE_BRANCH);
+        if (p_dead != NULL)
+        {
+            p_arm = p_dead;
+        }
+    }
+    ctx->p_current_flow_branch = p_arm;
+    flow_visit_secondary_block(ctx, p_block);
+}
+
 static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_statement* p_selection_statement)
 {
     try
@@ -1890,8 +2183,7 @@ static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_state
         }
 
         const struct flow_branch* p_only_arm = NULL;
-        ctx->p_current_flow_branch = cond_pair.p_true;
-        flow_visit_secondary_block(ctx, p_selection_statement->secondary_block);
+        flow_visit_if_arm(ctx, cond_pair.p_true, p_before, p_selection_statement->secondary_block, p_if_cond, true, !cond_always_true);
 
         /* an arm whose every path jumped away is unreachable at its end, also without a trailing jump (an endless loop, a switch that returns in every case) */
         const bool true_reached_the_end = !cond_always_false &&
@@ -1900,8 +2192,7 @@ static void flow_visit_if_statement(struct flow_ctx* ctx, struct selection_state
 
         if (p_selection_statement->else_secondary_block_opt)
         {
-            ctx->p_current_flow_branch = cond_pair.p_false;
-            flow_visit_secondary_block(ctx, p_selection_statement->else_secondary_block_opt);
+            flow_visit_if_arm(ctx, cond_pair.p_false, p_before, p_selection_statement->else_secondary_block_opt, p_if_cond, false, !cond_always_false);
 
             /* the merges of a long else-if chain run back to back, with no block item between them */
             flow_check_limits(ctx, p_selection_statement->first_token);
@@ -3689,10 +3980,7 @@ static void flow_apply_pointee_param_effect(struct flow_ctx* ctx,
     ss_close(&arg_ss);
 }
 
-/*
-    Makes the elements of a parameter pointee's array (MAKE_STATE_ANY_LAZY_ARRAYS),
-    seeded at the function root as they would have been on entry.
-*/
+/* the rest of a parameter pointee's array (MAKE_STATE_ANY_LAZY_ARRAYS), seeded at the function root as it would have been on entry */
 static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Opt p_array, const struct token* _Opt p_token)
 {
     if (p_array == NULL ||
@@ -3709,31 +3997,11 @@ static void flow_make_lazy_array(struct flow_ctx* ctx, struct object* _Opt p_arr
         ctx->p_current_flow_branch = p_branch;
     }
 
-    struct type item_type = get_array_item_type(&p_array->type);
-    try
+    struct object* p_rest = flow_array_rest(ctx, p_array);
+    if (p_rest != NULL)
     {
-        const unsigned long long max_elements = p_array->type.array_num_elements > 1000 ? 1000 : p_array->type.array_num_elements;
-        for (unsigned long long k = 0; k < max_elements; k++)
-        {
-            struct object* _Owner p_new_element = calloc(1, sizeof(struct object));
-            if (p_new_element == NULL)
-            {
-                throw;
-            }
-            char designator[200] = { 0 };
-            snprintf(designator, sizeof designator, "%s[%llu]", p_array->member_designator ? p_array->member_designator : "", k);
-            make_object_with_member_designator(&item_type, p_new_element, designator, MAKE_STATE_ANY_LAZY_ARRAYS, &ctx->ctx->options.platform);
-            p_new_element->parent = p_array;
-            flow_parameter_object_init_r(ctx, p_new_element, &p_new_element->type, p_new_element->member_designator, p_token, 1, false);
-            object_list_push(&p_array->members, p_new_element);
-        }
+        flow_parameter_object_init_r(ctx, p_rest, &p_rest->type, p_rest->member_designator, p_token, 1, false);
     }
-    catch
-    {
-        /* the array is missing elements */
-        flow_stop_out_of_memory(ctx);
-    }
-    type_destroy(&item_type);
     ctx->p_current_flow_branch = p_current;
 }
 
@@ -3762,7 +4030,7 @@ static const struct flow_key_alternatives* flow_pointee_resolve_at(struct flow_c
             {
                 /* make_object, not flow_object_init: an _Opt member is not asserted possibly null, so `if (p->q)` can narrow it (safety-049) */
                 struct type pointed_type = type_remove_pointer(p_pointer_type);
-                make_object(&pointed_type, p_new_pointee, MAKE_STATE_ANY, &ctx->ctx->options.platform);
+                flow_make_object(ctx, &pointed_type, p_new_pointee, MAKE_STATE_ANY);
                 type_destroy(&pointed_type);
             }
             *pp_pointee = p_new_pointee;
@@ -3967,10 +4235,49 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                 */
                 const bool union_init = flow_union_is_initialized(ctx, p_object_src);
 
+                if (type_is_array(&p_object_dest->type) && type_is_array(&p_object_src->type))
+                {
+                    /* each side gets the elements the other has, so they pair up by index (the rests last) */
+                    for (const struct object* m = p_object_src->members.head; m != NULL; m = m->next)
+                    {
+                        if (m->my_index_on_array != OBJECT_ARRAY_REST_INDEX)
+                        {
+                            flow_array_element(ctx, (struct object*)p_object_dest, m->my_index_on_array);
+                        }
+                    }
+                    for (const struct object* m = p_object_dest->members.head; m != NULL; m = m->next)
+                    {
+                        if (m->my_index_on_array != OBJECT_ARRAY_REST_INDEX)
+                        {
+                            flow_array_element(ctx, (struct object*)p_object_src, m->my_index_on_array);
+                        }
+                    }
+                }
+
                 const struct object* member_dest = p_object_dest->members.head;
-                const struct object* member_src = p_object_src->members.head;
+                const struct object* member_src = p_object_src->members.head; //lint 31 31 31
                 while (member_src && member_dest)
                 {
+                    if (member_src->my_index_on_array == OBJECT_ARRAY_REST_INDEX &&
+                        member_dest->my_index_on_array == OBJECT_ARRAY_REST_INDEX &&
+                        p_object_src->type.array_num_elements != p_object_dest->type.array_num_elements)
+                    {
+                        break; /* the rests stand for different elements: `char s[512] = "";` */
+                    }
+                    if (type_is_array(&p_object_dest->type) &&
+                        member_src->my_index_on_array != member_dest->my_index_on_array)
+                    {
+                        /* sparse arrays: the elements pair up by index, not by position */
+                        if (member_src->my_index_on_array < member_dest->my_index_on_array)
+                        {
+                            member_src = member_src->next;
+                        }
+                        else
+                        {
+                            member_dest = member_dest->next;
+                        }
+                        continue;
+                    }
                     if (!(union_init && !flow_object_has_initialized_state(ctx, member_src)))
                         flow_check_object_init_assigment(ctx, p_expression, member_dest, member_src, init_type, dtor_here, view_here);
                     member_src = member_src->next;
@@ -4015,12 +4322,12 @@ static void flow_check_object_init_assigment(struct flow_ctx* ctx,
                     continue;
                 }
                 /* each array on its own path (c ? a : b) */
-                const struct object* p_array = p_src_alt->value.p;
+                const struct object* p_first = flow_array_element(ctx, (struct object*)p_src_alt->value.p, 0);
                 struct flow_alternative a =
                 {
                     .value_kind = FLOW_VALUE_KIND_PTR,
-                    .value = {.p = p_array->members.head},
-                    .value_relation = p_array->members.head ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL,
+                    .value = {.p = p_first},
+                    .value_relation = p_first != NULL ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL,
                     .imaginary = FLOW_IMAGINARY_NONE,
                     .p_origin_map = ctx->p_current_flow_branch,
                     .p_origin_token = p_expression->first_token
@@ -4877,7 +5184,7 @@ static void flow_apply_alloc_contract_to_dest(struct flow_ctx* ctx,
         if (p_pointed != NULL)
         {
             const struct token* p_token = p_src_expression->first_token;
-            make_object(&pointed_type, p_pointed, MAKE_STATE_ANY, &ctx->ctx->options.platform);
+            flow_make_object(ctx, &pointed_type, p_pointed, MAKE_STATE_ANY);
             if (want_zero)
             {
                 if (flow_branch_set_object_zero(ctx->p_current_flow_branch, p_pointed, p_token) != 0)
@@ -5470,7 +5777,7 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
             }
 
             struct object param_object = { 0 };
-            make_object(p_param_type, &param_object, MAKE_STATE_UNITIALIZED, &ctx->ctx->options.platform);
+            flow_make_object(ctx, p_param_type, &param_object, MAKE_STATE_UNITIALIZED);
 
             const struct expression* p_saved_owner_sink = ctx->p_owner_sink;
             ctx->p_owner_sink = flow_owner_sink_of(p_param_type, p_arg_expr);
@@ -5485,6 +5792,7 @@ static struct flow_branch* flow_visit_function_arguments(struct flow_ctx* ctx,
 
             p_current_argument = p_current_argument->next;
             p_current_parameter_type = p_current_parameter_type ? p_current_parameter_type->next : NULL;
+            flow_forget_array_rests_in(ctx, &param_object);
             object_destroy(&param_object);
             type_destroy(&variadic_type);
         }
@@ -5863,7 +6171,8 @@ static int narrow_value_by_constant(const struct flow_alternative* alt,
                                      struct flow_alternatives* false_alts,
                                      const struct flow_branch* _Opt origin,
                                      const struct token* _Opt p_token,
-                                     bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */)
+                                     bool object_is_pointer /* an unknown value of a pointer narrows to a pointer */,
+                                     bool c_is_address /* c came from a pointer value: NULL or a real object */)
 {
     int error = 0;
     if (alt->value_relation == FLOW_RELATION_UNINITIALIZED)
@@ -5894,6 +6203,18 @@ static int narrow_value_by_constant(const struct flow_alternative* alt,
     }
     else
     {
+        return error;
+    }
+
+    /* a pointer compared with a nonzero integer, e.g. p == (T*)10: .p must stay NULL or a real object, so keep alt on both sides */
+    if (is_ptr && c != 0 && !c_is_address)
+    {
+        struct flow_alternative t = flow_alt_narrowed(alt, origin, p_token);
+        struct flow_alternative f = flow_alt_narrowed(alt, origin, p_token);
+        if (flow_alternatives_add(true_alts, &t) != 0 || flow_alternatives_add(false_alts, &f) != 0)
+        {
+            error = ENOMEM;
+        }
         return error;
     }
 
@@ -6493,7 +6814,8 @@ static void flow_narrow_operand(struct flow_ctx* ctx,
                 if (is_equality)
                 {
                     if (narrow_value_by_constant(p_value, c, op == EXPR_EQUALITY_EQUAL,
-                                                 &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */) != 0)
+                                                 &true_alts, &false_alts, p_true, p_token, false /* TODO type_is_pointer(&obj->type): failing/parameter-alias-ended-member-after-call.c */,
+                                                 p_constants->is_pointer) != 0)
                     {
                         flow_stop_out_of_memory(ctx);
                     }
@@ -8096,7 +8418,7 @@ static void flow_evaluate_binary_arithmetic(struct flow_ctx* ctx,
                                     new_index >= 0 &&
                                     new_index < (long long)p_base_array->type.array_num_elements)
                                 {
-                                    p_new_element = object_get_member(p_base_array, (size_t)new_index);
+                                    p_new_element = flow_array_element(ctx, (struct object*)p_base_array, (size_t)new_index);
                                 }
 
                                 /* unknown or one past the end: a non-null pointer of unknown target */
@@ -8316,15 +8638,19 @@ static bool flow_cast_one_value(struct flow_ctx* ctx,
             A void-typed fabricated pointee is re-fabricated with the cast's target
             pointee type, so `->member` resolves.
         */
-        if (tagged.value.p != NULL && type_is_void(&tagged.value.p->type))
+        if (tagged.value.p != NULL)
         {
             struct type target_pointee = type_remove_pointer(p_target_type);
-            if (!type_is_void(&target_pointee))
+            /* also a struct pointee of another type: its members are not the source's (cast-struct-pointer-other-type.c) */
+            if (!type_is_void(&target_pointee) &&
+                (type_is_void(&tagged.value.p->type) ||
+                 (type_is_struct_or_union(&target_pointee) &&
+                  !type_is_same(&target_pointee, &tagged.value.p->type, false))))
             {
                 struct object* p_new = flow_ctx_object_new(ctx);
                 if (p_new != NULL)
                 {
-                    make_object(&target_pointee, p_new, MAKE_STATE_ANY, &ctx->ctx->options.platform);
+                    flow_make_object(ctx, &target_pointee, p_new, MAKE_STATE_ANY);
                     tagged.value.p = p_new;
                 }
             }
@@ -8490,7 +8816,8 @@ static void flow_check_dereferenced_value(struct flow_ctx* ctx,
         ctx->pending_ended_report_line = ended_line;
     }
 
-    if (flow_value_may_be_null_here(ctx, p_value))
+    if (ctx->ctx->options.enable_cake_contracts && /* null dereference is reported only with safety */
+            flow_value_may_be_null_here(ctx, p_value))
     {
         struct osstream name_ss = { 0 };
         flow_expression_to_string(p_expression, &name_ss);
@@ -8792,7 +9119,8 @@ static bool flow_arrow_member_of_value(struct flow_ctx* ctx,
     assert(p_expression->left != NULL);
 
     /* a member with no object behind it: each read is a new temporary, so a test cannot hold for the next read and is not required */
-    if (flow_value_may_be_null_here(ctx, p_value) && (has_object || p_value->value_relation != FLOW_RELATION_ANY))
+    if (ctx->ctx->options.enable_cake_contracts && /* null dereference is reported only with safety */
+            flow_value_may_be_null_here(ctx, p_value) && (has_object || p_value->value_relation != FLOW_RELATION_ANY))
     {
         struct osstream name_ss = { 0 };
         flow_expression_to_string(p_expression->left, &name_ss);
@@ -8933,10 +9261,16 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         declaration has a fresh map): seed its value.
                     */
                     struct flow_alternative value = { 0 };
+                    enum flow_relation relation = FLOW_RELATION_EQUAL;
                     if (type_is_pointer(&p_obj->type))
                     {
+                        /* .p is NULL or a real object: a nonzero constant (T*)10 is non-null with unknown target */
                         value.value_kind = FLOW_VALUE_KIND_PTR;
-                        value.value.p = (void*)(uintptr_t)integer128_to_ull(p_obj->value.host_integer128);
+                        value.value.p = NULL;
+                        if (integer128_to_ull(p_obj->value.host_integer128) != 0)
+                        {
+                            relation = FLOW_RELATION_NOT_EQUAL;
+                        }
                     }
                     else if (type_is_signed(&p_obj->type))
                     {
@@ -8956,7 +9290,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     {
                         .value_kind = value.value_kind,
                         .value = value.value,
-                        .value_relation = FLOW_RELATION_EQUAL,
+                        .value_relation = relation,
                         .imaginary = FLOW_IMAGINARY_NONE,
                         .p_origin_map = ctx->p_current_flow_branch,
                         .p_origin_token = p_expression->first_token
@@ -9035,7 +9369,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 /* the literal is a static const array made on demand: decay points into it */
                 struct object* p_literal = flow_ctx_object_new(ctx);
                 if (p_literal == NULL) throw;
-                make_object(&p_expression->object.type, p_literal, MAKE_STATE_ANY, &ctx->ctx->options.platform);
+                flow_make_object(ctx, &p_expression->object.type, p_literal, MAKE_STATE_ANY);
 
                 struct flow_key_alternatives* p_entry = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, &p_expression->object);
                 if (p_entry == NULL) throw;
@@ -9379,7 +9713,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                     const long long position = (long long)base_index + known_index;
                                     if (position >= 0)
                                     {
-                                        p_element = object_get_member(p_base_array, (size_t)position);
+                                        p_element = flow_array_element(ctx, (struct object*)p_base_array, (size_t)position);
                                     }
                                 }
                                 else if (known_index == 0)
@@ -9613,7 +9947,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         {
                             flow_make_lazy_array(ctx, (struct object*)p_left_alternative->value.p, p_expression->first_token);
 
-                            struct object* p_element = object_get_member(p_left_alternative->value.p, (size_t)index);
+                            struct object* p_element = flow_array_element(ctx, (struct object*)p_left_alternative->value.p, (size_t)index);
                             if (p_element == NULL)
                                 continue;
 
@@ -9753,7 +10087,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                             {
                                 continue;
                             }
-                            if (flow_alternative_can_be_zero(p_alt) &&
+                            if (ctx->ctx->options.enable_cake_contracts && /* null dereference is reported only with safety */
+                                flow_alternative_can_be_zero(p_alt) &&
                                 (p_alt->value_relation != FLOW_RELATION_ANY ||
                                  !type_is_nonnull(&p_expression->left->object.type)) &&
                                 flow_value_on_path(p_alt, ctx->p_current_flow_branch))
@@ -10217,7 +10552,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 }
                                 struct object* p_new_element =
                                     new_index >= 0 && new_index < (long long)p_array->type.array_num_elements ?
-                                    object_get_member(p_array, (size_t)new_index) : NULL;
+                                    flow_array_element(ctx, (struct object*)p_array, (size_t)new_index) : NULL;
                                 a.value.p = p_new_element;
                                 a.value_relation = p_new_element != NULL ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL;
                                 a.p_origin_token = p_expression->first_token;
@@ -10230,7 +10565,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 if (p_fresh != NULL)
                                 {
                                     struct type pointed_type = type_remove_pointer(&p_operand->object.type); //lint 33 assert line 7947, 7952
-                                    make_object(&pointed_type, p_fresh, MAKE_STATE_ANY, &ctx->ctx->options.platform);
+                                    flow_make_object(ctx, &pointed_type, p_fresh, MAKE_STATE_ANY);
                                     type_destroy(&pointed_type);
                                     a.value.p = p_fresh;
                                 }
@@ -10455,7 +10790,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                     const struct flow_alternative* p_right_alt = p_right_alternatives->alternatives.data[i]; //lint 33
 
                     /* direct pointer value, like *(int*)0 */
-                    if (p_right_alt->value_kind != FLOW_VALUE_KIND_REF &&
+                    if (ctx->ctx->options.enable_cake_contracts && /* null dereference is reported only with safety */
+                        p_right_alt->value_kind != FLOW_VALUE_KIND_REF &&
                         p_right_alt->value_relation != FLOW_RELATION_ANY &&
                         flow_alternative_can_be_zero(p_right_alt) &&
                         !ctx->expression_is_not_evaluated &&
@@ -10478,7 +10814,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                         type_is_array(&p_right_alt->value.p->type))
                     {
                         flow_make_lazy_array(ctx, (struct object*)p_right_alt->value.p, p_expression->first_token);
-                        const struct object* p_first_element = object_get_member(p_right_alt->value.p, 0);
+                        const struct object* p_first_element = flow_array_element(ctx, (struct object*)p_right_alt->value.p, 0);
                         if (p_first_element != NULL)
                         {
                             struct flow_alternative a =
@@ -11704,8 +12040,8 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                                 /* an array arm decays to its own element 0 */
                                 struct flow_alternative decayed = *a;
                                 decayed.value_kind = FLOW_VALUE_KIND_PTR;
-                                decayed.value.p = a->value.p->members.head;
-                                decayed.value_relation = a->value.p->members.head ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL;
+                                decayed.value.p = flow_array_element(ctx, (struct object*)a->value.p, 0);
+                                decayed.value_relation = decayed.value.p != NULL ? FLOW_RELATION_EQUAL : FLOW_RELATION_NOT_EQUAL;
                                 if (flow_alternatives_add(&result, &decayed) != 0)
                                 {
                                     flow_stop_out_of_memory(ctx);
@@ -13127,6 +13463,18 @@ static void flow_check_exiting_object_r(struct flow_ctx* ctx,
                 continue;
             }
 
+            /* an array parameter is a pointer: what it refers to belongs to the caller */
+            if (p_alternative->value_kind == FLOW_VALUE_KIND_REF && (p_obj->type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER))
+            {
+                /*
+                    char* f(char buffer[2]) {
+                        buffer[0] = 0;
+                        return buffer;
+                    }
+                */
+                continue;
+            }
+
             int line = 0;
 
             /* an _Owner pointer may be left released, but what a live pointee holds still reaches the caller (issue #512) */
@@ -13295,7 +13643,8 @@ static void flow_check_exiting_objects(struct flow_ctx* ctx,
                 }
 
                 /* _Out and _Clear have their own exit checks */
-                if (p_pointee->members.head != NULL &&
+                if (ctx->ctx->options.enable_cake_contracts && /* a contract: standard code assumes nothing */
+                        p_pointee->members.head != NULL &&
                         !type_is_pointed_out(p_param_type) &&
                         !type_is_pointed_clear(p_param_type) &&
                         flow_object_leaves_in_state(ctx, p_pointee, FLOW_LEAF_UNINITIALIZED, ctx->p_current_flow_branch, false, false, &line, NULL, NULL))
@@ -13403,8 +13752,9 @@ static void flow_visit_jump_statement(struct flow_ctx* ctx, struct jump_statemen
                 }
 
                 struct object param_object = { 0 };
-                make_object(ctx->p_return_type, &param_object, MAKE_STATE_UNITIALIZED, &ctx->ctx->options.platform);
+                flow_make_object(ctx, ctx->p_return_type, &param_object, MAKE_STATE_UNITIALIZED);
                 flow_check_object_init_assigment(ctx, p_jump_statement->expression_opt, &param_object, &p_jump_statement->expression_opt->object, INIT_RETURN, false, false);
+                flow_forget_array_rests_in(ctx, &param_object);
                 object_destroy(&param_object);
 
                 struct function_declarator* p_returning = ctx->p_current_function_declarator;
@@ -14837,6 +15187,9 @@ static void flow_visit_function_body(struct flow_ctx* ctx,
 
     ctx->allocated_object_arena = function_ctx.allocated_object_arena;
     ctx->flow_branch_arena = function_ctx.flow_branch_arena;
+    ctx->p_arrays_with_rest = function_ctx.p_arrays_with_rest;
+    ctx->arrays_with_rest_size = function_ctx.arrays_with_rest_size;
+    ctx->arrays_with_rest_capacity = function_ctx.arrays_with_rest_capacity;
     ctx->next_branch_id = function_ctx.next_branch_id;
     ctx->p_reported_findings = function_ctx.p_reported_findings;
     ctx->findings_depth = function_ctx.findings_depth;
@@ -14941,12 +15294,14 @@ static void flow_analyze_declaration(struct flow_ctx* ctx, struct declaration* p
                        "flow analysis of '%s' (line %d) took %ld ms", p_name_opt->lexeme, p_name_opt->line, elapsed_ms);
         }
 
+        flow_remove_array_rests(ctx);
         flow_allocated_object_arena_clear(&ctx->allocated_object_arena);
         flow_branch_arena_clear(&ctx->flow_branch_arena);
         ctx->p_current_flow_branch = NULL;
     }
     catch
     {
+        flow_remove_array_rests(ctx);
     }
 }
 
@@ -14998,6 +15353,7 @@ void flow_visit_ctx_destroy(_Dtor struct flow_ctx* ctx)
 {
     ss_close(&ctx->findings_text);
     free(ctx->p_reported_findings);
+    free(ctx->p_arrays_with_rest);
     flow_allocated_object_arena_clear(&ctx->allocated_object_arena);
     flow_branch_arena_clear(&ctx->flow_branch_arena);
     flow_alternatives_pool_shutdown();

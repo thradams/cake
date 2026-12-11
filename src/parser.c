@@ -4075,6 +4075,15 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
         }
         ss_close(&ss);
         type_destroy(&abstract_return_type);
+
+        /* a struct with a flexible array member is generated with [1], its by-value ABI is not the original one */
+        struct type fam_return_type = get_function_return_type(&funcdecl->object.type);
+        if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
+            type_is_struct_with_flexible_array_member(&fam_return_type))
+        {
+            diagnostic(C_ERROR_FLEXIBLE_ARRAY_MEMBER_COPY, ctx, diagtok, NULL, "return by value of a struct with a flexible array member is not implemented");
+        }
+        type_destroy(&fam_return_type);
     }
 
     struct param* param = funcdecl->object.type.params.head;
@@ -4092,6 +4101,12 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
                 diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be a parameter by value; use a pointer", empty_if_null(ss.c_str));
             }
             ss_close(&ss);
+
+            if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
+                type_is_struct_with_flexible_array_member(&param->type))
+            {
+                diagnostic(C_ERROR_FLEXIBLE_ARRAY_MEMBER_COPY, ctx, diagtok, NULL, "parameter by value of a struct with a flexible array member is not implemented");
+            }
         }
         param = param->next;
     }
@@ -5173,7 +5188,12 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                         MAKE_STATE_UNITIALIZED,
                         &ctx->options.platform);
 
-                    if (er != 0)
+                    if (er == ENOMEM)
+                    {
+                        diagnostic(C_ERROR_OUT_OF_MEM, ctx, p_init_declarator->p_declarator->first_token_opt, NULL, "out of memory creating '%s'",
+                            p_init_declarator->p_declarator->name_opt ? p_init_declarator->p_declarator->name_opt->lexeme : "");
+                    }
+                    else if (er != 0)
                     {
                         diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, p_init_declarator->p_declarator->first_token_opt, NULL, "'%s' has incomplete type",
                             p_init_declarator->p_declarator->name_opt ? p_init_declarator->p_declarator->name_opt->lexeme : "");
@@ -5318,7 +5338,12 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                     MAKE_STATE_UNITIALIZED,
                     &ctx->options.platform);
 
-                if (er != 0)
+                if (er == ENOMEM)
+                {
+                    diagnostic(C_ERROR_OUT_OF_MEM, ctx, p_init_declarator->p_declarator->first_token_opt, NULL, "out of memory creating '%s'",
+                        p_init_declarator->p_declarator->name_opt ? p_init_declarator->p_declarator->name_opt->lexeme : "");
+                }
+                else if (er != 0)
                 {
                     diagnostic(C_ERROR_STRUCT_IS_INCOMPLETE, ctx, p_init_declarator->p_declarator->first_token_opt, NULL, "'%s' has incomplete type", p_init_declarator->p_declarator->name_opt ? p_init_declarator->p_declarator->name_opt->lexeme : "");
                 }
@@ -5394,7 +5419,12 @@ struct init_declarator* _Owner init_declarator(struct parser_ctx* ctx,
                     MAKE_STATE_UNITIALIZED,
                     &ctx->options.platform);
 
-                if (er != 0)
+                if (er == ENOMEM)
+                {
+                    diagnostic(C_ERROR_OUT_OF_MEM, ctx, p_init_declarator->p_declarator->first_token_opt, NULL, "out of memory creating '%s'",
+                        p_init_declarator->p_declarator->name_opt ? p_init_declarator->p_declarator->name_opt->lexeme : "");
+                }
+                else if (er != 0)
                 {
                     if (p_init_declarator->p_declarator->declaration_specifiers->storage_class_specifier_flags & STORAGE_SPECIFIER_EXTERN)
                     {
@@ -9113,8 +9143,9 @@ struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_speci
             const bool has_negative = integer128_is_negative(min_value);
 
             enum object_type final_type = TYPE_SIGNED_INT;
-            bool found = false;
-            for (int i = 0; i < candidates_count; i++)
+            /* MSVC: always int, enumerators are cast to int */
+            bool found = ctx->options.platform.dialect_msvc_like_enum_type;
+            for (int i = 0; !found && i < candidates_count; i++)
             {
                 if (integer128_fits_type(&ctx->options.platform, candidates[i], max_value, false) &&
                     integer128_fits_type(&ctx->options.platform, candidates[i], min_value, has_negative))
@@ -9140,6 +9171,14 @@ struct enumerator_list enumerator_list(struct parser_ctx* ctx, struct enum_speci
             struct enumerator* it = enumeratorlist.head;
             while (it)
             {
+                if (ctx->options.platform.dialect_msvc_like_enum_type)
+                {
+                    const struct object* p_value = object_get_referenced(&it->value);
+                    if (!integer128_fits_type(&ctx->options.platform, TYPE_SIGNED_INT, p_value->value.host_integer128, object_value_is_negative(p_value)))
+                    {
+                        diagnostic(W_ENUMERATOR_TRUNCATED, ctx, it->token, NULL, "enumerator '%s' does not fit in int and is truncated", it->token->lexeme);
+                    }
+                }
                 struct object casted = object_cast(&ctx->options.platform, final_type, &it->value);
                 object_swap(&it->value, &casted);
                 object_destroy(&casted);
@@ -16932,11 +16971,23 @@ void naming_convention_parameter(const struct parser_ctx* ctx, const struct toke
     check_case_style(ctx, ctx->options.style.parameter_name_case, token, "parameter");
 }
 
-static struct object* find_first_subobject_old(struct object* p_object, struct type* p_type_out, bool* sub_object_of_union)
+/* first element of a sized array: made on demand (arrays store only the elements that were set) */
+static struct object* array_first_element(struct object* p_object, const struct platform* target)
+{
+    if (type_is_array(&p_object->type) && p_object->type.array_num_elements > 0)
+    {
+        int errnoarg = 0;
+        return object_array_get_or_add(p_object, 0, &errnoarg, target);
+    }
+    return p_object->members.head;
+}
+
+static struct object* find_first_subobject_old(struct object* p_object, struct type* p_type_out, bool* sub_object_of_union, const struct platform* target)
 {
     p_object = (struct object*)object_get_referenced(p_object);
 
-    if (p_object->members.head == NULL)
+    struct object* p_first = array_first_element(p_object, target);
+    if (p_first == NULL)
     {
         *sub_object_of_union = false;
 
@@ -16948,11 +16999,11 @@ static struct object* find_first_subobject_old(struct object* p_object, struct t
     }
 
     *sub_object_of_union = type_is_union(&p_object->type);
-    struct type t = type_dup(&p_object->members.head->type);
+    struct type t = type_dup(&p_first->type);
     type_swap(&t, p_type_out);
     type_destroy(&t);
 
-    return p_object->members.head; // tODO
+    return p_first;
 }
 
 /* unnamed bit-fields are not initialized (6.7.11): the initializer goes to the next member */
@@ -16962,21 +17013,30 @@ static bool object_is_unnamed_bitfield(const struct object* p_object)
         (p_object->member_designator == NULL || p_object->member_designator[0] == '\0');
 }
 
-static struct object* find_next_subobject_old(struct object* _Opt it, struct type* p_type_out, bool* sub_object_of_union);
+static struct object* find_next_subobject_old(struct object* _Opt it, struct type* p_type_out, bool* sub_object_of_union, const struct platform* target);
 
-static struct object* find_first_subobject(struct object* p_object, struct type* p_type_out, bool* sub_object_of_union)
+static struct object* find_first_subobject(struct object* p_object, struct type* p_type_out, bool* sub_object_of_union, const struct platform* target)
 {
-    struct object* p = find_first_subobject_old(p_object, p_type_out, sub_object_of_union);
+    struct object* p = find_first_subobject_old(p_object, p_type_out, sub_object_of_union, target);
     while (p && object_is_unnamed_bitfield(p))
-        p = find_next_subobject_old(p, p_type_out, sub_object_of_union);
+    {
+        p = find_next_subobject_old(p, p_type_out, sub_object_of_union, target);
+    }
     return p;
 }
 
-static struct object* find_last_suboject_of_suboject_old(struct type* p_type_not_used, struct object* p_object, struct type* p_type_out)
+static struct object* find_last_suboject_of_suboject_old(struct type* p_type_not_used, struct object* p_object, struct type* p_type_out, const struct platform* target)
 {
     p_object = (struct object*)object_get_referenced(p_object);
 
-    if (p_object->members.head == NULL)
+    struct object* it = p_object->members.tail;
+    if (type_is_array(&p_object->type) && p_object->type.array_num_elements > 0)
+    {
+        int errnoarg = 0;
+        it = object_array_get_or_add(p_object, p_object->type.array_num_elements - 1, &errnoarg, target);
+    }
+
+    if (it == NULL)
     {
         struct type t = type_dup(&p_object->type);
         type_swap(&t, p_type_out);
@@ -16984,33 +17044,31 @@ static struct object* find_last_suboject_of_suboject_old(struct type* p_type_not
         return p_object; // tODO
     }
 
-    struct object* it = p_object->members.head;
-    while (it->next)
-        it = it->next;
-
-    return find_last_suboject_of_suboject_old(p_type_not_used, it, p_type_out);
+    return find_last_suboject_of_suboject_old(p_type_not_used, it, p_type_out, target);
 }
 
-static struct object* find_last_suboject_of_suboject(struct type* p_type_not_used, struct object* p_object, struct type* p_type_out)
+static struct object* find_last_suboject_of_suboject(struct type* p_type_not_used, struct object* p_object, struct type* p_type_out, const struct platform* target)
 {
-    return find_last_suboject_of_suboject_old(p_type_not_used, p_object, p_type_out);
+    return find_last_suboject_of_suboject_old(p_type_not_used, p_object, p_type_out, target);
 }
 
 static struct object* find_next_subobject_old(
     struct object* _Opt it,
     struct type* p_type_out,
-    bool* sub_object_of_union)
+    bool* sub_object_of_union,
+    const struct platform* target)
 {
     type_clear(p_type_out);
 
     if (it == NULL)
         return NULL;
 
-    if (it->members.head)
+    struct object* p_first = array_first_element(it, target);
+    if (p_first)
     {
         *sub_object_of_union = type_is_union(&it->type);
 
-        it = it->members.head;
+        it = p_first;
 
         struct type t = type_dup(&it->type);
         type_swap(&t, p_type_out);
@@ -17025,6 +17083,24 @@ static struct object* find_next_subobject_old(
             break;
 
         struct object* next = it->next;
+
+        if (it->parent != NULL &&
+            type_is_array(&it->parent->type) &&
+            it->parent->type.array_num_elements > 0)
+        {
+            /* sized array: the next element by index, made on demand */
+            next = NULL;
+            if (it->my_index_on_array + 1 < it->parent->type.array_num_elements)
+            {
+                int errnoarg = 0;
+                next = object_array_get_or_add(it->parent, it->my_index_on_array + 1, &errnoarg, target);
+            }
+        }
+        else if (it->parent != NULL && type_is_array(&it->parent->type))
+        {
+            /* array without size: the next element by index if it was made; the initializer makes it otherwise */
+            next = object_array_get(it->parent, it->my_index_on_array + 1);
+        }
 
         if (next != NULL)
         {
@@ -17050,14 +17126,18 @@ static struct object* find_next_subobject_old(
 static struct object* find_next_subobject(
     struct object* _Opt it,
     struct type* p_type_out,
-    bool* sub_object_of_union)
+    bool* sub_object_of_union,
+    const struct platform* target)
 {
     struct object* p = find_next_subobject_old(
         it,
         p_type_out,
-        sub_object_of_union);
+        sub_object_of_union,
+        target);
     while (p && object_is_unnamed_bitfield(p))
-        p = find_next_subobject_old(p, p_type_out, sub_object_of_union);
+    {
+        p = find_next_subobject_old(p, p_type_out, sub_object_of_union, target);
+    }
     return p;
 }
 
@@ -17226,7 +17306,12 @@ static struct object* find_designated_subobject(struct parser_ctx* ctx,
                     }
                 }
 
-                member_obj = object_get_member(current_object, (size_t)index);
+                member_obj = NULL;
+                if (index >= 0)
+                {
+                    int errnoarg = 0;
+                    member_obj = object_array_get_or_add(current_object, (size_t)index, &errnoarg, target);
+                }
                 if (member_obj == NULL)
                 {
                     if (index < 0)
@@ -17496,7 +17581,10 @@ static int braced_initializer_new(struct parser_ctx* ctx,
                     if (array_to_expand_index > array_to_expand_max_index)
                         array_to_expand_max_index = array_to_expand_index;
 
-                    object_extend_array_to_index(&array_item_type, current_object, array_to_expand_max_index, is_constant, &ctx->options.platform);
+                    if (array_to_expand_index >= 0)
+                    {
+                        object_extend_array_to_index(&array_item_type, current_object, (size_t)array_to_expand_index, is_constant, &ctx->options.platform);
+                    }
                 }
                 is_subobject_of_union = type_is_union(&subobject_type);
                 p_subobject = find_designated_subobject(ctx, p_current_object_type, current_object, p_first_designator, is_constant, &subobject_type, false, &ctx->options.platform);
@@ -17513,25 +17601,32 @@ static int braced_initializer_new(struct parser_ctx* ctx,
                 if (compute_array_size)
                 {
 
-                    struct object* po = find_next_subobject(p_subobject, &subobject_type, &is_subobject_of_union);
+                    struct object* po = find_next_subobject(p_subobject, &subobject_type, &is_subobject_of_union, &ctx->options.platform);
                     if (po == NULL)
                     {
-                        array_to_expand_index++;
+                        /* the element after the one that holds p_subobject (elements are made only when set) */
+                        const struct object* p_element = p_subobject;
+                        while (p_element != NULL && p_element->parent != current_object)
+                        {
+                            p_element = p_element->parent;
+                        }
+                        array_to_expand_index = p_element != NULL ? (ptrdiff_t)p_element->my_index_on_array + 1 : array_to_expand_index + 1;
+
                         if (array_to_expand_index > array_to_expand_max_index)
                             array_to_expand_max_index = array_to_expand_index;
 
-                        object_extend_array_to_index(&array_item_type, current_object, array_to_expand_max_index, is_constant, &ctx->options.platform);
+                        object_extend_array_to_index(&array_item_type, current_object, (size_t)array_to_expand_index, is_constant, &ctx->options.platform);
                     }
                 }
 
                 if (p_subobject == NULL)
                 {
 
-                    p_subobject = find_first_subobject(current_object, &subobject_type, &is_subobject_of_union);
+                    p_subobject = find_first_subobject(current_object, &subobject_type, &is_subobject_of_union, &ctx->options.platform);
                 }
                 else
                 {
-                    p_subobject = find_next_subobject(p_subobject, &subobject_type, &is_subobject_of_union);
+                    p_subobject = find_next_subobject(p_subobject, &subobject_type, &is_subobject_of_union, &ctx->options.platform);
                 }
             }
 
@@ -17558,7 +17653,7 @@ static int braced_initializer_new(struct parser_ctx* ctx,
                 struct type t = { 0 };
 
                 is_subobject_of_union = type_is_union(&subobject_type);
-                p_subobject = find_last_suboject_of_suboject(&subobject_type, p_subobject, &t);
+                p_subobject = find_last_suboject_of_suboject(&subobject_type, p_subobject, &t, &ctx->options.platform);
                 type_swap(&t, &subobject_type);
                 type_destroy(&t);
             }
@@ -17618,7 +17713,7 @@ static int braced_initializer_new(struct parser_ctx* ctx,
                             break; /* scalar */
                         }
 
-                        p_subobject = find_next_subobject(p_subobject, &subobject_type, &is_subobject_of_union);
+                        p_subobject = find_next_subobject(p_subobject, &subobject_type, &is_subobject_of_union, &ctx->options.platform);
                     }
                 }
 
@@ -17667,7 +17762,7 @@ static int braced_initializer_new(struct parser_ctx* ctx,
 
                     p_subobject = p_subobject && p_subobject->parent ? find_last_suboject_of_suboject(&p_subobject->parent->type,
                         p_subobject->parent,
-                        &t) : NULL;
+                        &t, &ctx->options.platform) : NULL;
 
                     type_swap(&t, &subobject_type);
                     type_destroy(&t);
@@ -17682,7 +17777,7 @@ static int braced_initializer_new(struct parser_ctx* ctx,
                 {
                     struct type t = { 0 };
                     is_subobject_of_union = type_is_union(p_current_object_type);
-                    p_subobject = find_last_suboject_of_suboject(&subobject_type, p_subobject, &t);
+                    p_subobject = find_last_suboject_of_suboject(&subobject_type, p_subobject, &t, &ctx->options.platform);
                     type_swap(&t, &subobject_type);
                     type_destroy(&t);
                     if (p_subobject)

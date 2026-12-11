@@ -14,6 +14,7 @@
 #include "expressions.h"
 #include "error.h"
 #include <string.h>
+#include <errno.h>
 #include "parser.h"
 #include "type.h"
 #include "defer.h"
@@ -3794,6 +3795,7 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
                         // u8"" also are char not (char8_t)
                         *p_new = object_make_char(&ctx->options.platform, value);
                     }
+                    p_new->my_index_on_array = p_expression_node->object.members.count;
                     object_list_push(&p_expression_node->object.members, p_new);
                 }
 
@@ -3837,6 +3839,7 @@ struct expression* _Owner primary_expression(struct parser_ctx* ctx, bool is_dis
                 *p_new = object_make_char(&ctx->options.platform, 0);
             }
 
+            p_new->my_index_on_array = p_expression_node->object.members.count;
             object_list_push(&p_expression_node->object.members, p_new);
 
             enum type_qualifier_flags lit_flags = ctx->options.const_literal ? TYPE_QUALIFIER_CONST : TYPE_QUALIFIER_NONE;
@@ -4324,7 +4327,9 @@ struct expression* _Owner postfix_expression_tail(struct parser_ctx* ctx, struct
                                            "array index %llu is past the end of the array (size %zu)", index, p_expression_node->object.type.array_num_elements);
                             }
 
-                            struct object* it = object_get_member(&p_expression_node->object, (int)index);
+                            /* an element that was not set has the array's state (made on demand) */
+                            int errnoarg = 0;
+                            struct object* it = object_array_get_or_add(&p_expression_node->object, (size_t)index, &errnoarg, &ctx->options.platform);
 
                             if (it != NULL)
                                 {
@@ -5182,7 +5187,11 @@ struct expression* _Owner postfix_expression_compound_func_literal(struct parser
             }
 
             int er = make_object(&p_expression_node->object.type, &p_expression_node->object, MAKE_STATE_UNITIALIZED, &ctx->options.platform);
-            if (er != 0)
+            if (er == ENOMEM)
+            {
+                diagnostic(C_ERROR_OUT_OF_MEM, ctx, p_expression_node->first_token, NULL, "out of memory creating compound literal");
+            }
+            else if (er != 0)
             {
                 {
                     struct osstream ss = { 0 };
@@ -10855,6 +10864,21 @@ void check_assigment(const struct parser_ctx* ctx,
                      enum assigment_type assignment_type)
 {
     extended_check_assigment(ctx, p_a_type, p_b_expression, assignment_type);
+
+    /*
+    * Assignment, initialization, argument and return all land here. C11 6.7.2.1p25
+    * copies only the members before a flexible array member; the generated C89
+    * would copy the member too. Only an error when code is generated.
+    */
+    if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
+        type_is_struct_with_flexible_array_member(p_a_type))
+    {
+        diagnostic(C_ERROR_FLEXIBLE_ARRAY_MEMBER_COPY,
+                   ctx,
+                   p_b_expression->first_token,
+                   NULL,
+                   "copy of a struct with a flexible array member is not implemented");
+    }
 
     /*
     * The single choke point for every way a pointer value leaves its

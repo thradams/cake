@@ -74,6 +74,7 @@ struct platform
     bool code_msvc_like_no_member_packed;           /* no __attribute__((packed)) on a member */
     bool code_tcc_like_no_builtin_inf;              /* no __builtin_inf / __builtin_fabs */
     bool code_tcc_like_alloca_declaration;          /* alloca needs a prototype */
+    bool code_flexible_array_member;                /* the compiler accepts a[]: generated as a[] (else a[1] and copies are error 2490) */
 
     /*
       Behaviors of a compiler that differ from C/GCC; false is the C/GCC behavior.
@@ -83,7 +84,8 @@ struct platform
     bool msvc_like_object_size_limit;               /* one object cannot exceed 0x7FFFFFFF bytes */
     bool dialect_msvc_like_decimal_literal_type;    /* unsuffixed decimal literal can be unsigned long (C90) */
     bool dialect_msvc_like_bitfield_promotion;      /* unsigned bit-field narrower than int promotes to unsigned int */
-    bool dialect_msvc_like_keywords;                /* __ptr32, __ptr64 ... */
+    bool dialect_msvc_like_enum_type;               /* enum without fixed type is int; enumerators are cast to int */
+    bool dialect_msvc_like_keywords;              /* __ptr32, __ptr64 ... */
     bool dialect_msvc_like_asm_statement;           /* __asm { ... } instead of asm("...") */
     bool dialect_gcc_like_asm_label;                /* int x __asm("name"); */
     bool dialect_tcc_like_static_redeclaration;     /* block scope static after a non-static declaration */

@@ -409,6 +409,9 @@ int type_get_integer_rank(const struct type* p_type1, const struct platform* tar
 bool type_is_arithmetic(const struct type* p_type);
 
 bool type_is_struct_or_union(const struct type* p_type);
+
+/* struct whose last member is a flexible array member (int a[]) */
+bool type_is_struct_with_flexible_array_member(const struct type* p_type);
 bool struct_or_union_specifier_is_same_content(const struct struct_or_union_specifier* a,
                                                const struct struct_or_union_specifier* b);
 bool enum_specifier_is_same_content(const struct enum_specifier* a, const struct enum_specifier* b);

@@ -368,6 +368,12 @@ int fill_options(struct options* options,
             continue;
         }
 
+        if (strcmp(argv[i], "-flexible-array-member") == 0)
+        {
+            options->flexible_array_member = true;
+            continue;
+        }
+
         if (strcmp(argv[i], "-dont-generate-time-stamp") == 0)
         {
             options->dont_generate_time_stamp = true;
@@ -749,6 +755,10 @@ int fill_options(struct options* options,
         return 1;
     }
 
+    /* after -target=, which replaces the whole platform */
+    if (options->flexible_array_member)
+        options->platform.code_flexible_array_member = true;
+
     /* after -Wall/-w..., which would turn it into a warning (dropped inside headers) */
     if (options_is_find_request(options))
         options_set_note(options, W_FIND_DEFINITION, true);
@@ -905,6 +915,7 @@ void print_help()
     print_option("-dump-pp-tokens", "Output tokens after preprocessor");    
     print_option("-const-literal", "literal string becomes const");
     print_option("-no-bitfields", "Generated code stores bitfields in plain integer members");
+    print_option("-flexible-array-member", "Generate flexible array members as a[] on any target (the C compiler must accept it); targets gcc, clang, msvc and tcc already do");
     print_option("-dont-generate-time-stamp", "Do not include the timestamp comment in the generated file");
     print_option("-keep-inactive-tokens", "Keep tokens from inactive preprocessor blocks (e.g. #if 0) in memory instead of discarding them");
     print_option("-preprocess-def-macro", "preprocess def macros after expansion");

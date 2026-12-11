@@ -1,3 +1,7 @@
+/*
+  If the target implements flexible array members, use
+  -flexible-array-member: cake generates a[] instead of a[1].
+*/
 
 #include <stdio.h>
 #include <stdlib.h>

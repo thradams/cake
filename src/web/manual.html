@@ -1006,6 +1006,9 @@ Cake contracts are checked: <code>_Owner</code>, <code>_View</code>, <code>_Dtor
 <p><strong><code>-const-literal</code></strong><br>
 Treat string literals as <code>const char[]</code> rather than <code>char[]</code>.</p>
 
+<p><strong><code>-flexible-array-member</code></strong><br>
+Generate flexible array members as <code>a[]</code>, assuming the C compiler that builds the output accepts it (an extension in C89). The targets gcc, clang, msvc and tcc already do this. On the other targets they are generated as <code>a[1]</code>, which changes <code>sizeof</code> and the by-value ABI, so copying such a struct is error 2490. With this option the copy is left to the C compiler and there is no error.</p>
+
 <p><strong><code>-unused-extern-report</code></strong>
 Report mode (used by the IDE&#39;s Project &gt; Report Unused): reports only what
 is defined and never used in the files given. No flow analysis, no output.</p>
@@ -1537,6 +1540,8 @@ int main() {
 </code></pre>
 
 <p>The size of a structure with a flexible array member is computed as if the member were omitted, except that additional trailing padding may be present.</p>
+
+<p><strong>Limitation:</strong> if the target does not support <code>[]</code> (and <code>-flexible-array-member</code> is not used), cake generates the member as <code>[1]</code> and does not allow copying a structure with a flexible array member by value: assignment (<code>*q = *p</code>), initialization (<code>struct X x = *p;</code>), argument and return (error 2490). The copy would include the extra element, while C copies only the members before it (C11 6.7.2.1p25). Pointers to the structure work normally.</p>
 
 <h3 id="toc_31">7.4 <code>static</code> and Type Qualifiers in Array Declarators</h3>
 

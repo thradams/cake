@@ -180,7 +180,7 @@ enum diagnostic_id {
     W_FLOW_VALUE_NOT_TRACKED = 104, /* a value of the flow analysis does not fit in 64 bits: it is treated as unknown */
     W_UNRECHEBABLE_CATCH = 105,
     W_FLOW_FUNCTION_NEVER_RETURNS = 106, /* every path of the function ends in a noreturn call, but it is not noreturn */
-    W_UNUSED_WARNING_107 = 107,
+    W_ENUMERATOR_TRUNCATED = 107, /* MSVC-like enum type: enumerator value does not fit in int */
     W_UNUSED_WARNING_108 = 108,
     W_UNUSED_WARNING_109 = 109,
     W_UNUSED_WARNING_110 = 110,
@@ -372,6 +372,7 @@ enum diagnostic_id {
     C_ERROR_SHORT_STRUCT_NO_COMMON_MEMBER = 2460,
     C_ERROR_ABSTRACT_STRUCT_OBJECT = 2470,
     C_ERROR_SHORT_STRUCT_NOT_DEFINITION = 2480,
+    C_ERROR_FLEXIBLE_ARRAY_MEMBER_COPY = 2490,
 };
 
 
@@ -527,6 +528,7 @@ struct options
 
     bool const_literal;         /* -const-literal: makes literal strings const */
     bool no_bitfields;          /* -no-bitfields: generated code has no bitfields */
+    bool flexible_array_member; /* -flexible-array-member: generated code keeps a[] (the target compiler accepts it) */
 
     /*
       -fdiagnostics-format=msvc

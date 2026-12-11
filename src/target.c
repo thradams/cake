@@ -76,6 +76,7 @@ static void platform_gcc(_Out struct platform* p, const char* arch)
     *p = (struct platform){ 0 };
 
     p->compiler = "GCC";
+    p->code_flexible_array_member = true;
     p->os = "LINUX";
     p->code_thread_local_spelling = "__thread";
     p->code_alignas_spelling_fmt = "__attribute__((aligned(%d)))";
@@ -170,6 +171,7 @@ static void platform_clang_macos_arm64(_Out struct platform* p)
 
     p->name = "aarch64-apple-darwin-clang";
     p->compiler = "CLANG";
+    p->code_flexible_array_member = true;
     p->os = "MACOS";
     p->arch = "ARM64";
     p->code_thread_local_spelling = "__thread";
@@ -232,6 +234,7 @@ static void platform_clang_macos_x64(_Out struct platform* p)
 
     p->name = "x86_64-apple-darwin-clang";
     p->compiler = "CLANG";
+    p->code_flexible_array_member = true;
     p->os = "MACOS";
     p->arch = "X64";
     p->code_thread_local_spelling = "__thread";
@@ -288,6 +291,7 @@ static void platform_msvc(_Out struct platform* p, const char* arch)
     *p = (struct platform){ 0 };
 
     p->compiler = "MSVC";
+    p->code_flexible_array_member = true;
     p->os = "WINDOWS";
     p->code_thread_local_spelling = "__declspec(thread)";
     p->code_alignas_spelling_fmt = "__declspec(align(%d))";
@@ -298,6 +302,7 @@ static void platform_msvc(_Out struct platform* p, const char* arch)
     p->msvc_like_object_size_limit = true;
     p->dialect_msvc_like_decimal_literal_type = true;
     p->dialect_msvc_like_bitfield_promotion = true;
+    p->dialect_msvc_like_enum_type = true;
     p->dialect_msvc_like_keywords = true;
     p->dialect_msvc_like_asm_statement = true;
     p->code_msvc_like_atomics = true;
@@ -370,6 +375,7 @@ static void platform_tcc(_Out struct platform* p, const char* os)
     *p = (struct platform){ 0 };
 
     p->compiler = "TCC";
+    p->code_flexible_array_member = true;
     p->code_thread_local_spelling = "__thread";
     p->code_alignas_spelling_fmt = "__attribute__((aligned(%d)))";
     p->predefined_macros = tcc_macros;

@@ -115,6 +115,8 @@ struct flow_key_alternatives* flow_branch_search_up(struct flow_branch* _Opt m, 
 struct flow_key_alternatives* flow_branch_find_add(struct flow_branch* _Opt m, const struct object* obj);
 /* the entry of obj that m owns: m's own one, or a copy of the nearest ancestor's, in the same order; NULL on out of memory */
 struct flow_key_alternatives* flow_branch_own_entry(struct flow_branch* _Opt m, const struct object* obj);
+/* when m itself has an entry of from and none of to: to gets a copy, its REF to from (an aggregate refers to itself) made a REF to to; 0, or ENOMEM */
+int flow_branch_copy_own_entry(struct flow_branch* m, const struct object* to, const struct object* from);
 void flow_branch_remove(struct flow_branch* _Opt m, const struct object* obj);
 
 /*

@@ -43,8 +43,13 @@ enum E : unsigned char { EA = 1, EB = 200 };
 static_assert(sizeof(enum E) == 1);
 enum FWD : int;
 enum FWD : int { FA };
+#ifdef _MSC_VER
+/* MSVC has no wide enums: V is cast to int */
+enum Big { V = 0xFFFFFFFFFFFFULL }; //lint 107
+#else
 enum Big { V = 0xFFFFFFFFFFFFULL };
 static_assert(sizeof(V) >= 8);
+#endif
 
 /* attributes */
 [[nodiscard]] int nd(void) { return 1; }

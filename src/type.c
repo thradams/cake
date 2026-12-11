@@ -1679,6 +1679,37 @@ bool type_is_struct_or_union(const struct type* p_type)
         p_type->type_specifier_flags & TYPE_SPECIFIER_STRUCT_OR_UNION;
 }
 
+bool type_is_struct_with_flexible_array_member(const struct type* p_type)
+{
+    bool result = false;
+    if (type_is_struct_or_union(p_type) && p_type->struct_or_union_specifier != NULL)
+    {
+        const struct struct_or_union_specifier* p_complete =
+            get_complete_struct_or_union_specifier(p_type->struct_or_union_specifier);
+
+        /* the last member declarator of the last member declaration */
+        const struct member_declaration* p_last_declaration = p_complete ? p_complete->member_declaration_list.head : NULL;
+        while (p_last_declaration && p_last_declaration->next)
+        {
+            p_last_declaration = p_last_declaration->next;
+        }
+
+        if (p_last_declaration && p_last_declaration->member_declarator_list_opt)
+        {
+            const struct member_declarator* p_last_declarator = p_last_declaration->member_declarator_list_opt->head;
+            while (p_last_declarator && p_last_declarator->next)
+            {
+                p_last_declarator = p_last_declarator->next;
+            }
+
+            result = p_last_declarator &&
+                p_last_declarator->declarator &&
+                type_is_array_of_unknown_size(&p_last_declarator->declarator->object.type);
+        }
+    }
+    return result;
+}
+
 bool type_is_union(const struct type* p_type)
 {
     if (type_get_category(p_type) != TYPE_CATEGORY_ITSELF)

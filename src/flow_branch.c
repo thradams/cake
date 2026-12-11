@@ -506,6 +506,36 @@ struct flow_key_alternatives* flow_branch_own_entry(struct flow_branch* _Opt m, 
     return p_entry;
 }
 
+int flow_branch_copy_own_entry(struct flow_branch* m, const struct object* to, const struct object* from)
+{
+    const struct flow_key_alternatives* p_from_entry = flow_branch_find(m, from);
+    if (p_from_entry == NULL || flow_branch_find(m, to) != NULL)
+    {
+        return 0;
+    }
+
+    struct flow_key_alternatives* p_to_entry = flow_branch_find_add(m, to);
+    if (p_to_entry == NULL)
+    {
+        return ENOMEM;
+    }
+
+    /* push, not add: the source has no duplicates and index i must stay index i */
+    for (int i = 0; i < p_from_entry->alternatives.size; i++)
+    {
+        struct flow_alternative a = *p_from_entry->alternatives.data[i]; //lint 33
+        if (a.value_kind == FLOW_VALUE_KIND_REF && a.value.p == from)
+        {
+            a.value.p = to;
+        }
+        if (flow_alternatives_push(&p_to_entry->alternatives, &a) != 0)
+        {
+            return ENOMEM;
+        }
+    }
+    return 0;
+}
+
 /* a side of an entry pair: made at function entry or at a call (_Opt, same object), it holds in the whole body and never closes in a join */
 bool flow_branch_kind_is_entry_side(enum flow_branch_kind kind)
 {
