@@ -3274,18 +3274,18 @@ int convert_to_number(struct parser_ctx* ctx, struct expression* p_expression_no
                                    "floating constant truncated to zero");
                     }
                 }
-                else if ((value > 0 && value > (double)FLT_MAX) ||
-                (value < 0 && value < -(double)FLT_MAX))
+                else if (fabs(value) >= (double)FLT_MAX + 0x1p103)
                 {
+                    /* half an ulp past FLT_MAX rounds to infinity; 3.40282347e+38F is FLT_MAX */
                     diagnostic(W_FLOAT_RANGE,
                                ctx,
                                token,
                     NULL,
                                "floating constant exceeds range of float");
                 }
-                else if (value > 0 && value < (double)FLT_MIN)
+                else if (value > 0 && value < (double)FLT_MIN - 0x1p-150)
                 {
-                    /* Minimum positive */
+                    /* below half an ulp under FLT_MIN; 1.17549435e-38F is FLT_MIN */
                     diagnostic(W_FLOAT_RANGE,
                                ctx,
                                token,
@@ -5587,12 +5587,6 @@ struct expression* _Owner static_assertion_expr(struct parser_ctx* ctx)
 
         p_new_expression->expression_type = EXPR_UNARY_STATIC_ASSERTION;
         p_new_expression->object.type = make_void_type();
-        
-        if (ctx->current == NULL)
-        {
-            unexpected_end_of_file(ctx);
-            throw;
-        }
         p_new_expression->last_token = previous_parser_token(ctx->current);
     }
     catch

@@ -996,10 +996,10 @@ static bool find_definition_sibling(const char* file, char* out, int out_size)
     return true;
 }
 
-static bool find_definition_search_by_name(const char** files, int count, int cursor_index,
+static bool find_definition_search_by_name(const char* _Notnull  * files, int count, int cursor_index,
     const struct report* p_report, struct options* options, int argc, const char* const* argv);
 
-static void find_definition_run(const char** files, int count, struct options* options, int argc, const char* const * argv)
+static void find_definition_run(const char* _Notnull * files, int count, struct options* options, int argc, const char* const * argv)
 {
     if (count == 0)
         return;
@@ -1050,7 +1050,7 @@ static void find_definition_run(const char** files, int count, struct options* o
     -find-definition, phase 2: the definition of the declaration phase 1 found,
     searched by name in the files; true when it was found (and reported)
 */
-static bool find_definition_search_by_name(const char** files, int count, int cursor_index,
+static bool find_definition_search_by_name(const char* _Notnull * files, int count, int cursor_index,
     const struct report* p_report, struct options* options, int argc, const char* const* argv)
 {
     const struct report report = *p_report;
@@ -1275,7 +1275,7 @@ static void find_usages_print_file(const struct rename_list* list, int begin, in
     Isso está correto, porque não há como saber que os dois são o 
     mesmo símbolo.
 */
-static void rename_run(const char* const* files, int count, struct options* options, int argc, const char* const* argv)
+static void rename_run(const char* _Notnull const* files, int count, struct options* options, int argc, const char* const* argv)
 {
     if (count == 0)
         return;
@@ -1438,7 +1438,7 @@ int compile(int argc, const char** argv, struct report* report)
     int no_files = 0;
 
     /* -find-definition: the files are compiled by find_definition_run() after the loop */
-    const char* find_definition_files[256] = { 0 };
+    const char*  find_definition_files[256] = { 0 };
     int find_definition_count = 0;
 
     struct global_unused_list unused_functions_state = { 0 };
@@ -1577,7 +1577,7 @@ int compile(int argc, const char** argv, struct report* report)
 
     if (options.request == REQUEST_RENAME || options.request == REQUEST_FIND_USAGES)
     {
-        rename_run(find_definition_files, find_definition_count, &options, argc, argv);
+        rename_run(find_definition_files, find_definition_count, &options, argc, argv); //lint 54
     }
     else if (options.request == REQUEST_COMPLETE)
     {
@@ -1593,7 +1593,7 @@ int compile(int argc, const char** argv, struct report* report)
     }
     else if (options_is_find_request(&options))
     {
-        find_definition_run(find_definition_files, find_definition_count, &options, argc, argv);
+        find_definition_run(find_definition_files, find_definition_count, &options, argc, argv); //lint 54
     }
 
     if (options.request == REQUEST_REPORT_UNUSED)

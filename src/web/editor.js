@@ -188,12 +188,19 @@ function validate(model)
 function ReportIssue()
 {
     var source = inputEditor.getValue();
+    var generated = outputEditor.getValue();
     var diagnostics = document.getElementById("output").innerText;
     var options = document.getElementById("options").value;
+    var targetSelect = document.getElementById("target");
+    var target = targetSelect.options[targetSelect.selectedIndex].text;
 
     var title = "unexpected result";
     var body = "I believe the following code is not producing the expected result or diagnostics.\n" +
+        "\nTarget: " + target + "\n" +
+        "\nOptions: " + options + "\n" +
         "\n```c\n" + source + "\n```\n" +
+        "\nGenerated code:\n" +
+        "\n```c\n" + generated + "\n```\n" +
         "\nOutput (diagnostics):\n" +
         "\n```\n" + diagnostics + "\n```\n";
 

@@ -385,20 +385,30 @@ bool object_has_all_members_constants(const struct object* object)
         return true; /* all members passed */
     }
 
+    if (type_is_array(&object->type))
+    {
+        /* a missing element has the array's state */
+        return object->state == CONSTANT_VALUE_STATE_CONSTANT;
+    }
+
     return object_has_constant_value(object);
 }
 
 bool object_has_constant_value(const struct object* a)
 {
     a = object_get_referenced(a);
-    return a->state == CONSTANT_VALUE_STATE_CONSTANT;
+    /* an array's state is the state of a missing element, its value is an address */
+    return !type_is_array(&a->type) &&
+        a->state == CONSTANT_VALUE_STATE_CONSTANT;
 }
 
 bool object_has_known_value(const struct object* a)
 {
     a = object_get_referenced(a);
-    return a->state == CONSTANT_VALUE_STATE_CONSTANT ||
-        a->state == CONSTANT_VALUE_EQUAL;
+    /* an array's state is the state of a missing element, its value is an address */
+    return !type_is_array(&a->type) &&
+        (a->state == CONSTANT_VALUE_STATE_CONSTANT ||
+         a->state == CONSTANT_VALUE_EQUAL);
 }
 
 struct object object_make_size_t(const struct platform* target, unsigned long long value)
@@ -1214,6 +1224,76 @@ void object_array_delete_element(struct object* p_array, size_t index)
     }
     p_array->members.count--;
     object_delete(p_element); //lint 32
+}
+
+/* the designators of p_object and of its members that start with old_prefix start with new_prefix */
+static void object_rename_designator_prefix(struct object* p_object, const char* old_prefix, const char* new_prefix)
+{
+    const size_t old_length = strlen(old_prefix);
+    if (p_object->member_designator != NULL && strncmp(p_object->member_designator, old_prefix, old_length) == 0)
+    {
+        char name[200] = { 0 };
+        snprintf(name, sizeof name, "%s%s", new_prefix, p_object->member_designator + old_length);
+        char* _Owner p_new_name = strdup(name);
+        if (p_new_name != NULL)
+        {
+            free(p_object->member_designator);
+            p_object->member_designator = p_new_name;
+        }
+    }
+    for (struct object* it = p_object->members.head; it != NULL; it = it->next)
+    {
+        object_rename_designator_prefix(it, old_prefix, new_prefix);
+    }
+}
+
+/* when only the element index is missing, the rest stands for it: it becomes it, so its flow entries are kept */
+struct object* object_array_rest_to_element(struct object* p_array, size_t index)
+{
+    struct object* p_result = NULL;
+    struct object* p_rest = p_array->members.tail;
+    if (p_rest != NULL && p_rest->my_index_on_array == OBJECT_ARRAY_REST_INDEX)
+    {
+        /* the rest is always the last member: unlink it */
+        struct object* _Owner p_unlinked = NULL;
+        if (p_array->members.head == p_rest)
+        {
+            p_unlinked = p_array->members.head;
+            p_array->members.head = NULL;
+            p_array->members.tail = NULL;
+        }
+        else
+        {
+            struct object* p_previous = p_array->members.head;
+            while (p_previous != NULL && p_previous->next != p_rest)
+            {
+                p_previous = p_previous->next;
+            }
+            if (p_previous != NULL)
+            {
+                p_unlinked = p_previous->next;
+                p_previous->next = NULL;
+                p_array->members.tail = p_previous;
+            }
+        }
+
+        if (p_unlinked != NULL)
+        {
+            p_array->members.count--;
+
+            /* "a[*]" becomes "a[1]", also in the names of its members ("a[*].x") */
+            char old_name[200] = { 0 };
+            snprintf(old_name, sizeof old_name, "%s", p_unlinked->member_designator ? p_unlinked->member_designator : "");
+            char new_name[200] = { 0 };
+            snprintf(new_name, sizeof new_name, "%s[%zu]", p_array->member_designator ? p_array->member_designator : "", index);
+            object_rename_designator_prefix(p_unlinked, old_name, new_name);
+            /* back in the list, in index order */
+            p_unlinked->my_index_on_array = index;
+            object_list_insert_sorted(&p_array->members, p_unlinked);
+            p_result = object_array_get(p_array, index);
+        }
+    }
+    return p_result;
 }
 
 /* sets the state and value of an object and all of its members */

@@ -172,6 +172,8 @@ struct object* object_array_get_or_add(struct object* p_array, size_t index, int
 #define OBJECT_ARRAY_REST_INDEX SIZE_MAX
 /* removes and deletes the element, if it was set */
 void object_array_delete_element(struct object* p_array, size_t index);
+/* the rest becomes the element index (the same object), NULL when the array has no rest */
+struct object* object_array_rest_to_element(struct object* p_array, size_t index);
 const struct object* object_get_array_of_element(const struct object* p_object, size_t* p_index);
 
 int make_object_with_member_designator(const struct type* p_type, struct object* obj, const char* member_designator, enum make_state make_state, const struct platform* target);

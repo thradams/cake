@@ -25556,6 +25556,8 @@ struct object* object_array_get_or_add(struct object* p_array, size_t index, int
 #define OBJECT_ARRAY_REST_INDEX SIZE_MAX
 /* removes and deletes the element, if it was set */
 void object_array_delete_element(struct object* p_array, size_t index);
+/* the rest becomes the element index (the same object), NULL when the array has no rest */
+struct object* object_array_rest_to_element(struct object* p_array, size_t index);
 const struct object* object_get_array_of_element(const struct object* p_object, size_t* p_index);
 
 int make_object_with_member_designator(const struct type* p_type, struct object* obj, const char* member_designator, enum make_state make_state, const struct platform* target);
@@ -28398,20 +28400,30 @@ bool object_has_all_members_constants(const struct object* object)
         return true; /* all members passed */
     }
 
+    if (type_is_array(&object->type))
+    {
+        /* a missing element has the array's state */
+        return object->state == CONSTANT_VALUE_STATE_CONSTANT;
+    }
+
     return object_has_constant_value(object);
 }
 
 bool object_has_constant_value(const struct object* a)
 {
     a = object_get_referenced(a);
-    return a->state == CONSTANT_VALUE_STATE_CONSTANT;
+    /* an array's state is the state of a missing element, its value is an address */
+    return !type_is_array(&a->type) &&
+        a->state == CONSTANT_VALUE_STATE_CONSTANT;
 }
 
 bool object_has_known_value(const struct object* a)
 {
     a = object_get_referenced(a);
-    return a->state == CONSTANT_VALUE_STATE_CONSTANT ||
-        a->state == CONSTANT_VALUE_EQUAL;
+    /* an array's state is the state of a missing element, its value is an address */
+    return !type_is_array(&a->type) &&
+        (a->state == CONSTANT_VALUE_STATE_CONSTANT ||
+         a->state == CONSTANT_VALUE_EQUAL);
 }
 
 struct object object_make_size_t(const struct platform* target, unsigned long long value)
@@ -29227,6 +29239,76 @@ void object_array_delete_element(struct object* p_array, size_t index)
     }
     p_array->members.count--;
     object_delete(p_element); //lint 32
+}
+
+/* the designators of p_object and of its members that start with old_prefix start with new_prefix */
+static void object_rename_designator_prefix(struct object* p_object, const char* old_prefix, const char* new_prefix)
+{
+    const size_t old_length = strlen(old_prefix);
+    if (p_object->member_designator != NULL && strncmp(p_object->member_designator, old_prefix, old_length) == 0)
+    {
+        char name[200] = { 0 };
+        snprintf(name, sizeof name, "%s%s", new_prefix, p_object->member_designator + old_length);
+        char* _Owner p_new_name = strdup(name);
+        if (p_new_name != NULL)
+        {
+            free(p_object->member_designator);
+            p_object->member_designator = p_new_name;
+        }
+    }
+    for (struct object* it = p_object->members.head; it != NULL; it = it->next)
+    {
+        object_rename_designator_prefix(it, old_prefix, new_prefix);
+    }
+}
+
+/* when only the element index is missing, the rest stands for it: it becomes it, so its flow entries are kept */
+struct object* object_array_rest_to_element(struct object* p_array, size_t index)
+{
+    struct object* p_result = NULL;
+    struct object* p_rest = p_array->members.tail;
+    if (p_rest != NULL && p_rest->my_index_on_array == OBJECT_ARRAY_REST_INDEX)
+    {
+        /* the rest is always the last member: unlink it */
+        struct object* _Owner p_unlinked = NULL;
+        if (p_array->members.head == p_rest)
+        {
+            p_unlinked = p_array->members.head;
+            p_array->members.head = NULL;
+            p_array->members.tail = NULL;
+        }
+        else
+        {
+            struct object* p_previous = p_array->members.head;
+            while (p_previous != NULL && p_previous->next != p_rest)
+            {
+                p_previous = p_previous->next;
+            }
+            if (p_previous != NULL)
+            {
+                p_unlinked = p_previous->next;
+                p_previous->next = NULL;
+                p_array->members.tail = p_previous;
+            }
+        }
+
+        if (p_unlinked != NULL)
+        {
+            p_array->members.count--;
+
+            /* "a[*]" becomes "a[1]", also in the names of its members ("a[*].x") */
+            char old_name[200] = { 0 };
+            snprintf(old_name, sizeof old_name, "%s", p_unlinked->member_designator ? p_unlinked->member_designator : "");
+            char new_name[200] = { 0 };
+            snprintf(new_name, sizeof new_name, "%s[%zu]", p_array->member_designator ? p_array->member_designator : "", index);
+            object_rename_designator_prefix(p_unlinked, old_name, new_name);
+            /* back in the list, in index order */
+            p_unlinked->my_index_on_array = index;
+            object_list_insert_sorted(&p_array->members, p_unlinked);
+            p_result = object_array_get(p_array, index);
+        }
+    }
+    return p_result;
 }
 
 /* sets the state and value of an object and all of its members */
@@ -34500,18 +34582,18 @@ int convert_to_number(struct parser_ctx* ctx, struct expression* p_expression_no
                                    "floating constant truncated to zero");
                     }
                 }
-                else if ((value > 0 && value > (double)FLT_MAX) ||
-                (value < 0 && value < -(double)FLT_MAX))
+                else if (fabs(value) >= (double)FLT_MAX + 0x1p103)
                 {
+                    /* half an ulp past FLT_MAX rounds to infinity; 3.40282347e+38F is FLT_MAX */
                     diagnostic(W_FLOAT_RANGE,
                                ctx,
                                token,
                     NULL,
                                "floating constant exceeds range of float");
                 }
-                else if (value > 0 && value < (double)FLT_MIN)
+                else if (value > 0 && value < (double)FLT_MIN - 0x1p-150)
                 {
-                    /* Minimum positive */
+                    /* below half an ulp under FLT_MIN; 1.17549435e-38F is FLT_MIN */
                     diagnostic(W_FLOAT_RANGE,
                                ctx,
                                token,
@@ -44433,7 +44515,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.2.7"
+#define CAKE_VERSION "1.2.8"
 
 
  
@@ -73013,6 +73095,18 @@ static void assign_each_member_from_constexpr(
     /* --- Composite types: recurse member-by-member --- */
     if (object->members.head != NULL)
     {
+        bool inner_first = true;
+        bool* p_first = first;
+        /* a struct or union inside an object gets its own braces, as an array does */
+        if (!is_top)
+        {
+            if (!(*first))
+                ss_fprintf(ss, ",");
+            *first = false;
+            ss_fprintf(ss, "{");
+            p_first = &inner_first;
+        }
+
         if (type_is_union(&object->type))
         {
             /*
@@ -73025,7 +73119,7 @@ static void assign_each_member_from_constexpr(
             if (source_member)
             {
                 assign_each_member_from_constexpr(
-                    ctx, ss, dest_member, source_member, first, false);
+                    ctx, ss, dest_member, source_member, p_first, false);
             }
         }
         else
@@ -73037,10 +73131,20 @@ static void assign_each_member_from_constexpr(
             while (dest_member && source_member)
             {
                 assign_each_member_from_constexpr(
-                    ctx, ss, dest_member, source_member, first, false);
+                    ctx, ss, dest_member, source_member, p_first, false);
                 dest_member = dest_member->next;
                 source_member = source_member->next;
             }
+        }
+
+        if (!is_top)
+        {
+            if (*p_first)
+            {
+                ss_fprintf(ss, "0");
+                *p_first = false;
+            }
+            ss_fprintf(ss, "}");
         }
         return;
     }
@@ -73327,6 +73431,19 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
 
     if (object->members.head != NULL)
     {
+        bool inner_first = true;
+        bool* p_first = first;
+        /* a struct or union inside an object gets its own braces, as an array does */
+        const bool braced = object->parent != NULL;
+        if (braced)
+        {
+            if (!(*first))
+                ss_fprintf(ss, ",");
+            *first = false;
+            ss_fprintf(ss, "{");
+            p_first = &inner_first;
+        }
+
         if (type_is_union(&object->type))
         {
             /* in C89, only the first member can be initialized */
@@ -73359,11 +73476,11 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
             if (member && codegen_object_is_lowered_bitfield(ctx, member, &p_owner, &p_member))
             {
                 /* the first member of the lowered union is its first tile */
-                codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, 0, 1, true, first); //lint 35
+                codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, 0, 1, true, p_first); //lint 35
             }
             else
             {
-                object_print_initialization_list(ctx, ss, member, first, trim_tail);
+                object_print_initialization_list(ctx, ss, member, p_first, trim_tail);
             }
         }
         else
@@ -73415,7 +73532,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                         }
                     }
                     if (p_owner)
-                        codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, index, count, false, first);
+                        codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, index, count, false, p_first);
                     member = p;
                     index += count;
                     continue;
@@ -73425,7 +73542,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                     break;
                 }
                 const bool is_last = trim_tail && member == p_last;
-                object_print_initialization_list(ctx, ss, member, first, is_last);
+                object_print_initialization_list(ctx, ss, member, p_first, is_last);
                 past_last = is_last;
                 member = member->next;
                 index++;
@@ -73435,12 +73552,22 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                 }
             }
 
-            if (trim_tail && *first)
+            if (trim_tail && *p_first)
             {
                 /* every member is zero: {0} */
                 ss_fprintf(ss, "0");
-                *first = false;
+                *p_first = false;
             }
+        }
+
+        if (braced)
+        {
+            if (*p_first)
+            {
+                ss_fprintf(ss, "0");
+                *p_first = false;
+            }
+            ss_fprintf(ss, "}");
         }
     }
     else
@@ -78934,6 +79061,14 @@ static struct object* flow_array_element(struct flow_ctx* ctx, struct object* _O
     }
 
     struct object* p_rest = flow_array_rest_of(p_array);
+    if (p_rest != NULL &&
+        index < p_array->type.array_num_elements &&
+        p_array->members.count == p_array->type.array_num_elements)
+    {
+        /* the rest stands only for this element: it becomes it, with its entries in every map */
+        return object_array_rest_to_element(p_array, index);
+    }
+
     int errnoarg = 0;
     p_element = object_array_get_or_add(p_array, index, &errnoarg, &ctx->ctx->options.platform);
     if (p_element == NULL)
@@ -78980,7 +79115,8 @@ static void flow_object_init_r(struct flow_ctx* ctx, struct object* p_object, co
         return;
     }
 
-    if (p_object->members.head)
+    /* an array with no known size (VLA, [0], []) has no members and is still not a scalar */
+    if (p_object->members.head || type_is_array(&p_object->type))
     {
         struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
         if (e == NULL) return;
@@ -79237,6 +79373,40 @@ static void flow_member_name(const char* _Opt p_parent_name, const struct object
     }
 }
 
+/* an _Out pointee starts UNINITIALIZED in every object, at every depth, the rests of its arrays included */
+static void flow_seed_out_pointee(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token)
+{
+    flow_array_rest(ctx, p_object);
+
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
+    if (e == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    else
+    {
+        flow_alternatives_clear(&e->alternatives);
+        struct flow_alternative a =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = UNINITIALIZED_VALUE},
+            .value_relation = FLOW_RELATION_UNINITIALIZED,
+            .imaginary = FLOW_IMAGINARY_NONE,
+            .p_origin_map = ctx->p_current_flow_branch,
+            .p_origin_token = p_token
+        };
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
+
+        for (struct object* p_member = p_object->members.head; p_member != NULL; p_member = p_member->next)
+        {
+            flow_seed_out_pointee(ctx, p_member, p_token);
+        }
+    }
+}
+
 static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token, int depth, bool in_dtor)
 {
     if (ctx->p_current_flow_branch == NULL)
@@ -79387,54 +79557,18 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 */
                 if (type_is_pointed_out(p_type))
                 {
-                    /* Mark every leaf _Owner member as uninitialized. */
+                    /* an aggregate pointee keeps its own entry: its members are seeded */
+                    flow_array_rest(ctx, p_pointed);
                     if (p_pointed->members.head)
                     {
-                        for (struct object* m = p_pointed->members.head; m; m = m->next)
+                        for (struct object* p_member = p_pointed->members.head; p_member != NULL; p_member = p_member->next)
                         {
-
-                            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, m);
-                            if (e == NULL) throw;
-                            flow_alternatives_clear(&e->alternatives);
-                            struct flow_alternative a =
-                            {
-                                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                                .value = {.i = UNINITIALIZED_VALUE},
-                                .value_relation = FLOW_RELATION_UNINITIALIZED,
-                                .imaginary = FLOW_IMAGINARY_NONE,
-                                .p_origin_map = ctx->p_current_flow_branch,
-                                .p_origin_token = p_token
-                            };
-                            if (flow_alternatives_add(&e->alternatives, &a) != 0)
-                            {
-                                flow_stop_out_of_memory(ctx);
-                            }
-
+                            flow_seed_out_pointee(ctx, p_member, p_token);
                         }
-                        /* Parent node: NOT_APPLICABLE (aggregate, state lives in members). */
-                        /* flow_branch_replace_alternatives_i(ctx->p_current_flow_branch, */
-                        /* p_pointed, NOT_APPLICABLE_VALUE, FLOW_NOT_APPLICABLE, line); */
                     }
                     else
                     {
-
-                        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_pointed);
-                        if (e == NULL) throw;
-                        flow_alternatives_clear(&e->alternatives);
-                        struct flow_alternative a =
-                        {
-                            .value_kind = FLOW_VALUE_KIND_SIGNED,
-                            .value = {.i = UNINITIALIZED_VALUE},
-                            .value_relation = FLOW_RELATION_UNINITIALIZED,
-                            .imaginary = FLOW_IMAGINARY_NONE,
-                            .p_origin_map = ctx->p_current_flow_branch,
-                            .p_origin_token = p_token
-                        };
-                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
-                        {
-                            flow_stop_out_of_memory(ctx);
-                        }
-
+                        flow_seed_out_pointee(ctx, p_pointed, p_token);
                     }
                 }
                 else if (depth < FLOW_PARAMETER_OBJECT_INIT_MAX_DEPTH)
@@ -80585,17 +80719,22 @@ static void flow_visit_generic_selection(struct flow_ctx* ctx, struct generic_se
     }
 }
 
+/* ".x[1].b" is ".b"; an element ".a[0]" is "[0]", its array is already named */
 const char* _Notnull flow_get_only_member_name(const char* member_designator)
 {
     const char* s = member_designator;
     const char* dot = s;
+    const char* bracket = NULL;
     while (*s)
     {
         if (*s == '.')
             dot = s;
+        else if (*s == '[')
+            bracket = s;
         s++;
     }
-    return dot;
+    const bool is_element = s != member_designator && s[-1] == ']' && bracket != NULL;
+    return is_element ? bracket : dot;
 }
 
 static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Opt ancestor, const struct flow_branch* _Opt m)
@@ -87129,8 +87268,9 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
             {
                 assert(p_expression->declarator != NULL);
                 const struct object* p_obj = &p_expression->declarator->object;
+                /* an array's state is the state of a missing element, its value is an address */
                 if (!type_is_function(&p_expression->object.type) &&
-                p_obj->state != CONSTANT_VALUE_STATE_CONSTANT &&
+                (p_obj->state != CONSTANT_VALUE_STATE_CONSTANT || type_is_array(&p_obj->type)) &&
                 flow_branch_search_up(ctx->p_current_flow_branch, p_obj) == NULL)
                 {
                     /*file scope*/
@@ -91095,24 +91235,47 @@ static void flow_check_ctor_object_is_initialized_at_exit(struct flow_ctx* ctx,
         return;
     }
 
+    /* every alternative still has the entry seed: never written on any path */
+    int uninitialized_count = 0;
+    const struct flow_alternative* p_first_uninitialized = NULL;
     for (int i = 0; i < e->alternatives.size; i++)
     {
         const struct flow_alternative* p_alternative = e->alternatives.data[i]; //lint 33
 
         if (p_alternative->value_relation == FLOW_RELATION_UNINITIALIZED)
         {
-            struct osstream name_ss2 = { 0 };
-            flow_param_member_name_to_string(param_name, p_obj->member_designator, &name_ss2);
+            uninitialized_count++;
+            if (p_first_uninitialized == NULL)
+            {
+                p_first_uninitialized = p_alternative;
+            }
+        }
+    }
+
+    if (p_first_uninitialized != NULL)
+    {
+        struct osstream name_ss2 = { 0 };
+        flow_param_member_name_to_string(param_name, p_obj->member_designator, &name_ss2);
+        if (uninitialized_count == e->alternatives.size)
+        {
             diagnostic(W_FLOW_CTOR_NOT_INITIALIZED_AT_EXIT,
                        ctx->ctx,
-                        NULL,
-                        marker,
-                        "_Out parameter '%s' is possibly not initialized at exit (last set at line %d)",
-                        name_ss2.c_str ? name_ss2.c_str : param_name,
-                        flow_alternative_line(p_alternative));
-            
-            ss_close(&name_ss2);
+                       NULL,
+                       marker,
+                       "_Out parameter '%s' is never initialized",
+                       name_ss2.c_str ? name_ss2.c_str : param_name);
         }
+        else
+        {
+            diagnostic(W_FLOW_CTOR_NOT_INITIALIZED_AT_EXIT,
+                       ctx->ctx,
+                       NULL,
+                       marker,
+                       "_Out parameter '%s' is possibly not initialized at exit (last set at line %d)",
+                       name_ss2.c_str ? name_ss2.c_str : param_name,
+                       flow_alternative_line(p_first_uninitialized));
+        }
+        ss_close(&name_ss2);
     }
 }
 
@@ -92498,8 +92661,10 @@ static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
             const struct declarator* p_global = p_function->used_globals[g]; //lint 33
             if (p_global == NULL ||
                 type_is_pointer(&p_global->object.type) ||
-                !type_is_same(&pointed, &p_global->object.type, false))
+                !type_is_same(&pointed, &p_global->object.type, false) ||
+                (type_is_const_or_constexpr(&p_global->object.type) && !type_is_const(&pointed)))
             {
+                /* a pointer to non-const cannot point to a const object */
                 continue;
             }
 
@@ -92799,6 +92964,11 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
                     if (member_suffix[0] == '.')
                     {
                         snprintf(object_name_buf, sizeof(object_name_buf), "%s%s%s", p_root_name_opt, root_is_pointer ? "->" : ".", member_suffix + 1);
+                    }
+                    else if (member_suffix[0] == '[')
+                    {
+                        /* an element: 'a[1]', '(*p)[1]' */
+                        snprintf(object_name_buf, sizeof(object_name_buf), root_is_pointer ? "(*%s)%s" : "%s%s", p_root_name_opt, member_suffix);
                     }
                     else if (member_suffix[0] != 0)
                     {

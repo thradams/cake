@@ -1019,6 +1019,14 @@ static struct object* flow_array_element(struct flow_ctx* ctx, struct object* _O
     }
 
     struct object* p_rest = flow_array_rest_of(p_array);
+    if (p_rest != NULL &&
+        index < p_array->type.array_num_elements &&
+        p_array->members.count == p_array->type.array_num_elements)
+    {
+        /* the rest stands only for this element: it becomes it, with its entries in every map */
+        return object_array_rest_to_element(p_array, index);
+    }
+
     int errnoarg = 0;
     p_element = object_array_get_or_add(p_array, index, &errnoarg, &ctx->ctx->options.platform);
     if (p_element == NULL)
@@ -1065,7 +1073,8 @@ static void flow_object_init_r(struct flow_ctx* ctx, struct object* p_object, co
         return;
     }
 
-    if (p_object->members.head)
+    /* an array with no known size (VLA, [0], []) has no members and is still not a scalar */
+    if (p_object->members.head || type_is_array(&p_object->type))
     {
         struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
         if (e == NULL) return;
@@ -1322,6 +1331,40 @@ static void flow_member_name(const char* _Opt p_parent_name, const struct object
     }
 }
 
+/* an _Out pointee starts UNINITIALIZED in every object, at every depth, the rests of its arrays included */
+static void flow_seed_out_pointee(struct flow_ctx* ctx, struct object* p_object, const struct token* _Opt p_token)
+{
+    flow_array_rest(ctx, p_object);
+
+    struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_object);
+    if (e == NULL)
+    {
+        flow_stop_out_of_memory(ctx);
+    }
+    else
+    {
+        flow_alternatives_clear(&e->alternatives);
+        struct flow_alternative a =
+        {
+            .value_kind = FLOW_VALUE_KIND_SIGNED,
+            .value = {.i = UNINITIALIZED_VALUE},
+            .value_relation = FLOW_RELATION_UNINITIALIZED,
+            .imaginary = FLOW_IMAGINARY_NONE,
+            .p_origin_map = ctx->p_current_flow_branch,
+            .p_origin_token = p_token
+        };
+        if (flow_alternatives_add(&e->alternatives, &a) != 0)
+        {
+            flow_stop_out_of_memory(ctx);
+        }
+
+        for (struct object* p_member = p_object->members.head; p_member != NULL; p_member = p_member->next)
+        {
+            flow_seed_out_pointee(ctx, p_member, p_token);
+        }
+    }
+}
+
 static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_object, const struct type* p_type, const char* _Opt p_name, const struct token* _Opt p_token, int depth, bool in_dtor)
 {
     if (ctx->p_current_flow_branch == NULL)
@@ -1472,54 +1515,18 @@ static void flow_parameter_object_init_r(struct flow_ctx* ctx, struct object* p_
                 */
                 if (type_is_pointed_out(p_type))
                 {
-                    /* Mark every leaf _Owner member as uninitialized. */
+                    /* an aggregate pointee keeps its own entry: its members are seeded */
+                    flow_array_rest(ctx, p_pointed);
                     if (p_pointed->members.head)
                     {
-                        for (struct object* m = p_pointed->members.head; m; m = m->next)
+                        for (struct object* p_member = p_pointed->members.head; p_member != NULL; p_member = p_member->next)
                         {
-
-                            struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, m);
-                            if (e == NULL) throw;
-                            flow_alternatives_clear(&e->alternatives);
-                            struct flow_alternative a =
-                            {
-                                .value_kind = FLOW_VALUE_KIND_SIGNED,
-                                .value = {.i = UNINITIALIZED_VALUE},
-                                .value_relation = FLOW_RELATION_UNINITIALIZED,
-                                .imaginary = FLOW_IMAGINARY_NONE,
-                                .p_origin_map = ctx->p_current_flow_branch,
-                                .p_origin_token = p_token
-                            };
-                            if (flow_alternatives_add(&e->alternatives, &a) != 0)
-                            {
-                                flow_stop_out_of_memory(ctx);
-                            }
-
+                            flow_seed_out_pointee(ctx, p_member, p_token);
                         }
-                        /* Parent node: NOT_APPLICABLE (aggregate, state lives in members). */
-                        /* flow_branch_replace_alternatives_i(ctx->p_current_flow_branch, */
-                        /* p_pointed, NOT_APPLICABLE_VALUE, FLOW_NOT_APPLICABLE, line); */
                     }
                     else
                     {
-
-                        struct flow_key_alternatives* e = flow_ctx_find_add(ctx, ctx->p_current_flow_branch, p_pointed);
-                        if (e == NULL) throw;
-                        flow_alternatives_clear(&e->alternatives);
-                        struct flow_alternative a =
-                        {
-                            .value_kind = FLOW_VALUE_KIND_SIGNED,
-                            .value = {.i = UNINITIALIZED_VALUE},
-                            .value_relation = FLOW_RELATION_UNINITIALIZED,
-                            .imaginary = FLOW_IMAGINARY_NONE,
-                            .p_origin_map = ctx->p_current_flow_branch,
-                            .p_origin_token = p_token
-                        };
-                        if (flow_alternatives_add(&e->alternatives, &a) != 0)
-                        {
-                            flow_stop_out_of_memory(ctx);
-                        }
-
+                        flow_seed_out_pointee(ctx, p_pointed, p_token);
                     }
                 }
                 else if (depth < FLOW_PARAMETER_OBJECT_INIT_MAX_DEPTH)
@@ -2670,17 +2677,22 @@ static void flow_visit_generic_selection(struct flow_ctx* ctx, struct generic_se
     }
 }
 
+/* ".x[1].b" is ".b"; an element ".a[0]" is "[0]", its array is already named */
 const char* _Notnull flow_get_only_member_name(const char* member_designator)
 {
     const char* s = member_designator;
     const char* dot = s;
+    const char* bracket = NULL;
     while (*s)
     {
         if (*s == '.')
             dot = s;
+        else if (*s == '[')
+            bracket = s;
         s++;
     }
-    return dot;
+    const bool is_element = s != member_designator && s[-1] == ']' && bracket != NULL;
+    return is_element ? bracket : dot;
 }
 
 static bool flow_branch_is_ancestor_or_self(const struct flow_branch* _Opt ancestor, const struct flow_branch* _Opt m)
@@ -9214,8 +9226,9 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
             {
                 assert(p_expression->declarator != NULL);
                 const struct object* p_obj = &p_expression->declarator->object;
+                /* an array's state is the state of a missing element, its value is an address */
                 if (!type_is_function(&p_expression->object.type) &&
-                p_obj->state != CONSTANT_VALUE_STATE_CONSTANT &&
+                (p_obj->state != CONSTANT_VALUE_STATE_CONSTANT || type_is_array(&p_obj->type)) &&
                 flow_branch_search_up(ctx->p_current_flow_branch, p_obj) == NULL)
                 {
                     /*file scope*/
@@ -13180,24 +13193,47 @@ static void flow_check_ctor_object_is_initialized_at_exit(struct flow_ctx* ctx,
         return;
     }
 
+    /* every alternative still has the entry seed: never written on any path */
+    int uninitialized_count = 0;
+    const struct flow_alternative* p_first_uninitialized = NULL;
     for (int i = 0; i < e->alternatives.size; i++)
     {
         const struct flow_alternative* p_alternative = e->alternatives.data[i]; //lint 33
 
         if (p_alternative->value_relation == FLOW_RELATION_UNINITIALIZED)
         {
-            struct osstream name_ss2 = { 0 };
-            flow_param_member_name_to_string(param_name, p_obj->member_designator, &name_ss2);
+            uninitialized_count++;
+            if (p_first_uninitialized == NULL)
+            {
+                p_first_uninitialized = p_alternative;
+            }
+        }
+    }
+
+    if (p_first_uninitialized != NULL)
+    {
+        struct osstream name_ss2 = { 0 };
+        flow_param_member_name_to_string(param_name, p_obj->member_designator, &name_ss2);
+        if (uninitialized_count == e->alternatives.size)
+        {
             diagnostic(W_FLOW_CTOR_NOT_INITIALIZED_AT_EXIT,
                        ctx->ctx,
-                        NULL,
-                        marker,
-                        "_Out parameter '%s' is possibly not initialized at exit (last set at line %d)",
-                        name_ss2.c_str ? name_ss2.c_str : param_name,
-                        flow_alternative_line(p_alternative));
-            
-            ss_close(&name_ss2);
+                       NULL,
+                       marker,
+                       "_Out parameter '%s' is never initialized",
+                       name_ss2.c_str ? name_ss2.c_str : param_name);
         }
+        else
+        {
+            diagnostic(W_FLOW_CTOR_NOT_INITIALIZED_AT_EXIT,
+                       ctx->ctx,
+                       NULL,
+                       marker,
+                       "_Out parameter '%s' is possibly not initialized at exit (last set at line %d)",
+                       name_ss2.c_str ? name_ss2.c_str : param_name,
+                       flow_alternative_line(p_first_uninitialized));
+        }
+        ss_close(&name_ss2);
     }
 }
 
@@ -14583,8 +14619,10 @@ static void flow_create_parameter_same_objects(struct flow_ctx* ctx,
             const struct declarator* p_global = p_function->used_globals[g]; //lint 33
             if (p_global == NULL ||
                 type_is_pointer(&p_global->object.type) ||
-                !type_is_same(&pointed, &p_global->object.type, false))
+                !type_is_same(&pointed, &p_global->object.type, false) ||
+                (type_is_const_or_constexpr(&p_global->object.type) && !type_is_const(&pointed)))
             {
+                /* a pointer to non-const cannot point to a const object */
                 continue;
             }
 
@@ -14884,6 +14922,11 @@ static void flow_check_object_at_exit(struct flow_ctx* ctx,
                     if (member_suffix[0] == '.')
                     {
                         snprintf(object_name_buf, sizeof(object_name_buf), "%s%s%s", p_root_name_opt, root_is_pointer ? "->" : ".", member_suffix + 1);
+                    }
+                    else if (member_suffix[0] == '[')
+                    {
+                        /* an element: 'a[1]', '(*p)[1]' */
+                        snprintf(object_name_buf, sizeof(object_name_buf), root_is_pointer ? "(*%s)%s" : "%s%s", p_root_name_opt, member_suffix);
                     }
                     else if (member_suffix[0] != 0)
                     {

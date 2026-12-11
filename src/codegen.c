@@ -115,7 +115,7 @@ static void generate_name(struct codegen_ctx* ctx, const char* kind, int sz, cha
 }
 
 /* temporaries are declared register, except arrays; -no-register turns it off */
-static void print_tmp_storage(struct codegen_ctx* ctx, struct osstream* oss, const struct type* p_type)
+static void print_tmp_storage(const struct codegen_ctx* ctx, struct osstream* oss, const struct type* p_type)
 {
     if (!ctx->options.no_register_temporaries && !type_is_array(p_type))
     {
@@ -4898,21 +4898,21 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
 
         case EXPR_ASSIGNMENT_ASSIGN:
 
-            assert(p_expression->left != NULL);
-            assert(p_expression->right != NULL);
+            if (p_expression->left == NULL || p_expression->right == NULL)
+              throw;
 
-            if (codegen_emit_bitfield_operation(ctx, oss, p_expression->left, NULL, p_expression->right, false, true)) //lint 35 assert line 4316
+            if (codegen_emit_bitfield_operation(ctx, oss, p_expression->left, NULL, p_expression->right, false, true)) 
                 break;
 
-            if (p_expression->left->object.type.type_qualifier_flags & TYPE_QUALIFIER__ATOMIC) //lint 33 assert line 4316
+            if (p_expression->left->object.type.type_qualifier_flags & TYPE_QUALIFIER__ATOMIC) 
             {
                 char helper_name[100] = { 0 };
-                codegen_atomic_helper(ctx, &p_expression->left->object.type, "store", NULL, false, helper_name); //lint 33 assert line 4316
+                codegen_atomic_helper(ctx, &p_expression->left->object.type, "store", NULL, false, helper_name); 
                 ss_fprintf(oss, "%s(&", helper_name);
                 ctx->atomic_lvalue = true;
-                codegen_visit_expression(ctx, oss, p_expression->left); //lint 35 assert line 4316
+                codegen_visit_expression(ctx, oss, p_expression->left); 
                 ss_fprintf(oss, ", ");
-                codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right); //lint 33 35 assert line 4316, 4317
+                codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right);
                 ss_fprintf(oss, ")");
                 break;
             }
@@ -4922,7 +4922,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             !expression_has_side_effects(p_expression->right) &&
             !(p_expression->right->expression_type == EXPR_PRIMARY_DECLARATOR &&
               p_expression->right->declarator != NULL &&
-              !type_is_constexpr(&p_expression->right->declarator->object.type))) /* a non-constexpr object (static const s = {0}) is emitted and copied: issue 562 */ /* the text of the right operand is not emitted here: (g(), c) would lose g() */ //lint 33 33 33 35 assert line 4316, 4317
+              !type_is_constexpr(&p_expression->right->declarator->object.type))) /* a non-constexpr object (static const s = {0}) is emitted and copied: issue 562 */ /* the text of the right operand is not emitted here: (g(), c) would lose g() */ 
             {
                 /*
                     The destination is turned into text here and each
@@ -4933,12 +4933,12 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 */
                 struct osstream dest_prefix = { 0 };
                 const bool needs_parenthesis =
-                    !codegen_expr_takes_postfix_suffix(p_expression->left); //lint 35 assert line 4316
+                    !codegen_expr_takes_postfix_suffix(p_expression->left); 
 
                 if (needs_parenthesis)
                     ss_fprintf(&dest_prefix, "(");
 
-                codegen_visit_expression(ctx, &dest_prefix, p_expression->left); //lint 35 assert line 4316
+                codegen_visit_expression(ctx, &dest_prefix, p_expression->left); 
 
                 if (needs_parenthesis)
                     ss_fprintf(&dest_prefix, ")");
@@ -4949,25 +4949,25 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 ss_fprintf(oss, "(");
                 bool first = true;
                 codegen_emit_member_assignments_from_constexpr(ctx, oss,
-                                                               dest_prefix.c_str, &p_expression->left->object, &p_expression->right->object, &first); //lint 33 assert line 4316, 4317
+                                                               dest_prefix.c_str, &p_expression->left->object, &p_expression->right->object, &first); 
                 ss_fprintf(oss, ")");
 
                 ss_close(&dest_prefix);
                 break;
             }
 
-            codegen_visit_expression(ctx, oss, p_expression->left); //lint 35 assert line 4316
+            codegen_visit_expression(ctx, oss, p_expression->left);
             ss_fprintf(oss, " %s ", get_op_by_expression_type(p_expression->expression_type));
 
             if (type_is_vm(&p_expression->left->object.type) &&
                            !type_is_pointer(&p_expression->right->object.type) &&
                            !expression_is_null_pointer_constant(p_expression->right)
-            ) //lint 33 33 35 assert
+            ) 
             {
-                print_cast_array_to_vm(ctx, oss, &p_expression->left->object.type); //lint 33 assert line 4316
+                print_cast_array_to_vm(ctx, oss, &p_expression->left->object.type); 
             }
 
-            codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right); //lint 33 35 assert line 4316, 4317
+            codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right); 
 
             break;
 
@@ -7474,6 +7474,18 @@ static void assign_each_member_from_constexpr(
     /* --- Composite types: recurse member-by-member --- */
     if (object->members.head != NULL)
     {
+        bool inner_first = true;
+        bool* p_first = first;
+        /* a struct or union inside an object gets its own braces, as an array does */
+        if (!is_top)
+        {
+            if (!(*first))
+                ss_fprintf(ss, ",");
+            *first = false;
+            ss_fprintf(ss, "{");
+            p_first = &inner_first;
+        }
+
         if (type_is_union(&object->type))
         {
             /*
@@ -7486,7 +7498,7 @@ static void assign_each_member_from_constexpr(
             if (source_member)
             {
                 assign_each_member_from_constexpr(
-                    ctx, ss, dest_member, source_member, first, false);
+                    ctx, ss, dest_member, source_member, p_first, false);
             }
         }
         else
@@ -7498,10 +7510,20 @@ static void assign_each_member_from_constexpr(
             while (dest_member && source_member)
             {
                 assign_each_member_from_constexpr(
-                    ctx, ss, dest_member, source_member, first, false);
+                    ctx, ss, dest_member, source_member, p_first, false);
                 dest_member = dest_member->next;
                 source_member = source_member->next;
             }
+        }
+
+        if (!is_top)
+        {
+            if (*p_first)
+            {
+                ss_fprintf(ss, "0");
+                *p_first = false;
+            }
+            ss_fprintf(ss, "}");
         }
         return;
     }
@@ -7788,6 +7810,19 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
 
     if (object->members.head != NULL)
     {
+        bool inner_first = true;
+        bool* p_first = first;
+        /* a struct or union inside an object gets its own braces, as an array does */
+        const bool braced = object->parent != NULL;
+        if (braced)
+        {
+            if (!(*first))
+                ss_fprintf(ss, ",");
+            *first = false;
+            ss_fprintf(ss, "{");
+            p_first = &inner_first;
+        }
+
         if (type_is_union(&object->type))
         {
             /* in C89, only the first member can be initialized */
@@ -7820,11 +7855,11 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
             if (member && codegen_object_is_lowered_bitfield(ctx, member, &p_owner, &p_member))
             {
                 /* the first member of the lowered union is its first tile */
-                codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, 0, 1, true, first); //lint 35
+                codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, 0, 1, true, p_first); //lint 35
             }
             else
             {
-                object_print_initialization_list(ctx, ss, member, first, trim_tail);
+                object_print_initialization_list(ctx, ss, member, p_first, trim_tail);
             }
         }
         else
@@ -7867,7 +7902,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                         {
                             break;
                         }
-                        for (struct object* q = member; q != p; q = q->next)
+                        for (struct object* q = member; q && q != p; q = q->next)
                         {
                             if (q == p_last)
                             {
@@ -7876,7 +7911,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                         }
                     }
                     if (p_owner)
-                        codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, index, count, false, first);
+                        codegen_print_bitfield_tile_initializers(ctx, ss, p_owner, member, index, count, false, p_first);
                     member = p;
                     index += count;
                     continue;
@@ -7886,7 +7921,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                     break;
                 }
                 const bool is_last = trim_tail && member == p_last;
-                object_print_initialization_list(ctx, ss, member, first, is_last);
+                object_print_initialization_list(ctx, ss, member, p_first, is_last);
                 past_last = is_last;
                 member = member->next;
                 index++;
@@ -7896,12 +7931,22 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                 }
             }
 
-            if (trim_tail && *first)
+            if (trim_tail && *p_first)
             {
                 /* every member is zero: {0} */
                 ss_fprintf(ss, "0");
-                *first = false;
+                *p_first = false;
             }
+        }
+
+        if (braced)
+        {
+            if (*p_first)
+            {
+                ss_fprintf(ss, "0");
+                *p_first = false;
+            }
+            ss_fprintf(ss, "}");
         }
     }
     else

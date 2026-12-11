@@ -8050,6 +8050,29 @@ static void find_finish(struct ide* ide)
     }
     *o = '\0';
     findresults_set(ide, shown);
+    if (kind == FIND_DEFINITION)
+    {
+        /* F12 also jumps to the first file:line of the result */
+        int row = 1;
+        for (const char* ls = shown; *ls; row++)
+        {
+            const char* le = strchr(ls, '\n');
+            size_t n = le ? (size_t)(le - ls) : strlen(ls);
+            char line[1024] = { 0 };
+            snprintf(line, sizeof line, "%.*s", (int)n, ls);
+            strip_ansi(line);
+            int src_line = 0;
+            if (position_separator(line, &src_line) && src_line > 0)
+            {
+                gui_editor_goto_line(ide->fr.editor, row);
+                output_goto_source(ide, ide->fr.editor);
+                break;
+            }
+            if (!le)
+                break;
+            ls = le + 1;
+        }
+    }
     free(shown);
 }
 
