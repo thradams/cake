@@ -254,8 +254,6 @@ enum diagnostic_id {
     C_ERROR_MISSING_ENUM_TAG_NAME = 1040,
     C_ERROR_MULTIPLE_DEFINITION_ENUM = 1050,
     C_ERROR_STATIC_ASSERT_FAILED = 1060,
-    C_ERROR_STATIC_SET = 1070,
-    C_FLOW_ANALIZER_ERROR_STATIC_STATE_FAILED = 1080,
     C_ERROR_ATTR_UNBALANCED = 1090,
     C_ERROR_UNEXPECTED_END_OF_FILE = 1100,
     C_ERROR_THROW_STATEMENT_NOT_WITHIN_TRY_BLOCK = 1110,
@@ -506,7 +504,6 @@ struct options
     /* output */
     bool line_directives;       /* emmit #line directorives */
     bool no_register_temporaries; /* -no-register: temporaries are not declared register */
-    bool runtime_asserts;       /* -runtime-asserts: generate runtime code for _Assert */
 
 
     bool flow_analysis;         /* run flow analysis */

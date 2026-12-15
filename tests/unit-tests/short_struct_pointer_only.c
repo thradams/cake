@@ -16,20 +16,25 @@ struct owner {
     struct pet* ok;
 };
 
-/* like an incomplete type: declarations are ok, the definition and the call are checked */
-struct pet by_value_return(void);
-int by_value_param(struct pet p);
+/* no function type can return or take it by value (issue 583); a pointer to it is ok */
+struct pet by_value_return(void); //lint 2470
+int by_value_param(struct pet p); //lint 2470
 int by_pointer(struct pet* p);
-void takes_fp_return(struct pet (*pf)(void));
-void takes_fp_param(int (*pf)(struct pet));
-void takes_function(void g(struct pet x));
-struct pet (*global_fp)(void);
-typedef struct pet pet_fn(void);
+struct pet* returns_pointer(void);
+struct pet* (*global_fp_pointer)(void);
+void takes_fp_return(struct pet (*pf)(void)); //lint 2470
+void takes_fp_param(int (*pf)(struct pet)); //lint 2470
+void takes_fp_param_pointer(int (*pf)(struct pet*));
+void takes_function(void g(struct pet x)); //lint 2470
+struct pet (*global_fp)(void); //lint 2470
+typedef struct pet pet_fn(void); //lint 2470
 int by_array_param(struct pet a[2]);
 
 struct callbacks {
-    struct pet (*make)(void);
+    struct pet (*make)(void); //lint 2470
+    struct pet* (*make_pointer)(void);
     int (*use)(struct pet* p);
+    int (*use_value)(struct pet p); //lint 2470
 };
 
 int defined_param(struct pet p) { //lint 2470
@@ -44,8 +49,7 @@ int main(void)
     struct pet* p = &rex;
     struct pet* q = &rex;
 
-    /* the call copies the value */
-    int r = by_value_param(*p); //lint 2470
+    int r = 0;
 
     /* compound literal is an object */
     struct pet* lit = &(struct pet){ 0 }; //lint 2470

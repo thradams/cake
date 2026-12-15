@@ -34,8 +34,6 @@
     #define _Clear
     #define _Uninitialized
     #define static_debug(x)
-    #define override_state(x, s)
-    #define _Assert(x) ((void)0)
 
 #endif
 
@@ -2636,8 +2634,6 @@ enum diagnostic_id {
     C_ERROR_MISSING_ENUM_TAG_NAME = 1040,
     C_ERROR_MULTIPLE_DEFINITION_ENUM = 1050,
     C_ERROR_STATIC_ASSERT_FAILED = 1060,
-    C_ERROR_STATIC_SET = 1070,
-    C_FLOW_ANALIZER_ERROR_STATIC_STATE_FAILED = 1080,
     C_ERROR_ATTR_UNBALANCED = 1090,
     C_ERROR_UNEXPECTED_END_OF_FILE = 1100,
     C_ERROR_THROW_STATEMENT_NOT_WITHIN_TRY_BLOCK = 1110,
@@ -2888,7 +2884,6 @@ struct options
     /* output */
     bool line_directives;       /* emmit #line directorives */
     bool no_register_temporaries; /* -no-register: temporaries are not declared register */
-    bool runtime_asserts;       /* -runtime-asserts: generate runtime code for _Assert */
 
 
     bool flow_analysis;         /* run flow analysis */
@@ -3257,7 +3252,6 @@ enum token_type
     TK_KEYWORD__NORETURN,
     TK_KEYWORD__STATIC_ASSERT,
     TK_KEYWORD__COMPILE_ASSERT,
-    TK_KEYWORD_RUNTIME_ASSERT,
      /*extension*/
     TK_KEYWORD__THREAD_LOCAL,
 
@@ -3285,7 +3279,6 @@ enum token_type
     /*extension compile time functions*/
     TK_KEYWORD_CAKE_STATIC_DEBUG, /*extension*/
     TK_KEYWORD_CAKE_STATIC_DEBUG_EX, /*extension*/
-    TK_KEYWORD_STATIC_STATE, /*extension*/
     
     /*https://en.cppreference.com/w/cpp/header/type_traits*/
     
@@ -4074,7 +4067,6 @@ bool token_is_identifier_or_keyword(enum token_type t)
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: /*extension*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG_EX: /*extension*/
-    case TK_KEYWORD_STATIC_STATE: /*extension*/
 
         /*https://en.cppreference.com/w/cpp/header/type_traits*/
 
@@ -5505,7 +5497,7 @@ static void assert_func(int condition, const char* func, const char* file, int l
 #define assert(expression) assert_func(expression, __func__, __FILE__, __LINE__, #expression)
 
 
-#line 1797 "token.c"
+#line 1796 "token.c"
 
 void token_list_remove_get_test()
 {
@@ -14775,7 +14767,6 @@ const char* _Notnull get_token_name(enum token_type tk)
     case TK_KEYWORD__NORETURN: return "TK_KEYWORD__NORETURN";
     case TK_KEYWORD__STATIC_ASSERT: return "TK_KEYWORD__STATIC_ASSERT";
     case TK_KEYWORD__COMPILE_ASSERT: return "TK_KEYWORD__COMPILE_ASSERT";
-    case TK_KEYWORD_RUNTIME_ASSERT: return "TK_KEYWORD_RUNTIME_ASSERT";
 
     case TK_KEYWORD__THREAD_LOCAL: return "TK_KEYWORD__THREAD_LOCAL";
 
@@ -14800,7 +14791,6 @@ const char* _Notnull get_token_name(enum token_type tk)
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: return "TK_KEYWORD_CAKE_STATIC_DEBUG"; /*extension*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG_EX: return "TK_KEYWORD_CAKE_STATIC_DEBUG_EX"; /*extension*/
-    case TK_KEYWORD_STATIC_STATE: return "TK_KEYWORD_STATIC_STATE"; /*extension*/
 
 
         /*https://en.cppreference.com/w/cpp/header/type_traits*/
@@ -15028,7 +15018,6 @@ const char* _Notnull get_diagnostic_friendly_token_name(enum token_type tk)
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: return "static_debugex"; /*extension*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG_EX: return "static_debug_ex"; /*extension*/
-    case TK_KEYWORD_STATIC_STATE: return "assert_state"; /*extension*/
 
 
         /*https://en.cppreference.com/w/cpp/header/type_traits*/
@@ -17997,25 +17986,53 @@ static const char file_assert_h[] = {
 47,42,10,32,42,32,32,84,104,105,115,32,102,105,108,101,32,105,115,32,112,97,114,116,32
 ,111,102,32,99,97,107,101,32,99,111,109,112,105,108,101,114,10,32,42,32,32,104,116,116,112
 ,115,58,47,47,103,105,116,104,117,98,46,99,111,109,47,116,104,114,97,100,97,109,115,47,99
-,97,107,101,10,42,47,10,10,47,47,35,105,102,100,101,102,32,67,65,75,69,95,72,69,65
-,68,69,82,83,10,10,32,32,32,32,47,42,32,110,111,32,105,110,99,108,117,100,101,32,103
-,117,97,114,100,58,32,97,115,115,101,114,116,32,109,97,121,32,98,101,32,114,101,100,101,102
-,105,110,101,100,32,98,121,32,105,110,99,108,117,100,105,110,103,32,105,116,32,97,103,97,105
-,110,32,119,105,116,104,32,97,10,32,32,32,32,32,32,32,100,105,102,102,101,114,101,110,116
-,32,78,68,69,66,85,71,32,42,47,10,32,32,32,32,35,117,110,100,101,102,32,97,115,115
-,101,114,116,10,10,32,32,32,32,35,100,101,102,105,110,101,32,95,95,83,84,68,67,95,86
-,69,82,83,73,79,78,95,65,83,83,69,82,84,95,72,95,95,32,50,48,50,51,49,49,76
-,10,10,32,32,32,32,35,105,102,100,101,102,32,78,68,69,66,85,71,10,32,32,32,32,32
+,97,107,101,10,42,47,10,10,35,105,102,100,101,102,32,67,65,75,69,95,72,69,65,68,69
+,82,83,10,10,32,32,32,32,47,42,32,110,111,32,105,110,99,108,117,100,101,32,103,117,97
+,114,100,44,32,108,105,107,101,32,116,104,101,32,115,116,97,110,100,97,114,100,32,97,115,115
+,101,114,116,46,104,32,42,47,10,32,32,32,32,35,117,110,100,101,102,32,97,115,115,101,114
+,116,10,10,32,32,32,32,35,100,101,102,105,110,101,32,95,95,83,84,68,67,95,86,69,82
+,83,73,79,78,95,65,83,83,69,82,84,95,72,95,95,32,50,48,50,51,49,49,76,10,10
+,32,32,32,32,47,42,32,67,50,51,32,55,46,50,46,49,46,49,58,32,111,110,32,102,97
+,105,108,117,114,101,32,116,104,101,32,116,97,114,103,101,116,39,115,32,108,105,98,99,32,114
+,101,112,111,114,116,115,32,116,111,32,115,116,100,101,114,114,32,97,110,100,32,99,97,108,108
+,115,32,97,98,111,114,116,32,42,47,10,32,32,32,32,35,105,102,100,101,102,32,78,68,69
+,66,85,71,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,97,115,115,101,114
+,116,40,46,46,46,41,32,40,40,118,111,105,100,41,48,41,10,32,32,32,32,35,101,108,105
+,102,32,100,101,102,105,110,101,100,40,95,87,73,78,51,50,41,10,32,32,32,32,32,32,32
+,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,95,97,115,115,101,114
+,116,40,99,111,110,115,116,32,99,104,97,114,42,32,109,101,115,115,97,103,101,44,32,99,111
+,110,115,116,32,99,104,97,114,42,32,102,105,108,101,44,32,117,110,115,105,103,110,101,100,32
+,108,105,110,101,41,59,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,97,115
+,115,101,114,116,40,46,46,46,41,32,40,40,95,95,86,65,95,65,82,71,83,95,95,41,32
+,63,32,40,118,111,105,100,41,48,32,58,32,95,97,115,115,101,114,116,40,35,95,95,86,65
+,95,65,82,71,83,95,95,44,32,95,95,70,73,76,69,95,95,44,32,95,95,76,73,78,69
+,95,95,41,41,10,32,32,32,32,35,101,108,105,102,32,100,101,102,105,110,101,100,40,95,95
+,65,80,80,76,69,95,95,41,10,32,32,32,32,32,32,32,32,91,91,110,111,114,101,116,117
+,114,110,93,93,32,118,111,105,100,32,95,95,97,115,115,101,114,116,95,114,116,110,40,99,111
+,110,115,116,32,99,104,97,114,42,32,102,117,110,99,116,105,111,110,44,32,99,111,110,115,116
+,32,99,104,97,114,42,32,102,105,108,101,44,32,105,110,116,32,108,105,110,101,44,32,99,111
+,110,115,116,32,99,104,97,114,42,32,101,120,112,114,101,115,115,105,111,110,41,59,10,32,32
+,32,32,32,32,32,32,35,100,101,102,105,110,101,32,97,115,115,101,114,116,40,46,46,46,41
+,32,40,40,95,95,86,65,95,65,82,71,83,95,95,41,32,63,32,40,118,111,105,100,41,48
+,32,58,32,95,95,97,115,115,101,114,116,95,114,116,110,40,95,95,102,117,110,99,95,95,44
+,32,95,95,70,73,76,69,95,95,44,32,95,95,76,73,78,69,95,95,44,32,35,95,95,86
+,65,95,65,82,71,83,95,95,41,41,10,32,32,32,32,35,101,108,115,101,10,32,32,32,32
+,32,32,32,32,91,91,110,111,114,101,116,117,114,110,93,93,32,118,111,105,100,32,95,95,97
+,115,115,101,114,116,95,102,97,105,108,40,99,111,110,115,116,32,99,104,97,114,42,32,101,120
+,112,114,101,115,115,105,111,110,44,32,99,111,110,115,116,32,99,104,97,114,42,32,102,105,108
+,101,44,32,117,110,115,105,103,110,101,100,32,105,110,116,32,108,105,110,101,44,32,99,111,110
+,115,116,32,99,104,97,114,42,32,102,117,110,99,116,105,111,110,41,59,10,32,32,32,32,32
 ,32,32,32,35,100,101,102,105,110,101,32,97,115,115,101,114,116,40,46,46,46,41,32,40,40
-,118,111,105,100,41,48,41,10,32,32,32,32,35,101,108,115,101,10,32,32,32,32,32,32,32
-,32,35,100,101,102,105,110,101,32,97,115,115,101,114,116,40,46,46,46,41,32,95,65,115,115
-,101,114,116,40,95,95,86,65,95,65,82,71,83,95,95,41,10,32,32,32,32,35,101,110,100
-,105,102,10,10,32,32,32,32,35,105,102,32,95,95,83,84,68,67,95,86,69,82,83,73,79
-,78,95,95,32,60,32,50,48,50,51,49,49,76,10,32,32,32,32,32,32,32,32,35,100,101
-,102,105,110,101,32,115,116,97,116,105,99,95,97,115,115,101,114,116,32,95,83,116,97,116,105
-,99,95,97,115,115,101,114,116,10,32,32,32,32,35,101,110,100,105,102,10,10,47,47,35,101
-,108,115,101,10,47,47,32,32,32,32,35,105,110,99,108,117,100,101,95,110,101,120,116,32,60
-,97,115,115,101,114,116,46,104,62,10,47,47,35,101,110,100,105,102,10
+,95,95,86,65,95,65,82,71,83,95,95,41,32,63,32,40,118,111,105,100,41,48,32,58,32
+,95,95,97,115,115,101,114,116,95,102,97,105,108,40,35,95,95,86,65,95,65,82,71,83,95
+,95,44,32,95,95,70,73,76,69,95,95,44,32,95,95,76,73,78,69,95,95,44,32,95,95
+,102,117,110,99,95,95,41,41,10,32,32,32,32,35,101,110,100,105,102,10,10,32,32,32,32
+,35,105,102,32,95,95,83,84,68,67,95,86,69,82,83,73,79,78,95,95,32,60,32,50,48
+,50,51,49,49,76,10,32,32,32,32,32,32,32,32,35,100,101,102,105,110,101,32,115,116,97
+,116,105,99,95,97,115,115,101,114,116,32,95,83,116,97,116,105,99,95,97,115,115,101,114,116
+,10,32,32,32,32,35,101,110,100,105,102,10,10,35,101,108,115,101,10,32,32,32,32,35,105
+,110,99,108,117,100,101,95,110,101,120,116,32,60,97,115,115,101,114,116,46,104,62,10,35,101
+,110,100,105,102,10
 #line 702 "fs.c"
 , 0 };
 static const char file_complex_h[] = {
@@ -23530,12 +23547,6 @@ int fill_options(struct options* options,
         }
 
 
-        if (strcmp(argv[i], "-runtime-asserts") == 0)
-        {
-            options->runtime_asserts = true;
-            continue;
-        }
-
         if (has_prefix(argv[i], "-fdiagnostics"))
         {
             if (strcmp(argv[i], "-fdiagnostics-color=never") == 0)
@@ -25776,7 +25787,6 @@ enum expression_type
     EXPR_UNARY_DECLARATOR_ATTRIBUTE,
     EXPR_UNARY_ALIGNOF_TYPE,
     EXPR_UNARY_ALIGNOF_EXPRESSION,
-    EXPR_UNARY_ASSERT,
 
     EXPR_UNARY_INCREMENT,
     EXPR_UNARY_DECREMENT,
@@ -36895,12 +36905,6 @@ struct expression* _Owner static_assertion_expr(struct parser_ctx* ctx)
 
         p_new_expression->expression_type = EXPR_UNARY_STATIC_ASSERTION;
         p_new_expression->object.type = make_void_type();
-        
-        if (ctx->current == NULL)
-        {
-            unexpected_end_of_file(ctx);
-            throw;
-        }
         p_new_expression->last_token = previous_parser_token(ctx->current);
     }
     catch
@@ -44515,7 +44519,7 @@ void flow_start_visit_declaration(struct flow_ctx* ctx, struct declaration* p_de
 */
 
 //#pragma once
-#define CAKE_VERSION "1.2.8"
+#define CAKE_VERSION "1.2.9"
 
 
  
@@ -44600,23 +44604,7 @@ struct codegen_ctx
     bool memcpy_used;
     char memcpy_function_name[50];
 
-    bool runtime_assert_used;
-    char runtime_assert_function_name[50];
-
     char atomic_lock_name[50]; /* spin lock of the _Atomic helpers with no lock-free primitive */
-
-    /*
-        set when the user's code calls __assert_fail (e.g. via the glibc
-        assert() macro) without providing its own definition, so codegen
-        emits a stub -- same idea as the runtime_assert_failed handler above.
-    */
-    bool assert_fail_used;
-
-    /*
-        same as assert_fail_used, but for __assert_rtn (macOS/Apple's
-        assert() failure function).
-    */
-    bool assert_rtn_used;
 
 
     bool define_nullptr;
@@ -46730,10 +46718,8 @@ bool first_of_static_assertion(const struct parser_ctx* ctx)
 
     return ctx->current->type == TK_KEYWORD__STATIC_ASSERT ||
         ctx->current->type == TK_KEYWORD__COMPILE_ASSERT ||
-        ctx->current->type == TK_KEYWORD_RUNTIME_ASSERT ||
         ctx->current->type == TK_KEYWORD_CAKE_STATIC_DEBUG ||
-        ctx->current->type == TK_KEYWORD_CAKE_STATIC_DEBUG_EX ||
-        ctx->current->type == TK_KEYWORD_STATIC_STATE;
+        ctx->current->type == TK_KEYWORD_CAKE_STATIC_DEBUG_EX;
 }
 
 bool first_of_attribute_specifier(const struct parser_ctx* ctx)
@@ -46811,8 +46797,6 @@ enum token_type is_keyword(const char* text, const struct platform* target)
             return TK_KEYWORD__ALIGNAS; /* C23 alternate spelling for _Alignof */
         if (strcmp("asm", text) == 0)
             return TK_KEYWORD__ASM;
-        if (strcmp("assert_state", text) == 0)
-            return TK_KEYWORD_STATIC_STATE;
         break;
 
     case 'b':
@@ -46904,8 +46888,6 @@ enum token_type is_keyword(const char* text, const struct platform* target)
             return TK_KEYWORD_RESTRICT;
         if (strcmp("return", text) == 0)
             return TK_KEYWORD_RETURN;
-        if (strcmp("runtime_assert", text) == 0)
-            return TK_KEYWORD_RUNTIME_ASSERT;
         break;
 
     case 's':
@@ -46994,9 +46976,6 @@ enum token_type is_keyword(const char* text, const struct platform* target)
 
         if (strcmp("_Countof", text) == 0)
             return TK_KEYWORD__COUNTOF; /* C2Y */
-
-        if (strcmp("_Assert", text) == 0)
-            return TK_KEYWORD_RUNTIME_ASSERT; /* extension, runtime_assert is an alias */
 
         /* TRAITS EXTENSION */
         if (strcmp("_is_lvalue", text) == 0)
@@ -48695,16 +48674,6 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
     }
     else
     {
-        /* abstract struct: like an incomplete type, checked only in the definition (and in the call, as a copy) */
-        struct type abstract_return_type = get_function_return_type(&funcdecl->object.type);
-        struct osstream ss = { 0 };
-        if (type_is_abstract_struct(&abstract_return_type, &ss, &ctx->options.platform))
-        {
-            diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be returned by value; use a pointer", empty_if_null(ss.c_str));
-        }
-        ss_close(&ss);
-        type_destroy(&abstract_return_type);
-
         /* a struct with a flexible array member is generated with [1], its by-value ABI is not the original one */
         struct type fam_return_type = get_function_return_type(&funcdecl->object.type);
         if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
@@ -48724,13 +48693,6 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
         }
         else
         {
-            struct osstream ss = { 0 };
-            if (!type_is_array(&param->type) && type_is_abstract_struct(&param->type, &ss, &ctx->options.platform))
-            {
-                diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be a parameter by value; use a pointer", empty_if_null(ss.c_str));
-            }
-            ss_close(&ss);
-
             if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
                 type_is_struct_with_flexible_array_member(&param->type))
             {
@@ -54292,7 +54254,7 @@ void declarator_release(struct declarator* _Owner _Opt p)
 }
 
 /*
-    int f(int a, int b) compile_assert(a > b) runtime_assert(b != 0) compile_assert(_result > 0)
+    int f(int a, int b) compile_assert(a > b) compile_assert(_result > 0)
     The conditions see every parameter and '_result' (the returned value, not
     declared when the function returns void). Checked at each call by flow.
 */
@@ -54306,7 +54268,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
     struct function_declarator* p_function_declarator = p_declarator->direct_declarator->function_declarator;
     if (p_function_declarator == NULL ||
         ctx->current == NULL ||
-        (ctx->current->type != TK_KEYWORD__COMPILE_ASSERT && ctx->current->type != TK_KEYWORD_RUNTIME_ASSERT))
+        ctx->current->type != TK_KEYWORD__COMPILE_ASSERT)
         return 0;
 
     p_declarator->declaration_specifiers = p_declaration_specifiers_opt;
@@ -54340,7 +54302,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
     scope_list_push(&ctx->scopes, &p_function_declarator->parameters_scope);
     struct static_assertion* _Owner* pp_tail = &p_function_declarator->p_compile_assert;
     int result = 0;
-    while (ctx->current && (ctx->current->type == TK_KEYWORD__COMPILE_ASSERT || ctx->current->type == TK_KEYWORD_RUNTIME_ASSERT))
+    while (ctx->current && ctx->current->type == TK_KEYWORD__COMPILE_ASSERT)
     {
         struct static_assertion* _Owner p_assertion = static_assertion(ctx);
         if (p_assertion == NULL)
@@ -63531,10 +63493,10 @@ static bool find_definition_sibling(const char* file, char* out, int out_size)
     return true;
 }
 
-static bool find_definition_search_by_name(const char** files, int count, int cursor_index,
+static bool find_definition_search_by_name(const char* _Notnull  * files, int count, int cursor_index,
     const struct report* p_report, struct options* options, int argc, const char* const* argv);
 
-static void find_definition_run(const char** files, int count, struct options* options, int argc, const char* const * argv)
+static void find_definition_run(const char* _Notnull * files, int count, struct options* options, int argc, const char* const * argv)
 {
     if (count == 0)
         return;
@@ -63585,7 +63547,7 @@ static void find_definition_run(const char** files, int count, struct options* o
     -find-definition, phase 2: the definition of the declaration phase 1 found,
     searched by name in the files; true when it was found (and reported)
 */
-static bool find_definition_search_by_name(const char** files, int count, int cursor_index,
+static bool find_definition_search_by_name(const char* _Notnull * files, int count, int cursor_index,
     const struct report* p_report, struct options* options, int argc, const char* const* argv)
 {
     const struct report report = *p_report;
@@ -63810,7 +63772,7 @@ static void find_usages_print_file(const struct rename_list* list, int begin, in
     Isso está correto, porque não há como saber que os dois são o 
     mesmo símbolo.
 */
-static void rename_run(const char* const* files, int count, struct options* options, int argc, const char* const* argv)
+static void rename_run(const char* _Notnull const* files, int count, struct options* options, int argc, const char* const* argv)
 {
     if (count == 0)
         return;
@@ -63973,7 +63935,7 @@ int compile(int argc, const char** argv, struct report* report)
     int no_files = 0;
 
     /* -find-definition: the files are compiled by find_definition_run() after the loop */
-    const char* find_definition_files[256] = { 0 };
+    const char*  find_definition_files[256] = { 0 };
     int find_definition_count = 0;
 
     struct global_unused_list unused_functions_state = { 0 };
@@ -64112,7 +64074,7 @@ int compile(int argc, const char** argv, struct report* report)
 
     if (options.request == REQUEST_RENAME || options.request == REQUEST_FIND_USAGES)
     {
-        rename_run(find_definition_files, find_definition_count, &options, argc, argv);
+        rename_run(find_definition_files, find_definition_count, &options, argc, argv); //lint 54
     }
     else if (options.request == REQUEST_COMPLETE)
     {
@@ -64128,7 +64090,7 @@ int compile(int argc, const char** argv, struct report* report)
     }
     else if (options_is_find_request(&options))
     {
-        find_definition_run(find_definition_files, find_definition_count, &options, argc, argv);
+        find_definition_run(find_definition_files, find_definition_count, &options, argc, argv); //lint 54
     }
 
     if (options.request == REQUEST_REPORT_UNUSED)
@@ -65736,7 +65698,7 @@ static void generate_name(struct codegen_ctx* ctx, const char* kind, int sz, cha
 }
 
 /* temporaries are declared register, except arrays; -no-register turns it off */
-static void print_tmp_storage(struct codegen_ctx* ctx, struct osstream* oss, const struct type* p_type)
+static void print_tmp_storage(const struct codegen_ctx* ctx, struct osstream* oss, const struct type* p_type)
 {
     if (!ctx->options.no_register_temporaries && !type_is_array(p_type))
     {
@@ -67843,36 +67805,6 @@ static void vm_emit_countof_expr(struct codegen_ctx* ctx,
 }
 
 
-static bool codegen_expr_is_emitted_runtime_assert(const struct codegen_ctx* ctx, const struct expression* p_expr)
-{
-    return p_expr->expression_type == EXPR_UNARY_STATIC_ASSERTION &&
-        p_expr->static_assertion != NULL &&
-        p_expr->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT &&
-        ctx->options.runtime_asserts;
-}
-
-static void codegen_emit_runtime_assert_expr(struct codegen_ctx* ctx, struct osstream* oss, struct static_assertion* p_sa)
-{
-    const char* file_name = p_sa->first_token->token_origin
-        ? p_sa->first_token->token_origin->lexeme : "";
-    const int line = p_sa->first_token->line;
-    const char* text = p_sa->string_literal_opt
-        ? p_sa->string_literal_opt->lexeme : "\"\"";
-
-    /*
-        Wrap the whole conditional in parentheses: the ?: operator has low
-        precedence, so without them it could bind incorrectly when the
-        _Assert appears inside a larger expression.
-    */
-    assert(p_sa->constant_expression != NULL); /* only static_debug() has none */
-    ss_fprintf(oss, "((");
-    codegen_visit_expression(ctx, oss, p_sa->constant_expression); //lint 35 assert line 2058
-    ss_fprintf(oss, ") ? (void)0 : %s(\"%s\", %d, %s))",
-               ctx->runtime_assert_function_name, file_name, line, text);
-    ctx->runtime_assert_used = true;
-}
-
-
 /*
   _BitInt(N) is lowered to a standard integer with at least N bits, so the
   generated code has to wrap values to N bits itself.
@@ -69061,20 +68993,6 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             bool is_function = type_is_function(&p_expression->declarator->object.type); //lint 33 assert line 2884
 
             if (is_function &&
-            p_expression->declarator->function_body == NULL &&
-            strcmp(declarator_name, "__assert_fail") == 0) //lint 33 assert line 2884
-            {
-                ctx->assert_fail_used = true;
-            }
-
-            if (is_function &&
-            p_expression->declarator->function_body == NULL &&
-            strcmp(declarator_name, "__assert_rtn") == 0) //lint 33 assert line 2884
-            {
-                ctx->assert_rtn_used = true;
-            }
-
-            if (is_function &&
             (p_expression->declarator->object.type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER)) //lint 33 assert line 2884
             {
 
@@ -69400,20 +69318,8 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             break;
 
         case EXPR_UNARY_STATIC_ASSERTION:
-            if (p_expression->static_assertion &&
-            p_expression->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT &&
-            ctx->options.runtime_asserts)
-            {
-                codegen_emit_runtime_assert_expr(ctx, oss, p_expression->static_assertion);
-            }
-            else
-            {
-                /*
-                    compile_assert / static_assert (and _Assert without the
-                    -runtime-asserts flag) are compile-time only: a void no-op.
-                */
-                ss_fprintf(oss, "(void)0");
-            }
+            /* compile_assert / static_assert are compile-time only: a void no-op */
+            ss_fprintf(oss, "(void)0");
             break;
 
         case EXPR_UNARY_GCC__BUILTIN_OFFSETOF:
@@ -70389,9 +70295,6 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             codegen_visit_expression(ctx, oss, p_expression->right); //lint 35 assert line 4215
             break;
 
-        case EXPR_UNARY_ASSERT:
-            break;
-
         case EXPR_ADDITIVE_MINUS:
             if (p_expression->left == NULL || p_expression->right == NULL)
             {
@@ -70482,8 +70385,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
         case EXPR_EXPRESSION:
             assert(p_expression->left != NULL);
             assert(p_expression->right != NULL);
-            if (p_expression->left->expression_type != EXPR_UNARY_STATIC_ASSERTION ||
-            codegen_expr_is_emitted_runtime_assert(ctx, p_expression->left)) //lint 35 33 assert line 4303
+            if (p_expression->left->expression_type != EXPR_UNARY_STATIC_ASSERTION) //lint 35 assert line 4303
             {
                 /*
                    a, b: there is a sequence point after a, so what b hoists
@@ -70519,21 +70421,21 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
 
         case EXPR_ASSIGNMENT_ASSIGN:
 
-            assert(p_expression->left != NULL);
-            assert(p_expression->right != NULL);
+            if (p_expression->left == NULL || p_expression->right == NULL)
+              throw;
 
-            if (codegen_emit_bitfield_operation(ctx, oss, p_expression->left, NULL, p_expression->right, false, true)) //lint 35 assert line 4316
+            if (codegen_emit_bitfield_operation(ctx, oss, p_expression->left, NULL, p_expression->right, false, true)) 
                 break;
 
-            if (p_expression->left->object.type.type_qualifier_flags & TYPE_QUALIFIER__ATOMIC) //lint 33 assert line 4316
+            if (p_expression->left->object.type.type_qualifier_flags & TYPE_QUALIFIER__ATOMIC) 
             {
                 char helper_name[100] = { 0 };
-                codegen_atomic_helper(ctx, &p_expression->left->object.type, "store", NULL, false, helper_name); //lint 33 assert line 4316
+                codegen_atomic_helper(ctx, &p_expression->left->object.type, "store", NULL, false, helper_name); 
                 ss_fprintf(oss, "%s(&", helper_name);
                 ctx->atomic_lvalue = true;
-                codegen_visit_expression(ctx, oss, p_expression->left); //lint 35 assert line 4316
+                codegen_visit_expression(ctx, oss, p_expression->left); 
                 ss_fprintf(oss, ", ");
-                codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right); //lint 33 35 assert line 4316, 4317
+                codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right);
                 ss_fprintf(oss, ")");
                 break;
             }
@@ -70543,7 +70445,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             !expression_has_side_effects(p_expression->right) &&
             !(p_expression->right->expression_type == EXPR_PRIMARY_DECLARATOR &&
               p_expression->right->declarator != NULL &&
-              !type_is_constexpr(&p_expression->right->declarator->object.type))) /* a non-constexpr object (static const s = {0}) is emitted and copied: issue 562 */ /* the text of the right operand is not emitted here: (g(), c) would lose g() */ //lint 33 33 33 35 assert line 4316, 4317
+              !type_is_constexpr(&p_expression->right->declarator->object.type))) /* a non-constexpr object (static const s = {0}) is emitted and copied: issue 562 */ /* the text of the right operand is not emitted here: (g(), c) would lose g() */ 
             {
                 /*
                     The destination is turned into text here and each
@@ -70554,12 +70456,12 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 */
                 struct osstream dest_prefix = { 0 };
                 const bool needs_parenthesis =
-                    !codegen_expr_takes_postfix_suffix(p_expression->left); //lint 35 assert line 4316
+                    !codegen_expr_takes_postfix_suffix(p_expression->left); 
 
                 if (needs_parenthesis)
                     ss_fprintf(&dest_prefix, "(");
 
-                codegen_visit_expression(ctx, &dest_prefix, p_expression->left); //lint 35 assert line 4316
+                codegen_visit_expression(ctx, &dest_prefix, p_expression->left); 
 
                 if (needs_parenthesis)
                     ss_fprintf(&dest_prefix, ")");
@@ -70570,25 +70472,25 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
                 ss_fprintf(oss, "(");
                 bool first = true;
                 codegen_emit_member_assignments_from_constexpr(ctx, oss,
-                                                               dest_prefix.c_str, &p_expression->left->object, &p_expression->right->object, &first); //lint 33 assert line 4316, 4317
+                                                               dest_prefix.c_str, &p_expression->left->object, &p_expression->right->object, &first); 
                 ss_fprintf(oss, ")");
 
                 ss_close(&dest_prefix);
                 break;
             }
 
-            codegen_visit_expression(ctx, oss, p_expression->left); //lint 35 assert line 4316
+            codegen_visit_expression(ctx, oss, p_expression->left);
             ss_fprintf(oss, " %s ", get_op_by_expression_type(p_expression->expression_type));
 
             if (type_is_vm(&p_expression->left->object.type) &&
                            !type_is_pointer(&p_expression->right->object.type) &&
                            !expression_is_null_pointer_constant(p_expression->right)
-            ) //lint 33 33 35 assert
+            ) 
             {
-                print_cast_array_to_vm(ctx, oss, &p_expression->left->object.type); //lint 33 assert line 4316
+                print_cast_array_to_vm(ctx, oss, &p_expression->left->object.type); 
             }
 
-            codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right); //lint 33 35 assert line 4316, 4317
+            codegen_emit_converted_expression(ctx, oss, &p_expression->left->object.type, p_expression->right); 
 
             break;
 
@@ -70965,8 +70867,7 @@ static void codegen_visit_expression_statement(struct codegen_ctx* ctx, struct o
         {
             /* the stored value is not read back */
         }
-        else if (p_expr->expression_type != EXPR_UNARY_STATIC_ASSERTION ||
-            codegen_expr_is_emitted_runtime_assert(ctx, p_expr))
+        else if (p_expr->expression_type != EXPR_UNARY_STATIC_ASSERTION)
         {
             codegen_visit_expression(ctx, &local, p_expr);
         }
@@ -71958,16 +71859,7 @@ static bool block_item_is_empty(const struct codegen_ctx* ctx, const struct bloc
     if (p_block_item->declaration &&
         p_block_item->declaration->static_assertion)
     {
-        /*
-            With -runtime-asserts, _Assert emits a real runtime check, so
-            it is NOT empty. Without the flag (and for every other static
-            assertion: static_assert / compile_assert / debug / state / set) it
-            is compile-time only and produces no code -- just like compile_assert.
-        */
-        if (p_block_item->declaration->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT &&
-            ctx->options.runtime_asserts)
-            return false;
-
+        /* static assertions are compile-time only and produce no code */
         return true;
     }
 
@@ -73523,7 +73415,7 @@ static void object_print_initialization_list(struct codegen_ctx* ctx, struct oss
                         {
                             break;
                         }
-                        for (struct object* q = member; q != p; q = q->next)
+                        for (struct object* q = member; q && q != p; q = q->next)
                         {
                             if (q == p_last)
                             {
@@ -74625,27 +74517,6 @@ static void codegen_visit_declaration(struct codegen_ctx* ctx, struct osstream* 
         //does this targets requires us to keep some pragma?
     }
 
-    if (p_declaration->static_assertion &&
-        p_declaration->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT)
-    {
-        /*
-            assert(cond [, "text"]) is not a function call: when the
-            condition is false it calls the emitted handler with the file name,
-            line number and message text. Whether any runtime code is generated
-            at all is controlled by the -runtime-asserts flag; otherwise only
-            the compile-time flow3 narrowing applies and nothing is emitted.
-        */
-        if (ctx->options.runtime_asserts)
-        {
-            struct osstream local = { 0 };
-            print_identation(ctx, &local);
-            codegen_emit_runtime_assert_expr(ctx, &local, p_declaration->static_assertion);
-            ss_fprintf(oss, "%s;\n", empty_if_null(local.c_str));
-            ss_close(&local);
-        }
-        return;
-    }
-
     if (p_declaration->init_declarator_list.head)
     {
         assert(p_declaration->declaration_specifiers != NULL);
@@ -75148,7 +75019,6 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
 
         generate_file_scope_new_name(ctx, CAKE_PREFIX "memcpy", sizeof ctx->memcpy_function_name, ctx->memcpy_function_name);
         generate_file_scope_new_name(ctx, CAKE_PREFIX "memset", sizeof ctx->memset_function_name, ctx->memset_function_name);
-        generate_file_scope_new_name(ctx, CAKE_PREFIX "assert_failed", sizeof ctx->runtime_assert_function_name, ctx->runtime_assert_function_name);
         generate_file_scope_new_name(ctx, CAKE_PREFIX "atomic_lock", sizeof ctx->atomic_lock_name, ctx->atomic_lock_name);
 
         {
@@ -75245,25 +75115,6 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
                        "static void * %s(void *dest, int ch, %s count);\n", ctx->memset_function_name, ctx->size_t_type_name);
         }
 
-        if (ctx->runtime_assert_used)
-        {
-            ss_fprintf(oss,
-                       "static void %s(char * file, int line, char * text);\n",
-                       ctx->runtime_assert_function_name);
-        }
-
-        if (ctx->assert_fail_used)
-        {
-            ss_fprintf(oss,
-                       "static void __assert_fail(char * assertion, char * file, unsigned int line, char * function);\n");
-        }
-
-        if (ctx->assert_rtn_used)
-        {
-            ss_fprintf(oss,
-                       "static void __assert_rtn(char * function, char * file, int line, char * message);\n");
-        }
-
         if (declarations.c_str)
         {
             ss_fprintf(oss, "%s", declarations.c_str);
@@ -75317,49 +75168,6 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
         if (ctx->atomic_helpers_text.c_str)
         {
             ss_fprintf(oss, "\n%s", ctx->atomic_helpers_text.c_str);
-        }
-
-        if (ctx->runtime_assert_used)
-        {
-            /*
-                Handler emitted for _Assert (like the memcpy helper): the real
-                function invoked on failure, receiving the file name, line number and
-                message text. Left empty for now -- the actual behaviour (report /
-                abort / trap) is compiler/platform specific and filled in later.
-            */
-            ss_fprintf(oss, "\n");
-            ss_fprintf(oss,
-                       "static void %s(char * file, int line, char * text)\n"
-                "{\n"
-                "}\n\n",
-                       ctx->runtime_assert_function_name);
-        }
-
-        if (ctx->assert_fail_used)
-        {
-            /*
-                Stub for __assert_fail (glibc's assert() failure handler), same
-                idea as the runtime_assert_failed handler above: left empty for
-                now, filled in later with the real report/abort behaviour.
-            */
-            ss_fprintf(oss, "\n");
-            ss_fprintf(oss,
-                       "static void __assert_fail(char * assertion, char * file, unsigned int line, char * function)\n"
-                "{\n"
-                "}\n\n");
-        }
-
-        if (ctx->assert_rtn_used)
-        {
-            /*
-                Stub for __assert_rtn (macOS/Apple's assert() failure handler).
-                Same idea as __assert_fail above.
-            */
-            ss_fprintf(oss, "\n");
-            ss_fprintf(oss,
-                       "static void __assert_rtn(char * function, char * file, int line, char * message)\n"
-                "{\n"
-                "}\n\n");
         }
 
         if (ctx->options.line_directives)
@@ -83671,8 +83479,8 @@ static void flow_bind_parameter_argument(struct flow_ctx* ctx,
 
 /*
     After the call, the conditions that use _result hold: the call's value is
-    narrowed as `if (condition)` would narrow it (compile_assert and
-    runtime_assert alike), in the order they were written.
+    narrowed as `if (condition)` would narrow it, in the order they were
+    written.
 */
 static void flow_assume_result_compile_asserts(struct flow_ctx* ctx,
                                                struct flow_branch* p_scratch,
@@ -83751,9 +83559,7 @@ static void flow_check_function_compile_asserts(struct flow_ctx* ctx,
          p_assertion = p_assertion->next)
     {
         struct expression* p_condition = p_assertion->constant_expression;
-        /* runtime_assert: the caller does not have to prove it */
-        if (p_condition == NULL || p_assertion->uses_result != result_conditions ||
-            p_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT)
+        if (p_condition == NULL || p_assertion->uses_result != result_conditions)
             continue;
 
         flow_visit_expression(ctx, p_condition);
@@ -88332,14 +88138,6 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 flow_seed_constant_result(ctx, p_expression);
             break;
 
-            case EXPR_UNARY_ASSERT:
-                /* _Assert(expr) assumes nothing: both arms continue. */
-                if (p_expression->right)
-                {
-                    flow_visit_expression(ctx, p_expression->right);
-                }
-            break;
-
             case EXPR_UNARY_SIZEOF_EXPRESSION:
             {
                 assert(p_expression->right);
@@ -89690,7 +89488,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 /*
                     Scalar variable vs constant: narrow it on each branch (true: var OP c,
-                    false: var !OP c), also for _Assert.
+                    false: var !OP c).
                 */
                 {
                     const struct flow_constant_set* p_constants = NULL;
@@ -92503,17 +92301,6 @@ static void flow_visit_static_assertion(struct flow_ctx* ctx, struct static_asse
 {
     struct expression* p_expression = p_static_assertion->constant_expression;
 
-    if (p_static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT)
-    {
-        /*
-            _Assert(cond) assumes nothing: cond is visited like an expression
-            statement and both arms continue.
-        */
-        if (p_expression)
-            flow_visit_expression(ctx, p_expression);
-        return;
-    }
-
     const bool t2 = ctx->expression_is_not_evaluated;
     ctx->expression_is_not_evaluated = true;
 
@@ -93153,7 +92940,7 @@ static void flow_analyze_function_body(struct flow_ctx* ctx,
     flow_create_parameter_same_objects(ctx, p_function_declarator, p_function);
 
     /*
-        compile_assert and runtime_assert after the declarator: the body starts
+        compile_assert after the declarator: the body starts
         in the state of a path that went through `if (condition)` for each
         condition that does not use _result (those are proved at each return).
     */
@@ -102687,6 +102474,19 @@ static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt
 
         if (p->category == TYPE_CATEGORY_FUNCTION)
         {
+            /* abstract struct cannot be a parameter by value, also of a function pointer or typedef (issue 583) */
+            const struct param* p_param = p->params.head;
+            while (p_param)
+            {
+                struct osstream ss_param = { 0 };
+                if (!type_is_array(&p_param->type) && type_is_abstract_struct(&p_param->type, &ss_param, &ctx->options.platform))
+                {
+                    diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_token, NULL, "'%s' is abstract, it cannot be a parameter by value; use a pointer", empty_if_null(ss_param.c_str));
+                }
+                ss_close(&ss_param);
+                p_param = p_param->next;
+            }
+
             if (p->next && p->next->category == TYPE_CATEGORY_FUNCTION)
             {
                 diagnostic(C_ERROR_FUNCTION_RETURNS_FUNCTION,
@@ -102704,6 +102504,16 @@ static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt
                                             NULL,
                                             "function returning array");
                 return false;
+            }
+            else if (p->next && p->next->category == TYPE_CATEGORY_ITSELF)
+            {
+                /* abstract struct cannot be returned by value, also by a function pointer or typedef (issue 583) */
+                struct osstream ss = { 0 };
+                if (type_is_abstract_struct(p->next, &ss, &ctx->options.platform))
+                {
+                    diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_token, NULL, "'%s' is abstract, it cannot be returned by value; use a pointer", empty_if_null(ss.c_str));
+                }
+                ss_close(&ss);
             }
             else if (p->next && p->next->category == TYPE_CATEGORY_POINTER)
             {

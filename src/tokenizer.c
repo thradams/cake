@@ -7688,7 +7688,6 @@ const char* _Notnull get_token_name(enum token_type tk)
     case TK_KEYWORD__NORETURN: return "TK_KEYWORD__NORETURN";
     case TK_KEYWORD__STATIC_ASSERT: return "TK_KEYWORD__STATIC_ASSERT";
     case TK_KEYWORD__COMPILE_ASSERT: return "TK_KEYWORD__COMPILE_ASSERT";
-    case TK_KEYWORD_RUNTIME_ASSERT: return "TK_KEYWORD_RUNTIME_ASSERT";
 
     case TK_KEYWORD__THREAD_LOCAL: return "TK_KEYWORD__THREAD_LOCAL";
 
@@ -7713,7 +7712,6 @@ const char* _Notnull get_token_name(enum token_type tk)
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: return "TK_KEYWORD_CAKE_STATIC_DEBUG"; /*extension*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG_EX: return "TK_KEYWORD_CAKE_STATIC_DEBUG_EX"; /*extension*/
-    case TK_KEYWORD_STATIC_STATE: return "TK_KEYWORD_STATIC_STATE"; /*extension*/
 
 
         /*https://en.cppreference.com/w/cpp/header/type_traits*/
@@ -7941,7 +7939,6 @@ const char* _Notnull get_diagnostic_friendly_token_name(enum token_type tk)
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: return "static_debugex"; /*extension*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG_EX: return "static_debug_ex"; /*extension*/
-    case TK_KEYWORD_STATIC_STATE: return "assert_state"; /*extension*/
 
 
         /*https://en.cppreference.com/w/cpp/header/type_traits*/

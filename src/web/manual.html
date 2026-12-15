@@ -513,54 +513,51 @@
 <a href="#toc_94">11. Cake Language Extensions</a>
 <ul>
 <li>
-<a href="#toc_95">11.1 Built-in <code>_Assert</code></a>
+<a href="#toc_95">11.1 <code>try</code> / <code>throw</code> / <code>catch</code></a>
 </li>
 <li>
-<a href="#toc_96">11.2 <code>try</code> / <code>throw</code> / <code>catch</code></a>
+<a href="#toc_96">11.2 Checked Expressions (<code>!</code> operator)</a>
 </li>
 <li>
-<a href="#toc_97">11.3 Checked Expressions (<code>!</code> operator)</a>
+<a href="#toc_97">11.3 <code>#pragma dir</code></a>
 </li>
 <li>
-<a href="#toc_98">11.4 <code>#pragma dir</code></a>
+<a href="#toc_98">11.4 <code>#pragma pack</code></a>
 </li>
 <li>
-<a href="#toc_99">11.5 <code>#pragma pack</code></a>
+<a href="#toc_99">11.5 <code>__attribute__((packed))</code> and <code>__attribute__((aligned(n)))</code></a>
 </li>
 <li>
-<a href="#toc_100">11.6 <code>__attribute__((packed))</code> and <code>__attribute__((aligned(n)))</code></a>
+<a href="#toc_100">11.6 <code>offsetof</code> Operator</a>
 </li>
 <li>
-<a href="#toc_101">11.7 <code>offsetof</code> Operator</a>
+<a href="#toc_101">11.7 Type Traits</a>
 </li>
 <li>
-<a href="#toc_102">11.8 Type Traits</a>
+<a href="#toc_102">11.8 Object Lifetime Checks (Ownership)</a>
 </li>
 <li>
-<a href="#toc_103">11.9 Object Lifetime Checks (Ownership)</a>
+<a href="#toc_103">11.9 Pre-defined Macros</a>
 </li>
 <li>
-<a href="#toc_104">11.10 Pre-defined Macros</a>
+<a href="#toc_104">11.10 <code>__int128</code></a>
 </li>
 <li>
-<a href="#toc_105">11.11 <code>__int128</code></a>
+<a href="#toc_105">11.11 <code>static_debug</code></a>
 </li>
 <li>
-<a href="#toc_106">11.12 <code>static_debug</code></a>
+<a href="#toc_106">11.12 Conditions After a Function Declarator (experimental)</a>
 </li>
 <li>
-<a href="#toc_107">11.13 Conditions After a Function Declarator (experimental)</a>
-</li>
-<li>
-<a href="#toc_108">11.14 <code>short struct</code> (abstract struct)</a>
+<a href="#toc_107">11.13 <code>short struct</code> (abstract struct)</a>
 </li>
 </ul>
 </li>
 <li>
-<a href="#toc_109">12. GCC Compatibility</a>
+<a href="#toc_108">12. GCC Compatibility</a>
 </li>
 <li>
-<a href="#toc_110">13. MSVC Compatibility</a>
+<a href="#toc_109">13. MSVC Compatibility</a>
 </li>
 </ul>
 </li>
@@ -593,7 +590,7 @@ Cake can also perform cross-compilation, as long as you provide the headers from
 <h3 id="toc_4">2.2 Include Directories</h3>
 
 <p>Include directories are specified in <code>cake.json</code>, a configuration file kept
-next to the cake executable. It replaces the former <code>cakeconf.h</code> header.</p>
+next to the cake executable.</p>
 
 <p><strong>Discovering system include paths manually:</strong></p>
 
@@ -652,60 +649,26 @@ next to the cake executable. It replaces the former <code>cakeconf.h</code> head
 }
 </code></pre>
 
-<p>Unlike the <code>cakeconf.h</code> it replaces, <code>cake.json</code> is data rather than a
-preprocessed header: it cannot use <code>#ifdef</code> to hold several platforms in one
-file, and it cannot <code>#include</code> another config. Each installation has its own
-<code>cake.json</code>, describing the machine it runs on. To add include directories for
+<p>Each installation has its own <code>cake.json</code>, describing the machine it runs on. To add include directories for
 one project rather than the whole installation, use <code>-I</code> on the command line,
 or <code>#pragma dir</code> in the source itself.</p>
 
-<p>The cake IDE reads and writes this same file, keeping its own global compiler
-options in it under a <code>&quot;compile&quot;</code> object. Both tools share one format, and
-<code>-auto-config</code> rewrites only <code>&quot;include_dirs&quot;</code>, leaving anything else in the
-file untouched.</p>
-
 <h3 id="toc_5">2.3 Cake&#39;s Own Headers and <code>#include_next</code></h3>
 
-<p>Cake ships its own directory of annotated standard headers (<code>stdlib.h</code>,
-<code>string.h</code>, <code>stdio.h</code>, and the rest), carrying <code>_Owner</code>/<code>_Opt</code> and the other
-ownership annotations described in 11.9. This directory is added to the
-search path ahead of the real system include directories, so <code>#include
-&lt;stdlib.h&gt;</code> resolves to Cake&#39;s annotated header first.</p>
+<p>Cake ships annotated standard headers (<code>stdlib.h</code>, <code>string.h</code>, ...) carrying
+the ownership annotations described in 11.8. They live in <code>include</code>, next to
+the cake executable, which is always searched first, before <code>cake.json</code>&#39;s
+<code>&quot;include_dirs&quot;</code>. Each one adds its annotated declarations and pulls in the
+real header with <code>#include_next</code>, as GCC and Clang do.</p>
 
-<p>Cake&#39;s header then pulls in the real one with <code>#include_next &lt;stdlib.h&gt;</code> -
-the same directive GCC and Clang use for this purpose - which continues the
-search from the <em>next</em> directory after Cake&#39;s own, i.e. the real system
-include path. This is how the annotated declarations and the platform&#39;s
-actual declarations both end up in scope: Cake&#39;s header supplies the
-contract, <code>#include_next</code> supplies everything else (types, other functions,
-platform-specific details) from the real header.</p>
-
-<p>This directory - <code>include</code> next to the cake executable - is built in: Cake
-always searches it first, before every entry of <code>cake.json</code>&#39;s
-<code>&quot;include_dirs&quot;</code>, so it is not listed in <code>cake.json</code>.</p>
-
-<p>The <code>-cake-headers</code> option switches to a different mode: it defines the
-built-in macro <code>CAKE_HEADERS</code>, which each of Cake&#39;s headers checks to decide
-whether to declare everything itself - types, macros, and function
-prototypes - instead of deferring to <code>#include_next</code>. With <code>-cake-headers</code>,
-Cake&#39;s headers are entirely self-contained and the real system headers are
-never consulted at all, so compilation no longer depends on having a
-system toolchain or its include paths configured. This is how Cake compiles
-itself and runs its test suite portably; it is not meant for compiling
-ordinary programs, since a program built this way only sees the subset of
-the platform&#39;s declarations that Cake&#39;s own headers happen to provide.</p>
+<p>With <code>-cake-headers</code>, Cake&#39;s headers declare everything themselves and the
+system headers are not used.</p>
 
 <h3 id="toc_6">2.4 System include paths auto-configuration</h3>
 
-<p>The <code>-auto-config</code> option fills in <code>cake.json</code>&#39;s <code>&quot;include_dirs&quot;</code> automatically
-by querying the active compiler environment:</p>
-
-<pre><code>cake -auto-config
-</code></pre>
-
-<p>On Windows this reads the <code>INCLUDE</code> variable, so it must be run from a Visual
-Studio Developer Command Prompt. On Linux and macOS it reads the search list
-reported by <code>gcc -v -E</code> / <code>clang -v -E</code>.</p>
+<p><code>cake -auto-config</code> fills in <code>cake.json</code>&#39;s <code>&quot;include_dirs&quot;</code>. On Windows, run it
+from a Visual Studio Developer Command Prompt (it reads <code>INCLUDE</code>); on Linux and
+macOS it asks <code>gcc</code> / <code>clang</code>.</p>
 
 <hr>
 
@@ -1372,7 +1335,7 @@ their exact numbering, only on the prefixes.</p>
 <td><code>__func__</code> string of <code>&lt;function&gt;</code> (<code>__cake_func_main</code>, <code>__cake_func_main_add</code> for a local function, <code>__cake_func_literal</code> for a function literal)</td>
 </tr>
 <tr>
-<td><code>__cake_memset</code>, <code>__cake_memcpy</code>, <code>__cake_assert_failed</code></td>
+<td><code>__cake_memset</code>, <code>__cake_memcpy</code></td>
 <td>runtime helpers (5.6)</td>
 </tr>
 <tr>
@@ -1406,14 +1369,6 @@ emits a <code>static</code> helper with a prototype at the top of the file and a
 <tr>
 <td><code>static void * __cake_memcpy(void *dest, const void *src, size_t n)</code></td>
 <td>a <code>char</code> array is initialized from a string literal</td>
-</tr>
-<tr>
-<td><code>static void __cake_assert_failed(char *file, int line, char *text)</code></td>
-<td>a runtime assertion is emitted (<code>-runtime-asserts</code>). The body is empty: what to do on failure is left to the user.</td>
-</tr>
-<tr>
-<td><code>static void __assert_fail(...)</code> / <code>static void __assert_rtn(...)</code></td>
-<td><code>assert()</code> from the system header is used and the target&#39;s libc declares that symbol</td>
 </tr>
 <tr>
 <td><code>static T __cake_atomic_&lt;type&gt;_&lt;operation&gt;(...)</code></td>
@@ -2133,7 +2088,7 @@ and 1 are values:</p>
 </code></pre>
 
 <p>The values are checked in the full width of the type, <code>__int128</code> included
-(11.11):</p>
+(11.10):</p>
 
 <pre><code class="language-c">enum E : __int128 {
     A = 9223372036854775807LL,
@@ -2370,7 +2325,7 @@ int main() {
 <h3 id="toc_75">9.21 <code>_BitInt(N)</code> — Bit-Precise Integers</h3>
 
 <p>Supported for widths up to <code>BITINT_MAXWIDTH</code> (<code>__BITINT_MAXWIDTH__</code>): the
-width of <code>__int128</code> (11.11) on the targets that have it - the GCC and Clang
+width of <code>__int128</code> (11.10) on the targets that have it - the GCC and Clang
 64-bit targets - and the width of <code>long long</code> on the others. Wider types are reported
 as an error.</p>
 
@@ -2963,7 +2918,7 @@ int arr[BIT(unsigned int, 2)];   /* ok - integer constant expression */
 
 <p>Reference: <a href="https://open-std.org/jtc1/sc22/wg14/www/docs/n3715.pdf">https://open-std.org/jtc1/sc22/wg14/www/docs/n3715.pdf</a></p>
 
-<p>Cake extensions <code>static_debug</code>, <code>assert_state</code>, <code>override_state</code> also works in the same way.</p>
+<p>The Cake extension <code>static_debug</code> also works in the same way.</p>
 
 <!-- runnable -->
 
@@ -2978,33 +2933,7 @@ void func() {
 
 <h2 id="toc_94">11. Cake Language Extensions</h2>
 
-<h3 id="toc_95">11.1 Built-in <code>_Assert</code></h3>
-
-<p><code>_Assert(expression)</code> is a built-in runtime check: if <code>expression</code> is false, it reports and stops.
-With Cake&#39;s headers, <code>assert</code> (outside <code>NDEBUG</code>) is <code>_Assert</code>.</p>
-
-<p>Flow analysis assumes nothing from <code>_Assert</code>: both outcomes continue after it, so the analysis is the
-same in debug and release builds. A condition that flow analysis cannot prove is suppressed with <code>//lint</code>,
-next to the <code>assert</code> that documents it.</p>
-
-<p>This is a decision in favor of safety: an assert must not override what flow analysis knows. If <code>assert</code>
-could make the analysis believe its condition, a wrong assert would silently hide real warnings, and the
-code analyzed would not be the code that runs in release, where the assert is removed. With <code>//lint</code>, each
-suppression stays visible on the line it affects.</p>
-
-<pre><code class="language-c">void list_push_back(struct list* list, struct item* _Owner p_item)
-{
-    if (list-&gt;head == NULL) {
-        list-&gt;head = p_item;
-    } else {
-        assert(list-&gt;tail != nullptr &amp;&amp; list-&gt;tail-&gt;next == nullptr);
-        list-&gt;tail-&gt;next = p_item; //lint 26 33
-    }
-    list-&gt;tail = p_item;
-}
-</code></pre>
-
-<h3 id="toc_96">11.2 <code>try</code> / <code>throw</code> / <code>catch</code></h3>
+<h3 id="toc_95">11.1 <code>try</code> / <code>throw</code> / <code>catch</code></h3>
 
 <p>Cake provides a structured local-jump mechanism for error handling. <code>try</code>/<code>catch</code> is explicitly a <strong>local</strong> 
 jump - it cannot propagate across function boundaries. This is by design.</p>
@@ -3042,7 +2971,7 @@ int main() {
 
 </code></pre>
 
-<h3 id="toc_97">11.3 Checked Expressions (<code>!</code> operator)</h3>
+<h3 id="toc_96">11.2 Checked Expressions (<code>!</code> operator)</h3>
 
 <pre><code>checked-expression:
     assignment-expression
@@ -3094,7 +3023,7 @@ int main() {
 <p><strong>Note</strong> this is a very experimental feature</p>
 </blockquote>
 
-<h3 id="toc_98">11.4 <code>#pragma dir</code></h3>
+<h3 id="toc_97">11.3 <code>#pragma dir</code></h3>
 
 <p>Adds a path to the list of directories searched for include files. 
 This pragma declares an include directory from inside a source file.
@@ -3105,7 +3034,7 @@ System include directories come from <code>cake.json</code> instead (see 2.2), b
 #pragma dir &quot;./openssl/include&quot;
 </code></pre>
 
-<h3 id="toc_99">11.5 <code>#pragma pack</code></h3>
+<h3 id="toc_98">11.4 <code>#pragma pack</code></h3>
 
 <p>By default the compiler inserts padding bytes between struct members so that
 each member starts at an address that is a multiple of its natural alignment
@@ -3221,7 +3150,7 @@ effect, may straddle a storage unit of its type; a zero-width bit-field still
 aligns to the natural alignment of its type. MSVC keeps its storage-unit
 model with the unit&#39;s alignment capped at <code>n</code>.</p>
 
-<h3 id="toc_100">11.6 <code>__attribute__((packed))</code> and <code>__attribute__((aligned(n)))</code></h3>
+<h3 id="toc_99">11.5 <code>__attribute__((packed))</code> and <code>__attribute__((aligned(n)))</code></h3>
 
 <p>The GCC/Clang attributes that change struct layout are honored the same way
 <code>#pragma pack</code> is: they take part in <code>sizeof</code>, <code>_Alignof</code> and <code>offsetof</code>,
@@ -3282,7 +3211,7 @@ struct __attribute__((aligned(16))) block {
 };
 </code></pre>
 
-<h3 id="toc_101">11.7 <code>offsetof</code> Operator</h3>
+<h3 id="toc_100">11.6 <code>offsetof</code> Operator</h3>
 
 <p>In Cake, <code>offsetof</code> is a built-in operator rather than a macro, following
 <a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3958.pdf">N3958</a>
@@ -3411,7 +3340,7 @@ instead of being rejected as a non-constant address.</p>
 <pre><code class="language-c">#define offsetof(type, member) ((size_t)&amp;(((type *)0)-&gt;member))
 </code></pre>
 
-<h3 id="toc_102">11.8 Type Traits</h3>
+<h3 id="toc_101">11.7 Type Traits</h3>
 
 <p>Cake provides compile-time type introspection functions that return boolean integer constant expressions:</p>
 
@@ -3433,7 +3362,7 @@ instead of being rejected as a non-constant address.</p>
 }
 </code></pre>
 
-<h3 id="toc_103">11.9 Object Lifetime Checks (Ownership)</h3>
+<h3 id="toc_102">11.8 Object Lifetime Checks (Ownership)</h3>
 
 <p>Cake includes a static analysis system for tracking object ownership and lifetime, activated with <code>#pragma safety enable</code> or <code>-safety</code>.</p>
 
@@ -3449,7 +3378,7 @@ with <code>#include_next</code> (2.3).</p>
 
 <p>Full documentation: <a href="flow.html">flow.html</a></p>
 
-<h3 id="toc_104">11.10 Pre-defined Macros</h3>
+<h3 id="toc_103">11.9 Pre-defined Macros</h3>
 
 <p>Cake defines the following macros:</p>
 
@@ -3457,7 +3386,7 @@ with <code>#include_next</code> (2.3).</p>
 #define __STDC_VERSION__  202311L
 </code></pre>
 
-<h3 id="toc_105">11.11 <code>__int128</code></h3>
+<h3 id="toc_104">11.10 <code>__int128</code></h3>
 
 <p><code>__int128</code> and <code>unsigned __int128</code> are the 128-bit integer types of GCC and
 Clang. Like in GCC, they exist only on the targets with 128-bit integers - the
@@ -3485,7 +3414,7 @@ written from its halves:</p>
 
 <hr>
 
-<h3 id="toc_106">11.12 <code>static_debug</code></h3>
+<h3 id="toc_105">11.11 <code>static_debug</code></h3>
 
 <p><code>static_debug</code> prints what flow analysis knows at that point. It is a
 debugging aid; it generates no code.</p>
@@ -3531,49 +3460,28 @@ sides of one <code>if</code>); <code>q == p #N</code> and <code>q != p #N</code>
 <code>if (same)</code> outside the function (see flow.md, section 5.5). Colors follow the diagnostics:
 <code>-fdiagnostics-color=never</code> disables them.</p>
 
-<h3 id="toc_107">11.13 Conditions After a Function Declarator (experimental)</h3>
+<h3 id="toc_106">11.12 Conditions After a Function Declarator (experimental)</h3>
 
 <blockquote>
 <p><strong>Experimental.</strong> The syntax and the rules below may change.</p>
 </blockquote>
 
-<p>A function declarator can be followed by a sequence of <code>compile_assert(condition)</code> and <code>runtime_assert(condition)</code>. <code>runtime_assert</code> is the same keyword as <code>_Assert</code>. The conditions are written once, next to the prototype, and may use every parameter and <code>_result</code>, the value the function returns (not available when it returns <code>void</code>).</p>
+<p>A function declarator can be followed by a sequence of <code>compile_assert(condition)</code>. The conditions are written once, next to the prototype, and may use every parameter and <code>_result</code>, the value the function returns (not available when it returns <code>void</code>).</p>
 
-<pre><code class="language-c">int f(int a, int b) compile_assert(a &gt; 0) runtime_assert(b != 0) compile_assert(_result &gt; a);
+<pre><code class="language-c">int f(int a, int b) compile_assert(a &gt; 0) compile_assert(b != 0) compile_assert(_result &gt; a);
 </code></pre>
 
 <p>The sequence means that all the conditions hold, as if the code had gone through one <code>if (condition)</code> after the other.</p>
 
-<table>
-<thead>
-<tr>
-<th></th>
-<th><code>compile_assert</code></th>
-<th><code>runtime_assert</code></th>
-</tr>
-</thead>
+<p>The caller must prove each condition for the arguments (warning 67). Inside the function, the conditions are assumed true at the entry.</p>
 
-<tbody>
-<tr>
-<td>The caller</td>
-<td>must prove it for the arguments (warning 67)</td>
-<td>does not have to prove it</td>
-</tr>
-<tr>
-<td>Inside the function</td>
-<td>assumed true at the entry</td>
-<td>assumed true at the entry</td>
-</tr>
-</tbody>
-</table>
-
-<p>A condition that uses <code>_result</code> is not checked by the caller. It is checked inside the function, at each <code>return</code>, with <code>_result</code> taking the returned expression. After the call, the caller assumes it holds, whatever the keyword.</p>
+<p>A condition that uses <code>_result</code> is not checked by the caller. It is checked inside the function, at each <code>return</code>, with <code>_result</code> taking the returned expression. After the call, the caller assumes it holds.</p>
 
 <p>See flow.md, section 4.10, for examples.</p>
 
-<p>Repeat the conditions in the definition: the body uses the ones written on its own declarator. The old form with a condition after each parameter is no longer accepted. The code generated for the C89 backend does not check <code>runtime_assert</code> yet.</p>
+<p>Repeat the conditions in the definition: the body uses the ones written on its own declarator. The old form with a condition after each parameter is no longer accepted.</p>
 
-<h3 id="toc_108">11.14 <code>short struct</code> (abstract struct)</h3>
+<h3 id="toc_107">11.13 <code>short struct</code> (abstract struct)</h3>
 
 <p>An abstract struct lists structs that are already defined. Its members are the initial members that all of them share: the same name, the same type and the same offset, not bit-fields. The program reads the common members (for example a <code>type</code> field) to find out which struct the object is.</p>
 
@@ -3680,7 +3588,7 @@ p = (struct shape * )(&amp;c);
 
 <p>See the proposal in <code>docs/proposal-short-struct-c2y.md</code>.</p>
 
-<h2 id="toc_109">12. GCC Compatibility</h2>
+<h2 id="toc_108">12. GCC Compatibility</h2>
 
 <p>Cake recognizes the following GCC built-ins and extensions:</p>
 
@@ -3692,7 +3600,7 @@ p = (struct shape * )(&amp;c);
 <li><code>__builtin_va_arg</code></li>
 <li><code>__builtin_va_copy</code></li>
 <li><code>__builtin_offsetof</code> — same as Cake&#39;s built-in <code>offsetof</code></li>
-<li><code>__attribute__</code> — <code>packed</code> and <code>aligned(n)</code> affect layout (see 11.6); the others are accepted and ignored</li>
+<li><code>__attribute__</code> — <code>packed</code> and <code>aligned(n)</code> affect layout (see 11.5); the others are accepted and ignored</li>
 <li><code>__typeof__</code> — alias for <code>typeof</code></li>
 </ul>
 
@@ -3702,7 +3610,7 @@ p = (struct shape * )(&amp;c);
 
 <hr>
 
-<h2 id="toc_110">13. MSVC Compatibility</h2>
+<h2 id="toc_109">13. MSVC Compatibility</h2>
 
 <p>Cake recognizes the following MSVC extensions:</p>
 

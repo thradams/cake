@@ -1,8 +1,8 @@
 struct X { const char* _Notnull _Owner text; };
 void destroyX(struct X x) 
 {
-	_Assert(x.text == 0);
-} //lint 29 _Assert assumes nothing
+	(void)(x.text == 0);
+} //lint 29
 
 int main() 
 {

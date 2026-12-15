@@ -180,11 +180,9 @@ That meaning does not apply here.)
 2. The structure types named by the entries are distinct.
 3. The structures named by the entries have at least one common initial member (3.3).
 4. A short struct type, or an array of it, shall not be the type of an object, of a
-   compound literal, of a structure or union member, or of a parameter or the return
-   value in a function definition, and a value of it shall not be copied (initialization,
-   assignment, argument, return). As with an incomplete type, a function declaration
-   that is not a definition can have a parameter or return of a short struct type: such a
-   function cannot be defined, and a call to it copies a value, so it is diagnosed there. An entry of a short struct list is not a member, so a
+   compound literal, of a structure or union member, or of a parameter or the return type of any function type
+   (a function definition or declaration, a pointer to function or a typedef), and a value of it shall not be copied (initialization,
+   assignment, argument, return). An entry of a short struct list is not a member, so a
    short struct can be listed in another one (3.4.7).
 5. A pointer to a short struct type shall not be an operand of pointer arithmetic: the
    additive operators `+` and `-` (including the difference of two pointers), the
@@ -309,8 +307,8 @@ By constraint 4, a short struct is abstract. These are constraint violations:
 struct shape global;                 /* object */
 struct shape array[2];               /* array of objects */
 struct holder { struct shape s; };   /* member */
-struct shape f(void) { ... }         /* return by value in a definition */
-int g(struct shape s) { ... }        /* parameter by value in a definition */
+struct shape f(void);                /* return by value */
+int g(struct shape s);               /* parameter by value */
 ```
 
 and so are `(struct shape){ 0 }`, `*p1 = *p2;` and `f(*p)`, where `p`, `p1` and `p2` are

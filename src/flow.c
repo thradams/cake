@@ -5629,8 +5629,8 @@ static void flow_bind_parameter_argument(struct flow_ctx* ctx,
 
 /*
     After the call, the conditions that use _result hold: the call's value is
-    narrowed as `if (condition)` would narrow it (compile_assert and
-    runtime_assert alike), in the order they were written.
+    narrowed as `if (condition)` would narrow it, in the order they were
+    written.
 */
 static void flow_assume_result_compile_asserts(struct flow_ctx* ctx,
                                                struct flow_branch* p_scratch,
@@ -5709,9 +5709,7 @@ static void flow_check_function_compile_asserts(struct flow_ctx* ctx,
          p_assertion = p_assertion->next)
     {
         struct expression* p_condition = p_assertion->constant_expression;
-        /* runtime_assert: the caller does not have to prove it */
-        if (p_condition == NULL || p_assertion->uses_result != result_conditions ||
-            p_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT)
+        if (p_condition == NULL || p_assertion->uses_result != result_conditions)
             continue;
 
         flow_visit_expression(ctx, p_condition);
@@ -10290,14 +10288,6 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
                 flow_seed_constant_result(ctx, p_expression);
             break;
 
-            case EXPR_UNARY_ASSERT:
-                /* _Assert(expr) assumes nothing: both arms continue. */
-                if (p_expression->right)
-                {
-                    flow_visit_expression(ctx, p_expression->right);
-                }
-            break;
-
             case EXPR_UNARY_SIZEOF_EXPRESSION:
             {
                 assert(p_expression->right);
@@ -11648,7 +11638,7 @@ static struct flow_true_false_branches flow_visit_expression(struct flow_ctx* ct
 
                 /*
                     Scalar variable vs constant: narrow it on each branch (true: var OP c,
-                    false: var !OP c), also for _Assert.
+                    false: var !OP c).
                 */
                 {
                     const struct flow_constant_set* p_constants = NULL;
@@ -14461,17 +14451,6 @@ static void flow_visit_static_assertion(struct flow_ctx* ctx, struct static_asse
 {
     struct expression* p_expression = p_static_assertion->constant_expression;
 
-    if (p_static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT)
-    {
-        /*
-            _Assert(cond) assumes nothing: cond is visited like an expression
-            statement and both arms continue.
-        */
-        if (p_expression)
-            flow_visit_expression(ctx, p_expression);
-        return;
-    }
-
     const bool t2 = ctx->expression_is_not_evaluated;
     ctx->expression_is_not_evaluated = true;
 
@@ -15111,7 +15090,7 @@ static void flow_analyze_function_body(struct flow_ctx* ctx,
     flow_create_parameter_same_objects(ctx, p_function_declarator, p_function);
 
     /*
-        compile_assert and runtime_assert after the declarator: the body starts
+        compile_assert after the declarator: the body starts
         in the state of a path that went through `if (condition)` for each
         condition that does not use _result (those are proved at each return).
     */

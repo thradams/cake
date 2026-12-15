@@ -5440,6 +5440,19 @@ static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt
 
         if (p->category == TYPE_CATEGORY_FUNCTION)
         {
+            /* abstract struct cannot be a parameter by value, also of a function pointer or typedef (issue 583) */
+            const struct param* p_param = p->params.head;
+            while (p_param)
+            {
+                struct osstream ss_param = { 0 };
+                if (!type_is_array(&p_param->type) && type_is_abstract_struct(&p_param->type, &ss_param, &ctx->options.platform))
+                {
+                    diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_token, NULL, "'%s' is abstract, it cannot be a parameter by value; use a pointer", empty_if_null(ss_param.c_str));
+                }
+                ss_close(&ss_param);
+                p_param = p_param->next;
+            }
+
             if (p->next && p->next->category == TYPE_CATEGORY_FUNCTION)
             {
                 diagnostic(C_ERROR_FUNCTION_RETURNS_FUNCTION,
@@ -5457,6 +5470,16 @@ static bool is_valid_type(const struct parser_ctx* ctx, const struct token* _Opt
                                             NULL,
                                             "function returning array");
                 return false;
+            }
+            else if (p->next && p->next->category == TYPE_CATEGORY_ITSELF)
+            {
+                /* abstract struct cannot be returned by value, also by a function pointer or typedef (issue 583) */
+                struct osstream ss = { 0 };
+                if (type_is_abstract_struct(p->next, &ss, &ctx->options.platform))
+                {
+                    diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, p_token, NULL, "'%s' is abstract, it cannot be returned by value; use a pointer", empty_if_null(ss.c_str));
+                }
+                ss_close(&ss);
             }
             else if (p->next && p->next->category == TYPE_CATEGORY_POINTER)
             {

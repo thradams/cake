@@ -404,7 +404,6 @@ bool token_is_identifier_or_keyword(enum token_type t)
         /*extension compile time functions*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG: /*extension*/
     case TK_KEYWORD_CAKE_STATIC_DEBUG_EX: /*extension*/
-    case TK_KEYWORD_STATIC_STATE: /*extension*/
 
         /*https://en.cppreference.com/w/cpp/header/type_traits*/
 

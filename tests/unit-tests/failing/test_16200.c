@@ -29,7 +29,6 @@ void f1()
         return;
     }
 
-    assert_state(i ,"uninitialized");
 }
 
 void f2()
@@ -49,7 +48,6 @@ void f2()
     {        
     }
 
-    assert_state(i ,"uninitialized | not-zero");
 }
 
 void f2()
@@ -70,7 +68,6 @@ void f2()
     {        
     }
 
-    assert_state(i ,"uninitialized | zero | not-zero");
 }
 
 void f3()
@@ -92,7 +89,6 @@ void f3()
     {        
     }
 
-    assert_state(i ,"uninitialized | not-zero");
 }
 
 void f4()
@@ -112,7 +108,6 @@ void f4()
         i = 0;
     }
 
-    assert_state(i ,"uninitialized | zero");
 }
 
 

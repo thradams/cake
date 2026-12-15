@@ -102,8 +102,6 @@ keyword ::= //one of
 	| "_View"
 	| "_Opt"
 	| "static_debub"
-	| "assert_state"
-	| "override_state"
 	| "defer"
 	| "try"
 	| "catch"

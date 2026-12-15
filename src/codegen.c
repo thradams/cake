@@ -2222,36 +2222,6 @@ static void vm_emit_countof_expr(struct codegen_ctx* ctx,
 }
 
 
-static bool codegen_expr_is_emitted_runtime_assert(const struct codegen_ctx* ctx, const struct expression* p_expr)
-{
-    return p_expr->expression_type == EXPR_UNARY_STATIC_ASSERTION &&
-        p_expr->static_assertion != NULL &&
-        p_expr->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT &&
-        ctx->options.runtime_asserts;
-}
-
-static void codegen_emit_runtime_assert_expr(struct codegen_ctx* ctx, struct osstream* oss, struct static_assertion* p_sa)
-{
-    const char* file_name = p_sa->first_token->token_origin
-        ? p_sa->first_token->token_origin->lexeme : "";
-    const int line = p_sa->first_token->line;
-    const char* text = p_sa->string_literal_opt
-        ? p_sa->string_literal_opt->lexeme : "\"\"";
-
-    /*
-        Wrap the whole conditional in parentheses: the ?: operator has low
-        precedence, so without them it could bind incorrectly when the
-        _Assert appears inside a larger expression.
-    */
-    assert(p_sa->constant_expression != NULL); /* only static_debug() has none */
-    ss_fprintf(oss, "((");
-    codegen_visit_expression(ctx, oss, p_sa->constant_expression); //lint 35 assert line 2058
-    ss_fprintf(oss, ") ? (void)0 : %s(\"%s\", %d, %s))",
-               ctx->runtime_assert_function_name, file_name, line, text);
-    ctx->runtime_assert_used = true;
-}
-
-
 /*
   _BitInt(N) is lowered to a standard integer with at least N bits, so the
   generated code has to wrap values to N bits itself.
@@ -3440,20 +3410,6 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             bool is_function = type_is_function(&p_expression->declarator->object.type); //lint 33 assert line 2884
 
             if (is_function &&
-            p_expression->declarator->function_body == NULL &&
-            strcmp(declarator_name, "__assert_fail") == 0) //lint 33 assert line 2884
-            {
-                ctx->assert_fail_used = true;
-            }
-
-            if (is_function &&
-            p_expression->declarator->function_body == NULL &&
-            strcmp(declarator_name, "__assert_rtn") == 0) //lint 33 assert line 2884
-            {
-                ctx->assert_rtn_used = true;
-            }
-
-            if (is_function &&
             (p_expression->declarator->object.type.storage_class_specifier_flags & STORAGE_SPECIFIER_PARAMETER)) //lint 33 assert line 2884
             {
 
@@ -3779,20 +3735,8 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             break;
 
         case EXPR_UNARY_STATIC_ASSERTION:
-            if (p_expression->static_assertion &&
-            p_expression->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT &&
-            ctx->options.runtime_asserts)
-            {
-                codegen_emit_runtime_assert_expr(ctx, oss, p_expression->static_assertion);
-            }
-            else
-            {
-                /*
-                    compile_assert / static_assert (and _Assert without the
-                    -runtime-asserts flag) are compile-time only: a void no-op.
-                */
-                ss_fprintf(oss, "(void)0");
-            }
+            /* compile_assert / static_assert are compile-time only: a void no-op */
+            ss_fprintf(oss, "(void)0");
             break;
 
         case EXPR_UNARY_GCC__BUILTIN_OFFSETOF:
@@ -4768,9 +4712,6 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
             codegen_visit_expression(ctx, oss, p_expression->right); //lint 35 assert line 4215
             break;
 
-        case EXPR_UNARY_ASSERT:
-            break;
-
         case EXPR_ADDITIVE_MINUS:
             if (p_expression->left == NULL || p_expression->right == NULL)
             {
@@ -4861,8 +4802,7 @@ static void codegen_visit_expression_core(struct codegen_ctx* ctx, struct osstre
         case EXPR_EXPRESSION:
             assert(p_expression->left != NULL);
             assert(p_expression->right != NULL);
-            if (p_expression->left->expression_type != EXPR_UNARY_STATIC_ASSERTION ||
-            codegen_expr_is_emitted_runtime_assert(ctx, p_expression->left)) //lint 35 33 assert line 4303
+            if (p_expression->left->expression_type != EXPR_UNARY_STATIC_ASSERTION) //lint 35 assert line 4303
             {
                 /*
                    a, b: there is a sequence point after a, so what b hoists
@@ -5344,8 +5284,7 @@ static void codegen_visit_expression_statement(struct codegen_ctx* ctx, struct o
         {
             /* the stored value is not read back */
         }
-        else if (p_expr->expression_type != EXPR_UNARY_STATIC_ASSERTION ||
-            codegen_expr_is_emitted_runtime_assert(ctx, p_expr))
+        else if (p_expr->expression_type != EXPR_UNARY_STATIC_ASSERTION)
         {
             codegen_visit_expression(ctx, &local, p_expr);
         }
@@ -6337,16 +6276,7 @@ static bool block_item_is_empty(const struct codegen_ctx* ctx, const struct bloc
     if (p_block_item->declaration &&
         p_block_item->declaration->static_assertion)
     {
-        /*
-            With -runtime-asserts, _Assert emits a real runtime check, so
-            it is NOT empty. Without the flag (and for every other static
-            assertion: static_assert / compile_assert / debug / state / set) it
-            is compile-time only and produces no code -- just like compile_assert.
-        */
-        if (p_block_item->declaration->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT &&
-            ctx->options.runtime_asserts)
-            return false;
-
+        /* static assertions are compile-time only and produce no code */
         return true;
     }
 
@@ -9004,27 +8934,6 @@ static void codegen_visit_declaration(struct codegen_ctx* ctx, struct osstream* 
         //does this targets requires us to keep some pragma?
     }
 
-    if (p_declaration->static_assertion &&
-        p_declaration->static_assertion->first_token->type == TK_KEYWORD_RUNTIME_ASSERT)
-    {
-        /*
-            assert(cond [, "text"]) is not a function call: when the
-            condition is false it calls the emitted handler with the file name,
-            line number and message text. Whether any runtime code is generated
-            at all is controlled by the -runtime-asserts flag; otherwise only
-            the compile-time flow3 narrowing applies and nothing is emitted.
-        */
-        if (ctx->options.runtime_asserts)
-        {
-            struct osstream local = { 0 };
-            print_identation(ctx, &local);
-            codegen_emit_runtime_assert_expr(ctx, &local, p_declaration->static_assertion);
-            ss_fprintf(oss, "%s;\n", empty_if_null(local.c_str));
-            ss_close(&local);
-        }
-        return;
-    }
-
     if (p_declaration->init_declarator_list.head)
     {
         assert(p_declaration->declaration_specifiers != NULL);
@@ -9527,7 +9436,6 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
 
         generate_file_scope_new_name(ctx, CAKE_PREFIX "memcpy", sizeof ctx->memcpy_function_name, ctx->memcpy_function_name);
         generate_file_scope_new_name(ctx, CAKE_PREFIX "memset", sizeof ctx->memset_function_name, ctx->memset_function_name);
-        generate_file_scope_new_name(ctx, CAKE_PREFIX "assert_failed", sizeof ctx->runtime_assert_function_name, ctx->runtime_assert_function_name);
         generate_file_scope_new_name(ctx, CAKE_PREFIX "atomic_lock", sizeof ctx->atomic_lock_name, ctx->atomic_lock_name);
 
         {
@@ -9624,25 +9532,6 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
                        "static void * %s(void *dest, int ch, %s count);\n", ctx->memset_function_name, ctx->size_t_type_name);
         }
 
-        if (ctx->runtime_assert_used)
-        {
-            ss_fprintf(oss,
-                       "static void %s(char * file, int line, char * text);\n",
-                       ctx->runtime_assert_function_name);
-        }
-
-        if (ctx->assert_fail_used)
-        {
-            ss_fprintf(oss,
-                       "static void __assert_fail(char * assertion, char * file, unsigned int line, char * function);\n");
-        }
-
-        if (ctx->assert_rtn_used)
-        {
-            ss_fprintf(oss,
-                       "static void __assert_rtn(char * function, char * file, int line, char * message);\n");
-        }
-
         if (declarations.c_str)
         {
             ss_fprintf(oss, "%s", declarations.c_str);
@@ -9696,49 +9585,6 @@ int codegen_visit(struct codegen_ctx* ctx, struct osstream* oss)
         if (ctx->atomic_helpers_text.c_str)
         {
             ss_fprintf(oss, "\n%s", ctx->atomic_helpers_text.c_str);
-        }
-
-        if (ctx->runtime_assert_used)
-        {
-            /*
-                Handler emitted for _Assert (like the memcpy helper): the real
-                function invoked on failure, receiving the file name, line number and
-                message text. Left empty for now -- the actual behaviour (report /
-                abort / trap) is compiler/platform specific and filled in later.
-            */
-            ss_fprintf(oss, "\n");
-            ss_fprintf(oss,
-                       "static void %s(char * file, int line, char * text)\n"
-                "{\n"
-                "}\n\n",
-                       ctx->runtime_assert_function_name);
-        }
-
-        if (ctx->assert_fail_used)
-        {
-            /*
-                Stub for __assert_fail (glibc's assert() failure handler), same
-                idea as the runtime_assert_failed handler above: left empty for
-                now, filled in later with the real report/abort behaviour.
-            */
-            ss_fprintf(oss, "\n");
-            ss_fprintf(oss,
-                       "static void __assert_fail(char * assertion, char * file, unsigned int line, char * function)\n"
-                "{\n"
-                "}\n\n");
-        }
-
-        if (ctx->assert_rtn_used)
-        {
-            /*
-                Stub for __assert_rtn (macOS/Apple's assert() failure handler).
-                Same idea as __assert_fail above.
-            */
-            ss_fprintf(oss, "\n");
-            ss_fprintf(oss,
-                       "static void __assert_rtn(char * function, char * file, int line, char * message)\n"
-                "{\n"
-                "}\n\n");
         }
 
         if (ctx->options.line_directives)

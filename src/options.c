@@ -548,12 +548,6 @@ int fill_options(struct options* options,
         }
 
 
-        if (strcmp(argv[i], "-runtime-asserts") == 0)
-        {
-            options->runtime_asserts = true;
-            continue;
-        }
-
         if (has_prefix(argv[i], "-fdiagnostics"))
         {
             if (strcmp(argv[i], "-fdiagnostics-color=never") == 0)

@@ -10,5 +10,4 @@ int main()
      }
      int k = 0;
      k--;
-     assert_state(k, "not-zero");
 }

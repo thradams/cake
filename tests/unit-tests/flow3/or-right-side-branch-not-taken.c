@@ -10,7 +10,7 @@ void f(struct s* _Opt p, int c)
         d(p);
         p = 0;
     }
-    _Assert(p == 0 || p->x == 0); /* no warning 30 */
+    (void)(p == 0 || p->x == 0); /* no warning 30 */
 }
 
 void g(struct s* _Opt p, int c)

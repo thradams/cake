@@ -32,7 +32,7 @@ int main()
     {
         /*
           g points to one struct X
-          programmer needs to _Assert(g != p);
+          programmer needs to assert(g != p);
         */
         g->i = 1;
     }

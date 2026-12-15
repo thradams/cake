@@ -48,7 +48,6 @@ int rename_if_necessary(struct decl* p, const char* nn)
                     else
                         i++;
                 }
-                _Assert(false);
             }
             it = it->next;
         }

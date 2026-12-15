@@ -1489,7 +1489,7 @@ void g(void)
 <p><strong>Experimental.</strong> The syntax and the rules of this section may change.</p>
 </blockquote>
 
-<p>A parameter annotation says what a pointer is. A condition says what a value is. After the declarator of a function, <code>compile_assert(condition)</code> and <code>runtime_assert(condition)</code> state the conditions of the call. They use the parameters and <code>_result</code>, the returned value (not available when the function returns <code>void</code>).</p>
+<p>A parameter annotation says what a pointer is. A condition says what a value is. After the declarator of a function, <code>compile_assert(condition)</code> states the conditions of the call. They use the parameters and <code>_result</code>, the returned value (not available when the function returns <code>void</code>).</p>
 
 <p>The analysis treats the sequence as if every condition passed, one <code>if</code> after the other.</p>
 
@@ -1510,13 +1510,13 @@ void g(int x, int y)
 }
 </code></pre>
 
-<p><strong>At the entry of the function</strong>, the state is the one of a path that went through <code>if (condition)</code> for each condition. The body can rely on them. A <code>runtime_assert</code> is assumed in the same way, but the caller does not have to prove it.</p>
+<p><strong>At the entry of the function</strong>, the state is the one of a path that went through <code>if (condition)</code> for each condition. The body can rely on them.</p>
 
 <!-- runnable -->
 
 <pre><code class="language-c">#pragma safety enable
 
-int first(const int* p, int n) runtime_assert(n &gt; 0)
+int first(const int* p, int n) compile_assert(n &gt; 0)
 {
     compile_assert(n &gt; 0);       /* assumed by the body */
     return p[0];
@@ -1524,7 +1524,8 @@ int first(const int* p, int n) runtime_assert(n &gt; 0)
 
 void use(const int* p, int n)
 {
-    first(p, n);                 /* ok: the caller does not prove a runtime_assert */
+    if (n &gt; 0)
+        first(p, n);             /* ok: the caller proves n &gt; 0 */
 }
 </code></pre>
 
@@ -1549,7 +1550,7 @@ void h(void)
 }
 </code></pre>
 
-<p>Limits of the experiment: the conditions must be repeated in the definition, because the body uses those on its own declarator; relations between two variables (<code>a &gt; b</code>) are not proved from separate tests of <code>a</code> and <code>b</code>; and <code>runtime_assert</code> is not checked at run time by the generated code yet. This differs from the <code>_Assert</code> statement (manual, section 11.1), which flow analysis does not assume: here the condition is part of the contract and the function is analysed under it.</p>
+<p>Limits of the experiment: the conditions must be repeated in the definition, because the body uses those on its own declarator; relations between two variables (<code>a &gt; b</code>) are not proved from separate tests of <code>a</code> and <code>b</code>.</p>
 
 <h2 id="toc_32">Chapter 5 - How the Analysis Sees a Program</h2>
 

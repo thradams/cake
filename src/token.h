@@ -191,7 +191,6 @@ enum token_type
     TK_KEYWORD__NORETURN,
     TK_KEYWORD__STATIC_ASSERT,
     TK_KEYWORD__COMPILE_ASSERT,
-    TK_KEYWORD_RUNTIME_ASSERT,
      /*extension*/
     TK_KEYWORD__THREAD_LOCAL,
 
@@ -219,7 +218,6 @@ enum token_type
     /*extension compile time functions*/
     TK_KEYWORD_CAKE_STATIC_DEBUG, /*extension*/
     TK_KEYWORD_CAKE_STATIC_DEBUG_EX, /*extension*/
-    TK_KEYWORD_STATIC_STATE, /*extension*/
     
     /*https://en.cppreference.com/w/cpp/header/type_traits*/
     

@@ -20,7 +20,7 @@ void one_branch_ok(void)
 
     int* p = &obj->a;
 
-    _Assert(p != NULL);
+    (void)(p != NULL);
     use(p); /* ok: no warning */
 
     free(obj);
@@ -39,7 +39,7 @@ void merged_branches_bug(int cond)
     else
         p = &obj->b;
 
-    _Assert(p != NULL);
+    (void)(p != NULL);
 
     /* FIXED: no longer warns, obj->a and obj->b resolve to real member objects */
     use(p);

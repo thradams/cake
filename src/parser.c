@@ -2101,10 +2101,8 @@ bool first_of_static_assertion(const struct parser_ctx* ctx)
 
     return ctx->current->type == TK_KEYWORD__STATIC_ASSERT ||
         ctx->current->type == TK_KEYWORD__COMPILE_ASSERT ||
-        ctx->current->type == TK_KEYWORD_RUNTIME_ASSERT ||
         ctx->current->type == TK_KEYWORD_CAKE_STATIC_DEBUG ||
-        ctx->current->type == TK_KEYWORD_CAKE_STATIC_DEBUG_EX ||
-        ctx->current->type == TK_KEYWORD_STATIC_STATE;
+        ctx->current->type == TK_KEYWORD_CAKE_STATIC_DEBUG_EX;
 }
 
 bool first_of_attribute_specifier(const struct parser_ctx* ctx)
@@ -2182,8 +2180,6 @@ enum token_type is_keyword(const char* text, const struct platform* target)
             return TK_KEYWORD__ALIGNAS; /* C23 alternate spelling for _Alignof */
         if (strcmp("asm", text) == 0)
             return TK_KEYWORD__ASM;
-        if (strcmp("assert_state", text) == 0)
-            return TK_KEYWORD_STATIC_STATE;
         break;
 
     case 'b':
@@ -2275,8 +2271,6 @@ enum token_type is_keyword(const char* text, const struct platform* target)
             return TK_KEYWORD_RESTRICT;
         if (strcmp("return", text) == 0)
             return TK_KEYWORD_RETURN;
-        if (strcmp("runtime_assert", text) == 0)
-            return TK_KEYWORD_RUNTIME_ASSERT;
         break;
 
     case 's':
@@ -2365,9 +2359,6 @@ enum token_type is_keyword(const char* text, const struct platform* target)
 
         if (strcmp("_Countof", text) == 0)
             return TK_KEYWORD__COUNTOF; /* C2Y */
-
-        if (strcmp("_Assert", text) == 0)
-            return TK_KEYWORD_RUNTIME_ASSERT; /* extension, runtime_assert is an alias */
 
         /* TRAITS EXTENSION */
         if (strcmp("_is_lvalue", text) == 0)
@@ -4066,16 +4057,6 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
     }
     else
     {
-        /* abstract struct: like an incomplete type, checked only in the definition (and in the call, as a copy) */
-        struct type abstract_return_type = get_function_return_type(&funcdecl->object.type);
-        struct osstream ss = { 0 };
-        if (type_is_abstract_struct(&abstract_return_type, &ss, &ctx->options.platform))
-        {
-            diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be returned by value; use a pointer", empty_if_null(ss.c_str));
-        }
-        ss_close(&ss);
-        type_destroy(&abstract_return_type);
-
         /* a struct with a flexible array member is generated with [1], its by-value ABI is not the original one */
         struct type fam_return_type = get_function_return_type(&funcdecl->object.type);
         if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
@@ -4095,13 +4076,6 @@ void check_function_types_complete(struct parser_ctx* ctx, struct declarator* fu
         }
         else
         {
-            struct osstream ss = { 0 };
-            if (!type_is_array(&param->type) && type_is_abstract_struct(&param->type, &ss, &ctx->options.platform))
-            {
-                diagnostic(C_ERROR_ABSTRACT_STRUCT_OBJECT, ctx, diagtok, NULL, "'%s' is abstract, it cannot be a parameter by value; use a pointer", empty_if_null(ss.c_str));
-            }
-            ss_close(&ss);
-
             if (!ctx->options.no_output && !ctx->options.format && !ctx->options.platform.code_flexible_array_member &&
                 type_is_struct_with_flexible_array_member(&param->type))
             {
@@ -9663,7 +9637,7 @@ void declarator_release(struct declarator* _Owner _Opt p)
 }
 
 /*
-    int f(int a, int b) compile_assert(a > b) runtime_assert(b != 0) compile_assert(_result > 0)
+    int f(int a, int b) compile_assert(a > b) compile_assert(_result > 0)
     The conditions see every parameter and '_result' (the returned value, not
     declared when the function returns void). Checked at each call by flow.
 */
@@ -9677,7 +9651,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
     struct function_declarator* p_function_declarator = p_declarator->direct_declarator->function_declarator;
     if (p_function_declarator == NULL ||
         ctx->current == NULL ||
-        (ctx->current->type != TK_KEYWORD__COMPILE_ASSERT && ctx->current->type != TK_KEYWORD_RUNTIME_ASSERT))
+        ctx->current->type != TK_KEYWORD__COMPILE_ASSERT)
         return 0;
 
     p_declarator->declaration_specifiers = p_declaration_specifiers_opt;
@@ -9711,7 +9685,7 @@ static int function_compile_asserts(struct parser_ctx* ctx,
     scope_list_push(&ctx->scopes, &p_function_declarator->parameters_scope);
     struct static_assertion* _Owner* pp_tail = &p_function_declarator->p_compile_assert;
     int result = 0;
-    while (ctx->current && (ctx->current->type == TK_KEYWORD__COMPILE_ASSERT || ctx->current->type == TK_KEYWORD_RUNTIME_ASSERT))
+    while (ctx->current && ctx->current->type == TK_KEYWORD__COMPILE_ASSERT)
     {
         struct static_assertion* _Owner p_assertion = static_assertion(ctx);
         if (p_assertion == NULL)

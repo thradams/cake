@@ -21,6 +21,6 @@ struct node* _Owner make(void)
         node_delete(p);
         p = 0;
     }
-    _Assert(p == 0 || p->first); /* no warning 30: p->first is uninitialized only where p is 0 */
+    (void)(p == 0 || p->first); /* no warning 30: p->first is uninitialized only where p is 0 */
     return p;
 }
